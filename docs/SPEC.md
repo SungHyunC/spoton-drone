@@ -1010,3 +1010,18 @@ plant:                         # "true" physics, used only by the host evaluator
   - QSTI 실행 방법과 계정 정보를 넣었다.
   - HIL_STATE_QUATERNION의 기본 경로(19410, 25 Hz)와 필드 단위를 넣었다.
   - 틱 변경 불가(`ClockPeriod` 읽기 전용) 사실을 넣었다.
+- 0.3 (2026-12-05): 구현하면서 바뀐 점이다. 본문과 다르면 이 항목이 우선한다.
+  - **환경:** 개발 PC는 Windows 11의 WSL2 Ubuntu 24.04다(KVM, libvirt `virbr0` 확인).
+  - **시계 맞춤(§6.4):** "최근 2 s의 최솟값" 방식은 40 ms쯤 치우쳤다. `qnx/common/clocksync.c`(0.5 s 블록 4개의 최솟값 + 기울기 추정, 0.5 s 넘게 튀면 초기화)로 바꿨다. 평가기는 스케줄러가 보고한 오프셋을 쓰지 않고 `clock.csv`로 따로 맞춘다.
+  - **PX4 패치 세 개(`third_party/px4/`):** `HIL_STATE_QUATERNION.time_usec`를 시뮬레이션 시각으로 채움, SIH GPS 잡음을 RTK 수준으로 낮춤(가정), SIH 루프를 절대 시각 기준으로 돌려 벽시계와 맞춤(원래는 약 2.4% 느렸다).
+  - **원점:** 밭 좌표의 원점은 `HOME_POSITION`에서 얻는다.
+  - **스케줄러 구조(§4.2):** QNX와 무관한 실행 로직을 `core.c`로 분리했다. 호스트 기준 스케줄러(`host/spoton/refsched.py`)가 같은 C 코드를 `libspotplan.so`로 불러 쓴다. 개발용이며 결과를 제품 수치로 쓰지 않는다.
+  - **추정 지연 보정은 넣지 않는다.** PX4 추정값은 정답보다 약 5 ms 늦지만, 검출 위치도 같은 추정값으로 계산하므로 서로 상쇄된다.
+  - **지표(§10.2):** `center_err_cm`(분사 띠 중심과 잡초 중심의 거리, 정답만으로 계산)를 추가했다. `edge_err`는 스케줄러의 좌표 추정에 의존하므로 참고 지표로 둔다.
+  - **STATUS(§5):** `out0`(bank 0 출력 비트) 필드를 추가했다.
+  - **boom(§4.3):** watchdog이 닫은 엣지는 `planned_s_m` 자리에 침묵 시간(ms)을 싣는다. watchdog 검사 주기는 10 ms다. 노즐 수는 설정에서 읽는다.
+  - **MAVLink 헤더:** 저장소에 넣지 않고 `scripts/fetch_mavlink.sh`로 고정 커밋을 받는다.
+  - **감독자(§4.4):** SLM이 기본이고, 실험에서 옵션을 바꿔 띄울 때는 `qnx/tools/spotsup`을 쓴다.
+  - **계정:** boom 801:801(`spray`), events 그룹 802(`spraylog`), spraysched 802:801, bridge 803:802.
+  - **설계 비교 옵션:** `spraysched -p <prio>`(E4), `bridge -D fifo:<prio>`(E5).
+  - **미확인:** QNX SDP가 아직 없어 §4.1–§4.5의 QNX 코드는 `qcc`로 빌드하지 못했다. M0 게이트 1–3과 M1–M4의 게스트 증거는 비어 있다.

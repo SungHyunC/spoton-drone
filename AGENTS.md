@@ -49,20 +49,23 @@
 - **중복 확인:** 매일 한 번 `scripts/dupcheck.sh`를 실행하고, 새로 나온 비슷한 프로젝트가 있으면 보고한다.
 
 ## 환경
-- **PC:** Ubuntu 22.04 또는 24.04(M0에서 확인해 여기에 적는다), AMD Ryzen 7 7800X3D, NVIDIA RTX 4070 Ti Super(16 GB)
-- **QNX SDP 8.0:** `~/qnx800`에 설치한다. 셸에서 `source ~/qnx800/qnxsdp-env.sh` 후 `qcc -Vgcc_ntox86_64`로 빌드한다.
+- **PC:** Windows 11 위의 **WSL2 Ubuntu 24.04**(배포판 이름 `Ubuntu-24.04`, systemd 켜짐, `/dev/kvm` 있음). AMD Ryzen 7 7800X3D, NVIDIA RTX 4070 Ti Super(16 GB)
+  - 저장소는 Windows 쪽(`/mnt/c/Users/.../spoton-kit/spoton-kit`)에 있고, 빌드와 실행은 모두 WSL 안에서 한다.
+  - `qemu-system-x86`, `libvirt`(`virbr0` 192.168.122.1), `sshpass`, `bridge-utils`가 설치돼 있다. 사용자는 `kvm`, `libvirt` 그룹에 속한다.
+- **QNX SDP 8.0:** WSL 안의 `~/qnx800`에 설치한다(사용자가 직접). 셸에서 `source ~/qnx800/qnxsdp-env.sh` 후 `qcc -Vgcc_ntox86_64`로 빌드한다.
   - QNX 전용 함수의 선언이 보이지 않으면 `-std=gnu11` 또는 `-D_QNX_SOURCE`를 쓴다.
+  - **2026-12-05 현재 아직 설치되지 않았다.** QNX 쪽 코드는 호스트 스텁 헤더로 문법 검사만 했다.
 - **QNX 타깃:**
-  - QEMU/KVM 위 x86_64 게스트(SPEC §4.0)다. 처음에는 QSTI QEMU 패키지를 `mkqnximage --run`으로 띄운다.
+  - QEMU/KVM 위 x86_64 게스트(SPEC §4.0)다. QSTI QEMU 패키지를 `~/qnx800/images/qemu/qemu`에 풀고 `mkqnximage --run`으로 띄운다(`scripts/run_qnx_vm.sh start`).
   - 네트워크는 libvirt 기본 브리지(`virbr0`)를 쓴다. `/etc/qemu/bridge.conf`에 `allow virbr0`이 필요하다.
-  - 호스트 IP는 보통 `192.168.122.1`이고, 게스트 IP는 QNX 안에서 확인한다.
-  - 콘솔은 root/root다. SSH는 qnxuser/qnxuser로 접속한다(root SSH는 막혀 있음, M0에서 확인).
-- **드론 시뮬레이터:** PX4 SIH 쿼드로터. Gazebo는 쓰지 않는다.
-  - 기본은 소스 빌드다: `make px4_sitl_sih sihsim_quadx`(태그 고정).
-  - `.deb`는 GitHub Releases에 없다. 대안은 SPEC §4.0을 따른다.
-- **호스트 Python:** 3.10 이상, venv는 `host/.venv`다. PyTorch는 CUDA 빌드를 쓴다.
-  - MAVSDK는 `mavsdk<4`로 고정하거나 `mavsdk-grpc`를 쓴다. 4.0부터 API가 다르다.
+  - 호스트 IP는 `192.168.122.1`이고, 게스트 IP는 `mkqnximage --getip`로 얻어 `.guest_ip`에 저장한다.
+  - 계정은 root/root, qnxuser/qnxuser다. 배포 스크립트는 기본으로 root SSH를 쓴다(`.spoton.env`에서 바꿀 수 있다). 실물 확인은 M0 게이트에서 한다.
+- **드론 시뮬레이터:** PX4 v1.18.0 SIH 쿼드로터(`~/PX4-Autopilot`). Gazebo는 쓰지 않는다.
+  - `scripts/px4_build.sh`가 태그를 받아 `third_party/px4/*.patch` 세 개를 적용하고 빌드한다.
+- **호스트 Python:** 3.12, venv는 `~/.venvs/spoton`이다(`SPOTON_VENV`로 지정. 기본값은 `host/.venv`).
+  - MAVSDK는 `mavsdk<4`로 고정한다. 4.0부터 API가 다르다.
   - 연결 URL은 `udpin://0.0.0.0:14540`이다.
+- **MAVLink C 헤더:** 저장소에 넣지 않는다. `scripts/fetch_mavlink.sh`가 고정 커밋을 `third_party/mavlink/c_library_v2/`에 받는다.
 
 ## 코드 규칙
 - **QNX 쪽 (`qnx/`)**
@@ -97,9 +100,14 @@ experiments/                # 실험 설정, 요약 결과(JSON/CSV/PNG). runs/�
 tests/                      # test_plan.c(호스트 gcc), test_proto.py, 시나리오
 ```
 
-## 자주 쓰는 명령 (확인되면 여기에 채워 넣는다)
-- QNX 빌드: `make -C qnx` (TODO: 확인 후 갱신)
-- 배포: `scripts/deploy_qnx.sh <guest_ip>` (TODO)
-- 데모: `scripts/run_demo.sh --profile const5` (TODO)
-- 실험: `scripts/run_experiments.py --suite core` (TODO)
-- 테스트: `pytest -q` 와 `make -C tests` (TODO)
+## 자주 쓰는 명령
+- 호스트 테스트: `make -C tests test lib` 와 `PYTHONPATH=host pytest -q tests`, `ruff check host tests scripts` (확인됨)
+- 데모(호스트 기준 스케줄러, 개발용): `scripts/run_demo.sh --profile const5 --target refsched` (확인됨)
+- QNX 빌드: `make -C qnx` (SDP 설치 후 확인 필요)
+- 게스트: `scripts/run_qnx_vm.sh start|stop|ip|status|ssh` (확인 필요)
+- 배포: `scripts/deploy_qnx.sh [guest_ip] [--conf-only]` (확인 필요)
+- 기동과 상태: `scripts/qnx_ctl.sh start [slm|sup] | stop | status | threads | log` (확인 필요)
+- 데모: `scripts/run_demo.sh --profile const5` (확인 필요)
+- 실험: `scripts/run_experiments.py --suite core|faults|all` (`--target refsched`는 개발용, 확인됨)
+- 고장 주입: `scripts/fault.sh slay boom|spraysched`, `cpuhog`, `perception-kill`, `tel-drop <ms>`, `detflood <s>`
+- 호스트 기준 스케줄러(`--target refsched`)의 결과는 개발용이다. README나 영상에 제품 결과로 쓰지 않는다.

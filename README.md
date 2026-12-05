@@ -1,0 +1,269 @@
+# SpotOn Drone
+
+**A spray drone that opens each nozzle only over a weed. QNX 8.0 schedules every valve
+edge by distance along the flight path and executes it on a 1 ms tick.**
+
+Entry for the QNX Global Hackathon 2026, category *Robotics & Medical*.
+
+> **Project status (2026-12-05).** The host side (simulated vehicle, field, camera,
+> detector, recorder, evaluator, experiment runner) runs end to end. The QNX side
+> (bridge, scheduler, valve driver, tools, SLM configuration) is written, and its
+> planning and parsing code is unit-tested on the host, but **it has not yet been
+> built with `qcc` or run on the QNX guest**. The Results section is therefore
+> empty. Nothing in this README is a measurement taken on QNX yet.
+
+## Why
+
+A spray drone moves at 3 to 7 m/s. At 7 m/s a valve that opens 10 ms late puts the
+spray 7 cm past the weed. Three things move the landing point:
+
+- the valve takes time to open and close,
+- the droplets keep part of the vehicle's forward speed while they fall,
+- the vehicle changes speed between the detection and the spray.
+
+A valve command sent "N milliseconds after the camera saw the weed" is right at one
+speed only. SpotOn plans in distance instead: each detection becomes a window on the
+ground, and the scheduler opens the valve at the moment that makes the spray land on
+the window at the current speed.
+
+## What it does
+
+- **Three trigger modes run side by side** on three virtual valve banks, with the same
+  detections and the same flight, so they can be compared directly:
+
+  | bank | mode | when the valve opens |
+  |---|---|---|
+  | 0 | `full` (SpotOn) | when the predicted landing point reaches the window; the prediction uses valve lag, droplet drift and the current speed |
+  | 1 | `distance` | when the nozzle is above the window (no lag or drift correction) |
+  | 2 | `time` | at a fixed delay after the detection, computed for the nominal speed |
+
+- **Failsafes.** All valves close when telemetry stops. When the detector stops (no
+  heartbeat, or no new camera frames), the scheduler either finishes the windows it
+  already has and then stays closed, or switches to blanket spraying; this is a
+  configuration choice. When the scheduler itself stops, a watchdog in the valve
+  driver closes everything after 50 ms without a keep-alive.
+- **Restart.** The valve state lives in a shared memory object, so a restarted driver
+  finds valves that were left open and closes them. The scheduler reopens the driver
+  and continues with the windows that are still ahead.
+- **Experiments.** A script flies the same field repeatedly with different speed
+  profiles and injected faults and writes tables and charts
+  (`scripts/run_experiments.py`).
+
+The vehicle is a PX4 quadrotor in the SIH simulator. The field, the camera and the
+weed detector run on the host PC. The spray control runs on QNX.
+
+## Architecture
+
+```
+ host PC (Linux)                                   QNX 8.0 guest (QEMU/KVM, x86_64)
+ ------------------------------------------        ---------------------------------------
+ PX4 SIH quadrotor                                 bridge
+   | MAVLink                                         tel_rx  MAVLink -> position, velocity,
+ mav_relay.py ---- MAVLink UDP 14550 ------------>          clock offset
+   |                                                 det_rx  SPOT detections, commands
+ camera.py -> detector -> perception.py                 |  MsgSend (name "spoton/sched")
+   '------------ SPOT DET UDP 15100 -------------->     v
+                                                   spraysched
+ recorder.py <---- SPOT EDGE/STATUS UDP 15000 ----   rx      message channel
+ evaluator.py  (spray strips vs. weed positions)     exec    1 ms pulse timer -> plan -> devctl
+ viz.py        (Rerun)                                  |  devctl (set, keep-alive, all off)
+                                                        v
+                                                   boom  (resource manager, /dev/boom)
+                                                     /dev/boom/ctl      devctl interface
+                                                     /dev/boom/0..7     one file per nozzle
+                                                     /dev/boom/events   blocking edge stream
+                                                     shared memory "valve registers"
+                                                     watchdog (pulse timer)
+```
+
+Processes and threads on QNX (priorities from `config/spoton.yaml`, section `sched`):
+
+| process | thread | policy, priority | job |
+|---|---|---|---|
+| `spraysched` | exec | FIFO 60 | every 1 ms: read telemetry, update the plan, drive the valves |
+| `boom` | resource manager | the client's priority while serving it; watchdog pulse at 55 | apply valve commands, log edges, close all valves if the scheduler is silent |
+| `bridge` | tel_rx | FIFO 50 | parse MAVLink, estimate the clock offset, send telemetry to the scheduler |
+| `spraysched` | rx | inherits the sender's priority | receive messages, hand them to exec through lock-free buffers |
+| `bridge` | det_rx | sporadic 30, low 10, 2 ms per 20 ms | receive detections; a flood of detections cannot starve telemetry |
+| `bridge` | out_tx, status | FIFO 12 | forward valve edges and status to the host |
+
+The planning code (`qnx/spraysched/plan.c`, `core.c`) has no QNX dependency, so the
+same source is compiled on the host for the unit tests.
+
+## QNX evidence
+
+Where the code uses QNX-specific features.
+
+| feature | file: function | used for |
+|---|---|---|
+| Resource manager (`dispatch_create`, `iofunc_func_init`, `iofunc_attr_init`, `resmgr_attach`, `dispatch_block`, `dispatch_handler`) | `qnx/boom/boom.c`: `main`, `attach_path` | the valves are files: `echo 1 > /dev/boom/2` |
+| Custom `devctl` commands | `qnx/common/boom_api.h`; `qnx/boom/boom.c`: `io_devctl` | set several nozzles of a bank at once with a tag (window, planned position), keep-alive, all off, read state |
+| Blocking read with a deferred reply (`_RESMGR_NOREPLY`, later `MsgReply`), unblock handling (`MsgInfo`, `_NTO_MI_UNBLOCK_REQ`) | `qnx/boom/boom.c`: `io_read`, `serve_waiters`, `io_unblock`, `io_close_ocb` | `/dev/boom/events` streams valve edges to readers |
+| Extended OCB (`iofunc_funcs_t` with `ocb_calloc`/`ocb_free`) | `qnx/boom/boom.c`: `boom_ocb_calloc`, `boom_ocb_free` | every reader has its own position in the edge log |
+| Synchronous message passing (`name_attach`, `MsgReceive`, `MsgReply`, `MsgError`; `name_open`, `MsgSend`) | `qnx/spraysched/main.c`: `rx_loop`; `qnx/bridge/bridge.c`: `sched_send` | bridge to scheduler IPC with priority inheritance |
+| Pulses and timers (`ChannelCreate`, `ConnectAttach`, `SIGEV_PULSE_INIT`, `timer_create`, `MsgReceivePulse`) | `qnx/spraysched/main.c`: `exec_thread` | the 1 ms executor tick |
+| Pulse handler in the dispatch loop (`pulse_attach`, `message_connect`, `timer_create`) | `qnx/boom/boom.c`: `start_watchdog`, `watchdog_pulse` | dead-man watchdog of the valve driver |
+| Kernel timeout on a message (`TimerTimeout` with `_NTO_TIMEOUT_SEND \| _NTO_TIMEOUT_REPLY`) | `qnx/spraysched/main.c`: `boom_call` | the executor never waits more than 5 ms for the driver |
+| `SCHED_FIFO` priorities | `qnx/common/qutil.c`: `fifo_attr`, `self_fifo`; used in all three processes | importance order of the threads (table above) |
+| `SCHED_SPORADIC` (`sched_ss_low_priority`, `sched_ss_repl_period`, `sched_ss_init_budget`, `sched_ss_max_repl`) | `qnx/bridge/bridge.c`: `start_det_sporadic` | limits the CPU share of the detection receiver |
+| `procmgr_ability` and dropping root (`setgid`, `setuid`) | `qnx/common/qutil.c`: `drop_privileges`; called from `main` in `boom.c`, `spraysched/main.c`, `bridge.c` | all three processes run as non-root users |
+| Path permissions (uid, gid, mode in `iofunc_attr_t`) | `qnx/boom/boom.c`: `attach_path`, `main` | only group `spray` may drive valves; the bridge (group `spraylog`) may only read the edge stream |
+| Shared memory object (`shm_open`, `mmap`) | `qnx/boom/boom.c`: `map_hardware` | virtual valve registers that survive a restart of the driver |
+| System Launch and Monitor | `qnx/slm/spoton-slm.xml` | ordered start (boom, spraysched, bridge) and restart on exit |
+| UDP sockets (io-sock, `-lsocket`) | `qnx/bridge/bridge.c`: `udp_socket`, `tel_rx_thread`, `det_rx_thread`, `out_tx_thread` | MAVLink and SPOT traffic |
+
+`qnx/tools/spotsup.c` is a small supervisor of our own (`posix_spawn`, `waitpid`) with
+the same start order and restart behaviour. The experiment script uses it when it needs
+to start the processes with non-default options.
+
+## Results
+
+**Not measured yet.** The numbers for this section come from
+`scripts/run_experiments.py --target qnx --suite all`, which writes
+`experiments/summary/summary.md` and the charts. They will be copied here once the
+QNX guest is running.
+
+What will be reported, and what will not:
+
+- Reported: SpotOn's own metrics per trigger mode: share of weeds hit, position error
+  of the spray strips, litres used compared with blanket spraying, and the counters
+  the scheduler keeps about itself (missed ticks, dropped detections, failsafe time).
+- Compared: only our own trigger modes with each other, and two design ablations
+  (executor priority below a CPU load; detection receiver without the sporadic budget).
+- Not reported: any timing or performance figure of the operating system, and any
+  comparison between operating systems.
+
+All results are simulation results. See *Assumptions and limitations*.
+
+## Build and run
+
+### Versions
+
+| part | version |
+|---|---|
+| QNX | QNX SDP 8.0 |
+| Target | QEMU/KVM x86_64 guest. Image: the SDP's *Quick Start Target Image for QEMU* (QNX Software Center package `com.qnx.qnx800.quickstart.qemu`), unpacked with its `unpack_qemu_image.sh` and started with `mkqnximage --run`. Network: libvirt bridge `virbr0`. |
+| Toolchain | SDP 8.0 `qcc -Vgcc_ntox86_64` (GCC 12.2), `-std=gnu11 -Wall -Wextra -Werror` |
+| Host | Ubuntu 24.04 (developed in WSL2 with KVM), Python 3.12 |
+| Vehicle | PX4 v1.18.0, SIH quadrotor (`make px4_sitl_sih`), with three small patches in `third_party/px4/` |
+
+No QNX software is part of this repository. You need your own QNX SDP 8.0 licence and
+installation in `~/qnx800`.
+
+### Host
+
+```sh
+scripts/setup_host.sh          # Python venv and packages
+scripts/px4_build.sh           # clones PX4 v1.18.0, applies third_party/px4/*.patch, builds SIH
+scripts/fetch_mavlink.sh       # MAVLink C headers for the QNX bridge (pinned commit)
+make -C tests test lib         # unit tests of the planning code, built with the host gcc
+PYTHONPATH=host pytest -q tests
+```
+
+### QNX guest
+
+```sh
+source ~/qnx800/qnxsdp-env.sh
+make -C qnx                    # qcc -Vgcc_ntox86_64, output in qnx/build/
+scripts/run_qnx_vm.sh start    # mkqnximage --run, stores the guest address in .guest_ip
+scripts/deploy_qnx.sh          # copies binaries, spoton.conf and the SLM file to /data/spoton
+scripts/qnx_ctl.sh start       # starts boom, spraysched and bridge under SLM
+scripts/qnx_ctl.sh status      # /dev/boom, process list
+scripts/qnx_ctl.sh threads     # thread priorities and policies (pidin)
+```
+
+### One flight
+
+```sh
+scripts/run_demo.sh --profile const5
+```
+
+This starts PX4, flies three lanes over the generated field at 5 m/s, and writes a run
+directory in `experiments/runs/` with the logs and `metrics.json`. Other profiles:
+`const3`, `const7`, `step7to3`, `step3to7`, `ramp3to7`. Add `--rerun save` for a Rerun
+recording.
+
+On the guest, while a flight is running:
+
+```sh
+boomctl state                  # valve state and counters
+boomctl events                 # live edge stream from /dev/boom/events
+cat /dev/boom/0                # state of one nozzle
+```
+
+## Reproduce the experiments
+
+```sh
+scripts/run_experiments.py --list
+scripts/run_experiments.py --suite core      # E1-E3: speed profiles, three seeds each
+scripts/run_experiments.py --suite faults    # E4-E10: load, flood, kills, calibration error
+python -m spoton.report                      # tables and charts in experiments/summary/
+```
+
+| id | condition |
+|---|---|
+| E1 | constant speed 3, 5, 7 m/s |
+| E2 | speed step 7 to 3 and 3 to 7 m/s inside a lane |
+| E3 | speed ramp 3 to 7 m/s |
+| E4 | CPU load on the guest (`cpuhog`): executor above the load (design) and below it (ablation) |
+| E5 | flood of detection messages: receiver with a sporadic budget (design) and plain FIFO above telemetry (ablation) |
+| E6 | valve driver killed in the middle of a lane |
+| E7 | detector killed: fallback `stop` and fallback `blanket` |
+| E8 | scheduler killed in the middle of a lane |
+| E9 | calibration error: true valve lag and drift differ from the configured values |
+| E10 | telemetry cut for 300 ms |
+
+A run that already has `metrics.json` is skipped, so an interrupted suite can be
+restarted.
+
+## Assumptions and limitations
+
+- **Valve and spray model are assumptions.** Valve opening lag 60 ms, closing lag
+  40 ms, jitter 5 ms, and the droplet drift constant 0.12 s are values we chose, not
+  measurements of a real valve or nozzle (`config/spoton.yaml`, sections `planner` and
+  `plant`). E9 shows how the result changes when these values are wrong.
+- **Everything is simulated.** The vehicle is PX4 SIH. The valves are a shared memory
+  object. No real sprayer was used.
+- **The camera is 2.5D.** It crops a generated top-down image of the field at the
+  vehicle's position and attitude. There is no lens model, motion blur or lighting
+  change. The weeds are drawn so that a colour threshold detector finds them.
+- **Ground truth.** The evaluator uses the simulator's true state
+  (`HIL_STATE_QUATERNION`) to place the spray strips. The scheduler only sees the
+  PX4 estimate.
+- **PX4 patches.** `third_party/px4/` holds three patches: a time stamp in the true
+  state message, lower noise on the simulated GPS (to stand in for an RTK receiver),
+  and wall-clock pacing of the simulator loop.
+- **No wind.**
+
+## Repository layout
+
+```
+config/spoton.yaml     all parameters
+qnx/common/            protocol, IPC and driver headers, clock offset, config parser
+qnx/bridge/            UDP to QNX messages (MAVLink and SPOT parsing)
+qnx/spraysched/        plan.c and core.c (plain C), main.c (QNX executor)
+qnx/boom/              /dev/boom resource manager
+qnx/tools/             boomctl, cpuhog, spotsup
+qnx/slm/               SLM configuration
+host/spoton/           relay, mission, field, camera, detector, recorder, evaluator, report
+scripts/               guest VM, PX4, deploy, demo, experiments, fault injection
+tests/                 unit tests (host gcc and pytest)
+docs/                  specification (Korean) and progress notes
+```
+
+## License
+
+MIT, see `LICENSE`.
+
+Third-party software, not included in this repository unless noted:
+
+| software | license | use |
+|---|---|---|
+| PX4-Autopilot v1.18.0 | BSD-3-Clause | vehicle simulation; our patches are in `third_party/px4/` |
+| MAVLink `c_library_v2` | MIT | headers fetched by `scripts/fetch_mavlink.sh` for the QNX bridge |
+| MAVSDK-Python, pymavlink | BSD-3-Clause, LGPL-3.0 | mission and relay on the host |
+| Rerun | MIT or Apache-2.0 | visualisation |
+| NumPy, OpenCV, Matplotlib, PyYAML | their own licences | host tools |
+
+QNX SDP 8.0 is commercial software from BlackBerry QNX and is used under the
+hackathon's licence terms.
