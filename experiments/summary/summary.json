@@ -1,0 +1,4432 @@
+[
+  {
+    "exp": "E1",
+    "variant": "base",
+    "profile": "const3",
+    "runs": 3,
+    "run_names": [
+      "E1-const3-s1",
+      "E1-const3-s2",
+      "E1-const3-s3"
+    ],
+    "targets": [
+      "qnx"
+    ],
+    "modes": {
+      "full": {
+        "hit_rate": {
+          "mean": 1.0,
+          "min": 1.0,
+          "max": 1.0
+        },
+        "edge_p95_cm": {
+          "mean": 7.06,
+          "min": 5.79,
+          "max": 8.32
+        },
+        "edge_est_p95_cm": {
+          "mean": 2.84,
+          "min": 2.52,
+          "max": 3.2
+        },
+        "edge_on_mean_cm": {
+          "mean": 2.1267,
+          "min": 0.79,
+          "max": 2.81
+        },
+        "center_p95_cm": {
+          "mean": 4.85,
+          "min": 3.77,
+          "max": 5.98
+        },
+        "liters": {
+          "mean": 0.1286,
+          "min": 0.1202,
+          "max": 0.1395
+        },
+        "savings_vs_blanket": {
+          "mean": 0.9689,
+          "min": 0.9662,
+          "max": 0.9709
+        },
+        "crop_hits": {
+          "mean": 97.3333,
+          "min": 90.0,
+          "max": 104.0
+        },
+        "unplanned_spray_m": {
+          "mean": 0.6483,
+          "min": 0.27,
+          "max": 1.005
+        },
+        "stuck_open_ms": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "missed_weeds": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        }
+      },
+      "distance": {
+        "hit_rate": {
+          "mean": 0.144,
+          "min": 0.1273,
+          "max": 0.1594
+        },
+        "edge_p95_cm": {
+          "mean": 33.2333,
+          "min": 32.93,
+          "max": 33.58
+        },
+        "edge_est_p95_cm": {
+          "mean": 33.43,
+          "min": 33.33,
+          "max": 33.52
+        },
+        "edge_on_mean_cm": {
+          "mean": -28.26,
+          "min": -29.12,
+          "max": -27.59
+        },
+        "center_p95_cm": {
+          "mean": 33.0033,
+          "min": 32.2,
+          "max": 34.23
+        },
+        "liters": {
+          "mean": 0.1438,
+          "min": 0.1351,
+          "max": 0.1562
+        },
+        "savings_vs_blanket": {
+          "mean": 0.9652,
+          "min": 0.9622,
+          "max": 0.9673
+        },
+        "crop_hits": {
+          "mean": 143.0,
+          "min": 139.0,
+          "max": 151.0
+        },
+        "unplanned_spray_m": {
+          "mean": 17.2187,
+          "min": 15.829,
+          "max": 18.714
+        },
+        "stuck_open_ms": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "missed_weeds": {
+          "mean": 53.0,
+          "min": 48.0,
+          "max": 58.0
+        }
+      },
+      "time": {
+        "hit_rate": {
+          "mean": 0.9464,
+          "min": 0.942,
+          "max": 0.9516
+        },
+        "edge_p95_cm": {
+          "mean": 10.0367,
+          "min": 8.89,
+          "max": 11.59
+        },
+        "edge_est_p95_cm": {
+          "mean": 10.22,
+          "min": 9.02,
+          "max": 12.25
+        },
+        "edge_on_mean_cm": {
+          "mean": 0.3333,
+          "min": -1.35,
+          "max": 1.24
+        },
+        "center_p95_cm": {
+          "mean": 9.9667,
+          "min": 7.56,
+          "max": 11.42
+        },
+        "liters": {
+          "mean": 0.1277,
+          "min": 0.1192,
+          "max": 0.1383
+        },
+        "savings_vs_blanket": {
+          "mean": 0.9691,
+          "min": 0.9665,
+          "max": 0.9711
+        },
+        "crop_hits": {
+          "mean": 94.6667,
+          "min": 88.0,
+          "max": 101.0
+        },
+        "unplanned_spray_m": {
+          "mean": 0.7907,
+          "min": 0.386,
+          "max": 1.162
+        },
+        "stuck_open_ms": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "missed_weeds": {
+          "mean": 3.3333,
+          "min": 3.0,
+          "max": 4.0
+        }
+      }
+    },
+    "clock_check_failed": [],
+    "clocks": {
+      "px4_rate_ppm": [
+        -0.4,
+        -0.1,
+        -0.1
+      ],
+      "px4_wander_ms": [
+        0.215,
+        0.263,
+        0.245
+      ]
+    },
+    "frame_check_failed": [],
+    "frames": {
+      "offset_cm": [
+        0.26,
+        0.3,
+        0.58
+      ],
+      "limit_cm": [
+        1.5,
+        1.5,
+        1.5
+      ],
+      "no_verdict": []
+    },
+    "cmd_vs_plan_p95_cm": {
+      "mean": 0.1833,
+      "min": 0.17,
+      "max": 0.19
+    },
+    "valve_jitter_ms": [
+      5.0
+    ],
+    "self": {
+      "overruns_max": 145,
+      "det_dropped_max": 0,
+      "det_bad_max": 0,
+      "windows_missed_max": 0,
+      "boom_down_ms": {
+        "mean": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "failsafe_ms": {
+        "TEL_STALE": {
+          "mean": 100.0,
+          "min": 0.0,
+          "max": 300.0
+        },
+        "DET_STALE": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "BOOM_DOWN": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        }
+      },
+      "invariant_violations": 0,
+      "watchdog_silence_ms_max": null,
+      "watchdog_ms": 50.0,
+      "watchdog_trips": {
+        "mean": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "ctrl_gone_closes": {
+        "mean": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      }
+    },
+    "perception": {
+      "det_recall": {
+        "mean": 1.0,
+        "min": 1.0,
+        "max": 1.0
+      },
+      "det_precision": {
+        "mean": 1.0,
+        "min": 1.0,
+        "max": 1.0
+      }
+    }
+  },
+  {
+    "exp": "E1",
+    "variant": "base",
+    "profile": "const5",
+    "runs": 3,
+    "run_names": [
+      "E1-const5-s1",
+      "E1-const5-s2",
+      "E1-const5-s3"
+    ],
+    "targets": [
+      "qnx"
+    ],
+    "modes": {
+      "full": {
+        "hit_rate": {
+          "mean": 1.0,
+          "min": 1.0,
+          "max": 1.0
+        },
+        "edge_p95_cm": {
+          "mean": 8.2133,
+          "min": 7.65,
+          "max": 8.67
+        },
+        "edge_est_p95_cm": {
+          "mean": 4.8033,
+          "min": 4.13,
+          "max": 5.3
+        },
+        "edge_on_mean_cm": {
+          "mean": 1.7567,
+          "min": 1.46,
+          "max": 2.16
+        },
+        "center_p95_cm": {
+          "mean": 5.4833,
+          "min": 4.46,
+          "max": 6.48
+        },
+        "liters": {
+          "mean": 0.0775,
+          "min": 0.0738,
+          "max": 0.0829
+        },
+        "savings_vs_blanket": {
+          "mean": 0.9682,
+          "min": 0.9662,
+          "max": 0.9696
+        },
+        "crop_hits": {
+          "mean": 98.6667,
+          "min": 90.0,
+          "max": 104.0
+        },
+        "unplanned_spray_m": {
+          "mean": 1.0377,
+          "min": 0.512,
+          "max": 2.072
+        },
+        "stuck_open_ms": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "missed_weeds": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        }
+      },
+      "distance": {
+        "hit_rate": {
+          "mean": 0.5302,
+          "min": 0.4928,
+          "max": 0.5818
+        },
+        "edge_p95_cm": {
+          "mean": 20.6333,
+          "min": 17.87,
+          "max": 22.52
+        },
+        "edge_est_p95_cm": {
+          "mean": 19.5567,
+          "min": 18.16,
+          "max": 21.15
+        },
+        "edge_on_mean_cm": {
+          "mean": 12.74,
+          "min": 12.52,
+          "max": 12.98
+        },
+        "center_p95_cm": {
+          "mean": 19.14,
+          "min": 17.46,
+          "max": 22.47
+        },
+        "liters": {
+          "mean": 0.0765,
+          "min": 0.0732,
+          "max": 0.0815
+        },
+        "savings_vs_blanket": {
+          "mean": 0.9686,
+          "min": 0.9668,
+          "max": 0.9698
+        },
+        "crop_hits": {
+          "mean": 105.0,
+          "min": 104.0,
+          "max": 106.0
+        },
+        "unplanned_spray_m": {
+          "mean": 2.7687,
+          "min": 1.941,
+          "max": 3.466
+        },
+        "stuck_open_ms": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "missed_weeds": {
+          "mean": 29.3333,
+          "min": 23.0,
+          "max": 35.0
+        }
+      },
+      "time": {
+        "hit_rate": {
+          "mean": 0.9356,
+          "min": 0.9194,
+          "max": 0.9455
+        },
+        "edge_p95_cm": {
+          "mean": 11.7033,
+          "min": 10.29,
+          "max": 14.52
+        },
+        "edge_est_p95_cm": {
+          "mean": 10.8367,
+          "min": 10.06,
+          "max": 11.49
+        },
+        "edge_on_mean_cm": {
+          "mean": -0.12,
+          "min": -0.37,
+          "max": 0.16
+        },
+        "center_p95_cm": {
+          "mean": 11.3133,
+          "min": 9.37,
+          "max": 13.47
+        },
+        "liters": {
+          "mean": 0.0768,
+          "min": 0.0733,
+          "max": 0.082
+        },
+        "savings_vs_blanket": {
+          "mean": 0.9685,
+          "min": 0.9666,
+          "max": 0.9698
+        },
+        "crop_hits": {
+          "mean": 95.3333,
+          "min": 92.0,
+          "max": 98.0
+        },
+        "unplanned_spray_m": {
+          "mean": 1.105,
+          "min": 0.57,
+          "max": 2.158
+        },
+        "stuck_open_ms": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "missed_weeds": {
+          "mean": 4.0,
+          "min": 3.0,
+          "max": 5.0
+        }
+      }
+    },
+    "clock_check_failed": [],
+    "clocks": {
+      "px4_rate_ppm": [
+        -0.7,
+        -0.3,
+        -0.1
+      ],
+      "px4_wander_ms": [
+        0.242,
+        0.276,
+        0.198
+      ]
+    },
+    "frame_check_failed": [],
+    "frames": {
+      "offset_cm": [
+        0.63,
+        0.53,
+        0.59
+      ],
+      "limit_cm": [
+        1.5,
+        1.5,
+        1.5
+      ],
+      "no_verdict": []
+    },
+    "cmd_vs_plan_p95_cm": {
+      "mean": 0.29,
+      "min": 0.27,
+      "max": 0.32
+    },
+    "valve_jitter_ms": [
+      5.0
+    ],
+    "self": {
+      "overruns_max": 61,
+      "det_dropped_max": 0,
+      "det_bad_max": 0,
+      "windows_missed_max": 0,
+      "boom_down_ms": {
+        "mean": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "failsafe_ms": {
+        "TEL_STALE": {
+          "mean": 99.8667,
+          "min": 0.0,
+          "max": 299.6
+        },
+        "DET_STALE": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "BOOM_DOWN": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        }
+      },
+      "invariant_violations": 0,
+      "watchdog_silence_ms_max": null,
+      "watchdog_ms": 50.0,
+      "watchdog_trips": {
+        "mean": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "ctrl_gone_closes": {
+        "mean": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      }
+    },
+    "perception": {
+      "det_recall": {
+        "mean": 1.0,
+        "min": 1.0,
+        "max": 1.0
+      },
+      "det_precision": {
+        "mean": 1.0,
+        "min": 1.0,
+        "max": 1.0
+      }
+    }
+  },
+  {
+    "exp": "E1",
+    "variant": "base",
+    "profile": "const7",
+    "runs": 3,
+    "run_names": [
+      "E1-const7-s1",
+      "E1-const7-s2",
+      "E1-const7-s3"
+    ],
+    "targets": [
+      "qnx"
+    ],
+    "modes": {
+      "full": {
+        "hit_rate": {
+          "mean": 0.9628,
+          "min": 0.9355,
+          "max": 0.9818
+        },
+        "edge_p95_cm": {
+          "mean": 9.79,
+          "min": 9.18,
+          "max": 10.24
+        },
+        "edge_est_p95_cm": {
+          "mean": 7.08,
+          "min": 6.44,
+          "max": 7.89
+        },
+        "edge_on_mean_cm": {
+          "mean": 3.2,
+          "min": 2.1,
+          "max": 5.24
+        },
+        "center_p95_cm": {
+          "mean": 6.0567,
+          "min": 5.8,
+          "max": 6.3
+        },
+        "liters": {
+          "mean": 0.0526,
+          "min": 0.0494,
+          "max": 0.0573
+        },
+        "savings_vs_blanket": {
+          "mean": 0.9692,
+          "min": 0.9665,
+          "max": 0.9711
+        },
+        "crop_hits": {
+          "mean": 93.3333,
+          "min": 91.0,
+          "max": 95.0
+        },
+        "unplanned_spray_m": {
+          "mean": 0.784,
+          "min": 0.57,
+          "max": 0.919
+        },
+        "stuck_open_ms": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "missed_weeds": {
+          "mean": 2.3333,
+          "min": 1.0,
+          "max": 4.0
+        }
+      },
+      "distance": {
+        "hit_rate": {
+          "mean": 0.1098,
+          "min": 0.087,
+          "max": 0.1455
+        },
+        "edge_p95_cm": {
+          "mean": 73.55,
+          "min": 73.21,
+          "max": 74.03
+        },
+        "edge_est_p95_cm": {
+          "mean": 68.0533,
+          "min": 67.25,
+          "max": 69.43
+        },
+        "edge_on_mean_cm": {
+          "mean": 57.26,
+          "min": 56.58,
+          "max": 58.28
+        },
+        "center_p95_cm": {
+          "mean": 42.76,
+          "min": 39.64,
+          "max": 44.7
+        },
+        "liters": {
+          "mean": 0.0457,
+          "min": 0.0437,
+          "max": 0.0484
+        },
+        "savings_vs_blanket": {
+          "mean": 0.9733,
+          "min": 0.9717,
+          "max": 0.9744
+        },
+        "crop_hits": {
+          "mean": 126.0,
+          "min": 119.0,
+          "max": 132.0
+        },
+        "unplanned_spray_m": {
+          "mean": 20.5623,
+          "min": 18.96,
+          "max": 21.763
+        },
+        "stuck_open_ms": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "missed_weeds": {
+          "mean": 55.3333,
+          "min": 47.0,
+          "max": 63.0
+        }
+      },
+      "time": {
+        "hit_rate": {
+          "mean": 0.8952,
+          "min": 0.8551,
+          "max": 0.9273
+        },
+        "edge_p95_cm": {
+          "mean": 22.3733,
+          "min": 14.18,
+          "max": 29.03
+        },
+        "edge_est_p95_cm": {
+          "mean": 20.11,
+          "min": 10.88,
+          "max": 27.46
+        },
+        "edge_on_mean_cm": {
+          "mean": 3.8,
+          "min": 3.22,
+          "max": 4.73
+        },
+        "center_p95_cm": {
+          "mean": 12.9633,
+          "min": 7.63,
+          "max": 21.53
+        },
+        "liters": {
+          "mean": 0.0525,
+          "min": 0.0493,
+          "max": 0.0572
+        },
+        "savings_vs_blanket": {
+          "mean": 0.9693,
+          "min": 0.9666,
+          "max": 0.9712
+        },
+        "crop_hits": {
+          "mean": 94.6667,
+          "min": 87.0,
+          "max": 99.0
+        },
+        "unplanned_spray_m": {
+          "mean": 1.7257,
+          "min": 1.19,
+          "max": 2.326
+        },
+        "stuck_open_ms": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "missed_weeds": {
+          "mean": 6.6667,
+          "min": 4.0,
+          "max": 10.0
+        }
+      }
+    },
+    "clock_check_failed": [],
+    "clocks": {
+      "px4_rate_ppm": [
+        0.1,
+        -0.1,
+        -0.3
+      ],
+      "px4_wander_ms": [
+        0.288,
+        0.192,
+        0.227
+      ]
+    },
+    "frame_check_failed": [],
+    "frames": {
+      "offset_cm": [
+        0.51,
+        0.24,
+        0.03
+      ],
+      "limit_cm": [
+        1.5,
+        1.5,
+        1.5
+      ],
+      "no_verdict": []
+    },
+    "cmd_vs_plan_p95_cm": {
+      "mean": 0.3833,
+      "min": 0.36,
+      "max": 0.4
+    },
+    "valve_jitter_ms": [
+      5.0
+    ],
+    "self": {
+      "overruns_max": 73,
+      "det_dropped_max": 0,
+      "det_bad_max": 0,
+      "windows_missed_max": 0,
+      "boom_down_ms": {
+        "mean": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "failsafe_ms": {
+        "TEL_STALE": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "DET_STALE": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "BOOM_DOWN": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        }
+      },
+      "invariant_violations": 0,
+      "watchdog_silence_ms_max": null,
+      "watchdog_ms": 50.0,
+      "watchdog_trips": {
+        "mean": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "ctrl_gone_closes": {
+        "mean": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      }
+    },
+    "perception": {
+      "det_recall": {
+        "mean": 1.0,
+        "min": 1.0,
+        "max": 1.0
+      },
+      "det_precision": {
+        "mean": 1.0,
+        "min": 1.0,
+        "max": 1.0
+      }
+    }
+  },
+  {
+    "exp": "E2",
+    "variant": "base",
+    "profile": "step7to3",
+    "runs": 3,
+    "run_names": [
+      "E2-step7to3-s1",
+      "E2-step7to3-s2",
+      "E2-step7to3-s3"
+    ],
+    "targets": [
+      "qnx"
+    ],
+    "modes": {
+      "full": {
+        "hit_rate": {
+          "mean": 0.9903,
+          "min": 0.971,
+          "max": 1.0
+        },
+        "edge_p95_cm": {
+          "mean": 8.4933,
+          "min": 8.08,
+          "max": 8.99
+        },
+        "edge_est_p95_cm": {
+          "mean": 6.8267,
+          "min": 6.06,
+          "max": 7.31
+        },
+        "edge_on_mean_cm": {
+          "mean": 1.9167,
+          "min": 1.31,
+          "max": 2.49
+        },
+        "center_p95_cm": {
+          "mean": 6.5133,
+          "min": 4.86,
+          "max": 7.9
+        },
+        "liters": {
+          "mean": 0.0825,
+          "min": 0.0687,
+          "max": 0.0896
+        },
+        "savings_vs_blanket": {
+          "mean": 0.9701,
+          "min": 0.9676,
+          "max": 0.9749
+        },
+        "crop_hits": {
+          "mean": 94.3333,
+          "min": 84.0,
+          "max": 100.0
+        },
+        "unplanned_spray_m": {
+          "mean": 0.9157,
+          "min": 0.617,
+          "max": 1.168
+        },
+        "stuck_open_ms": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "missed_weeds": {
+          "mean": 0.6667,
+          "min": 0.0,
+          "max": 2.0
+        }
+      },
+      "distance": {
+        "hit_rate": {
+          "mean": 0.1235,
+          "min": 0.1129,
+          "max": 0.1304
+        },
+        "edge_p95_cm": {
+          "mean": 69.37,
+          "min": 68.71,
+          "max": 69.73
+        },
+        "edge_est_p95_cm": {
+          "mean": 66.63,
+          "min": 66.28,
+          "max": 66.91
+        },
+        "edge_on_mean_cm": {
+          "mean": 25.3367,
+          "min": 16.36,
+          "max": 32.56
+        },
+        "center_p95_cm": {
+          "mean": 37.28,
+          "min": 35.99,
+          "max": 38.58
+        },
+        "liters": {
+          "mean": 0.0833,
+          "min": 0.0674,
+          "max": 0.0914
+        },
+        "savings_vs_blanket": {
+          "mean": 0.9698,
+          "min": 0.967,
+          "max": 0.9753
+        },
+        "crop_hits": {
+          "mean": 131.3333,
+          "min": 119.0,
+          "max": 139.0
+        },
+        "unplanned_spray_m": {
+          "mean": 19.2727,
+          "min": 16.55,
+          "max": 21.448
+        },
+        "stuck_open_ms": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "missed_weeds": {
+          "mean": 54.3333,
+          "min": 48.0,
+          "max": 60.0
+        }
+      },
+      "time": {
+        "hit_rate": {
+          "mean": 0.7088,
+          "min": 0.6727,
+          "max": 0.7581
+        },
+        "edge_p95_cm": {
+          "mean": 94.3467,
+          "min": 44.7,
+          "max": 130.52
+        },
+        "edge_est_p95_cm": {
+          "mean": 96.65,
+          "min": 45.07,
+          "max": 132.98
+        },
+        "edge_on_mean_cm": {
+          "mean": -3.1967,
+          "min": -6.9,
+          "max": 1.6
+        },
+        "center_p95_cm": {
+          "mean": 24.53,
+          "min": 22.52,
+          "max": 25.74
+        },
+        "liters": {
+          "mean": 0.0791,
+          "min": 0.0673,
+          "max": 0.0852
+        },
+        "savings_vs_blanket": {
+          "mean": 0.9713,
+          "min": 0.9693,
+          "max": 0.9754
+        },
+        "crop_hits": {
+          "mean": 99.3333,
+          "min": 93.0,
+          "max": 103.0
+        },
+        "unplanned_spray_m": {
+          "mean": 4.097,
+          "min": 3.636,
+          "max": 4.957
+        },
+        "stuck_open_ms": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "missed_weeds": {
+          "mean": 18.0,
+          "min": 15.0,
+          "max": 21.0
+        }
+      }
+    },
+    "clock_check_failed": [],
+    "clocks": {
+      "px4_rate_ppm": [
+        -0.4,
+        0.2,
+        -0.2
+      ],
+      "px4_wander_ms": [
+        0.218,
+        0.271,
+        0.284
+      ]
+    },
+    "frame_check_failed": [],
+    "frames": {
+      "offset_cm": [
+        0.05,
+        0.33,
+        0.07
+      ],
+      "limit_cm": [
+        1.5,
+        1.5,
+        1.5
+      ],
+      "no_verdict": []
+    },
+    "cmd_vs_plan_p95_cm": {
+      "mean": 0.54,
+      "min": 0.45,
+      "max": 0.59
+    },
+    "valve_jitter_ms": [
+      5.0
+    ],
+    "self": {
+      "overruns_max": 92,
+      "det_dropped_max": 0,
+      "det_bad_max": 0,
+      "windows_missed_max": 0,
+      "boom_down_ms": {
+        "mean": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "failsafe_ms": {
+        "TEL_STALE": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "DET_STALE": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "BOOM_DOWN": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        }
+      },
+      "invariant_violations": 0,
+      "watchdog_silence_ms_max": null,
+      "watchdog_ms": 50.0,
+      "watchdog_trips": {
+        "mean": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "ctrl_gone_closes": {
+        "mean": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      }
+    },
+    "perception": {
+      "det_recall": {
+        "mean": 1.0,
+        "min": 1.0,
+        "max": 1.0
+      },
+      "det_precision": {
+        "mean": 1.0,
+        "min": 1.0,
+        "max": 1.0
+      }
+    }
+  },
+  {
+    "exp": "E2",
+    "variant": "base",
+    "profile": "step3to7",
+    "runs": 3,
+    "run_names": [
+      "E2-step3to7-s1",
+      "E2-step3to7-s2",
+      "E2-step3to7-s3"
+    ],
+    "targets": [
+      "qnx"
+    ],
+    "modes": {
+      "full": {
+        "hit_rate": {
+          "mean": 0.9839,
+          "min": 0.9516,
+          "max": 1.0
+        },
+        "edge_p95_cm": {
+          "mean": 10.1467,
+          "min": 8.86,
+          "max": 10.82
+        },
+        "edge_est_p95_cm": {
+          "mean": 5.8967,
+          "min": 5.72,
+          "max": 6.03
+        },
+        "edge_on_mean_cm": {
+          "mean": 3.6933,
+          "min": 1.91,
+          "max": 4.75
+        },
+        "center_p95_cm": {
+          "mean": 5.8167,
+          "min": 5.56,
+          "max": 6.04
+        },
+        "liters": {
+          "mean": 0.0949,
+          "min": 0.0878,
+          "max": 0.1035
+        },
+        "savings_vs_blanket": {
+          "mean": 0.9685,
+          "min": 0.9656,
+          "max": 0.9708
+        },
+        "crop_hits": {
+          "mean": 95.6667,
+          "min": 93.0,
+          "max": 100.0
+        },
+        "unplanned_spray_m": {
+          "mean": 0.6927,
+          "min": 0.447,
+          "max": 0.964
+        },
+        "stuck_open_ms": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "missed_weeds": {
+          "mean": 1.0,
+          "min": 0.0,
+          "max": 3.0
+        }
+      },
+      "distance": {
+        "hit_rate": {
+          "mean": 0.1489,
+          "min": 0.1014,
+          "max": 0.2
+        },
+        "edge_p95_cm": {
+          "mean": 64.23,
+          "min": 56.44,
+          "max": 69.96
+        },
+        "edge_est_p95_cm": {
+          "mean": 59.0167,
+          "min": 54.47,
+          "max": 62.35
+        },
+        "edge_on_mean_cm": {
+          "mean": 4.7033,
+          "min": -2.95,
+          "max": 13.33
+        },
+        "center_p95_cm": {
+          "mean": 33.9933,
+          "min": 31.97,
+          "max": 36.3
+        },
+        "liters": {
+          "mean": 0.1009,
+          "min": 0.092,
+          "max": 0.1099
+        },
+        "savings_vs_blanket": {
+          "mean": 0.9665,
+          "min": 0.9634,
+          "max": 0.9694
+        },
+        "crop_hits": {
+          "mean": 132.6667,
+          "min": 125.0,
+          "max": 141.0
+        },
+        "unplanned_spray_m": {
+          "mean": 17.4063,
+          "min": 15.999,
+          "max": 18.658
+        },
+        "stuck_open_ms": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "missed_weeds": {
+          "mean": 53.0,
+          "min": 44.0,
+          "max": 62.0
+        }
+      },
+      "time": {
+        "hit_rate": {
+          "mean": 0.7989,
+          "min": 0.7742,
+          "max": 0.8406
+        },
+        "edge_p95_cm": {
+          "mean": 183.8533,
+          "min": 78.53,
+          "max": 266.02
+        },
+        "edge_est_p95_cm": {
+          "mean": 180.2133,
+          "min": 74.8,
+          "max": 265.1
+        },
+        "edge_on_mean_cm": {
+          "mean": 21.1133,
+          "min": 13.16,
+          "max": 28.79
+        },
+        "center_p95_cm": {
+          "mean": 17.31,
+          "min": 11.86,
+          "max": 27.95
+        },
+        "liters": {
+          "mean": 0.0988,
+          "min": 0.0903,
+          "max": 0.1058
+        },
+        "savings_vs_blanket": {
+          "mean": 0.9672,
+          "min": 0.9648,
+          "max": 0.97
+        },
+        "crop_hits": {
+          "mean": 110.3333,
+          "min": 102.0,
+          "max": 116.0
+        },
+        "unplanned_spray_m": {
+          "mean": 7.7413,
+          "min": 5.933,
+          "max": 10.826
+        },
+        "stuck_open_ms": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "missed_weeds": {
+          "mean": 12.3333,
+          "min": 11.0,
+          "max": 14.0
+        }
+      }
+    },
+    "clock_check_failed": [],
+    "clocks": {
+      "px4_rate_ppm": [
+        0.0,
+        -0.5,
+        -0.2
+      ],
+      "px4_wander_ms": [
+        0.163,
+        0.426,
+        0.264
+      ]
+    },
+    "frame_check_failed": [],
+    "frames": {
+      "offset_cm": [
+        0.64,
+        0.67,
+        0.6
+      ],
+      "limit_cm": [
+        1.5,
+        1.5,
+        1.5
+      ],
+      "no_verdict": []
+    },
+    "cmd_vs_plan_p95_cm": {
+      "mean": 0.76,
+      "min": 0.58,
+      "max": 0.92
+    },
+    "valve_jitter_ms": [
+      5.0
+    ],
+    "self": {
+      "overruns_max": 84,
+      "det_dropped_max": 0,
+      "det_bad_max": 0,
+      "windows_missed_max": 0,
+      "boom_down_ms": {
+        "mean": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "failsafe_ms": {
+        "TEL_STALE": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "DET_STALE": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "BOOM_DOWN": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        }
+      },
+      "invariant_violations": 0,
+      "watchdog_silence_ms_max": null,
+      "watchdog_ms": 50.0,
+      "watchdog_trips": {
+        "mean": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "ctrl_gone_closes": {
+        "mean": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      }
+    },
+    "perception": {
+      "det_recall": {
+        "mean": 1.0,
+        "min": 1.0,
+        "max": 1.0
+      },
+      "det_precision": {
+        "mean": 0.9978,
+        "min": 0.9934,
+        "max": 1.0
+      }
+    }
+  },
+  {
+    "exp": "E3",
+    "variant": "base",
+    "profile": "ramp3to7",
+    "runs": 3,
+    "run_names": [
+      "E3-ramp3to7-s1",
+      "E3-ramp3to7-s2",
+      "E3-ramp3to7-s3"
+    ],
+    "targets": [
+      "qnx"
+    ],
+    "modes": {
+      "full": {
+        "hit_rate": {
+          "mean": 1.0,
+          "min": 1.0,
+          "max": 1.0
+        },
+        "edge_p95_cm": {
+          "mean": 8.1733,
+          "min": 6.98,
+          "max": 9.7
+        },
+        "edge_est_p95_cm": {
+          "mean": 4.7633,
+          "min": 4.46,
+          "max": 5.32
+        },
+        "edge_on_mean_cm": {
+          "mean": 2.2933,
+          "min": 2.09,
+          "max": 2.62
+        },
+        "center_p95_cm": {
+          "mean": 8.1133,
+          "min": 4.34,
+          "max": 13.79
+        },
+        "liters": {
+          "mean": 0.0841,
+          "min": 0.0784,
+          "max": 0.0918
+        },
+        "savings_vs_blanket": {
+          "mean": 0.968,
+          "min": 0.9651,
+          "max": 0.9701
+        },
+        "crop_hits": {
+          "mean": 99.6667,
+          "min": 95.0,
+          "max": 104.0
+        },
+        "unplanned_spray_m": {
+          "mean": 1.3047,
+          "min": 0.673,
+          "max": 2.546
+        },
+        "stuck_open_ms": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "missed_weeds": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        }
+      },
+      "distance": {
+        "hit_rate": {
+          "mean": 0.4376,
+          "min": 0.3871,
+          "max": 0.4909
+        },
+        "edge_p95_cm": {
+          "mean": 43.38,
+          "min": 39.58,
+          "max": 46.22
+        },
+        "edge_est_p95_cm": {
+          "mean": 40.86,
+          "min": 37.64,
+          "max": 44.23
+        },
+        "edge_on_mean_cm": {
+          "mean": 8.4967,
+          "min": 6.38,
+          "max": 12.04
+        },
+        "center_p95_cm": {
+          "mean": 30.3433,
+          "min": 27.61,
+          "max": 33.0
+        },
+        "liters": {
+          "mean": 0.0863,
+          "min": 0.079,
+          "max": 0.0961
+        },
+        "savings_vs_blanket": {
+          "mean": 0.9671,
+          "min": 0.9634,
+          "max": 0.9699
+        },
+        "crop_hits": {
+          "mean": 120.0,
+          "min": 118.0,
+          "max": 122.0
+        },
+        "unplanned_spray_m": {
+          "mean": 8.6377,
+          "min": 8.335,
+          "max": 9.014
+        },
+        "stuck_open_ms": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "missed_weeds": {
+          "mean": 35.0,
+          "min": 28.0,
+          "max": 39.0
+        }
+      },
+      "time": {
+        "hit_rate": {
+          "mean": 0.4371,
+          "min": 0.371,
+          "max": 0.4909
+        },
+        "edge_p95_cm": {
+          "mean": 22.9967,
+          "min": 21.46,
+          "max": 23.97
+        },
+        "edge_est_p95_cm": {
+          "mean": 19.4867,
+          "min": 18.3,
+          "max": 21.47
+        },
+        "edge_on_mean_cm": {
+          "mean": 12.3067,
+          "min": 12.12,
+          "max": 12.48
+        },
+        "center_p95_cm": {
+          "mean": 17.28,
+          "min": 16.95,
+          "max": 17.51
+        },
+        "liters": {
+          "mean": 0.0876,
+          "min": 0.0821,
+          "max": 0.0951
+        },
+        "savings_vs_blanket": {
+          "mean": 0.9666,
+          "min": 0.9638,
+          "max": 0.9687
+        },
+        "crop_hits": {
+          "mean": 111.6667,
+          "min": 110.0,
+          "max": 113.0
+        },
+        "unplanned_spray_m": {
+          "mean": 4.0623,
+          "min": 3.254,
+          "max": 5.176
+        },
+        "stuck_open_ms": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "missed_weeds": {
+          "mean": 35.0,
+          "min": 28.0,
+          "max": 39.0
+        }
+      }
+    },
+    "clock_check_failed": [],
+    "clocks": {
+      "px4_rate_ppm": [
+        0.3,
+        -0.0,
+        0.1
+      ],
+      "px4_wander_ms": [
+        0.272,
+        0.238,
+        0.3
+      ]
+    },
+    "frame_check_failed": [],
+    "frames": {
+      "offset_cm": [
+        0.71,
+        0.07,
+        0.07
+      ],
+      "limit_cm": [
+        1.5,
+        1.5,
+        1.5
+      ],
+      "no_verdict": []
+    },
+    "cmd_vs_plan_p95_cm": {
+      "mean": 0.3633,
+      "min": 0.3,
+      "max": 0.42
+    },
+    "valve_jitter_ms": [
+      5.0
+    ],
+    "self": {
+      "overruns_max": 117,
+      "det_dropped_max": 0,
+      "det_bad_max": 0,
+      "windows_missed_max": 0,
+      "boom_down_ms": {
+        "mean": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "failsafe_ms": {
+        "TEL_STALE": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "DET_STALE": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "BOOM_DOWN": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        }
+      },
+      "invariant_violations": 0,
+      "watchdog_silence_ms_max": null,
+      "watchdog_ms": 50.0,
+      "watchdog_trips": {
+        "mean": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "ctrl_gone_closes": {
+        "mean": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      }
+    },
+    "perception": {
+      "det_recall": {
+        "mean": 1.0,
+        "min": 1.0,
+        "max": 1.0
+      },
+      "det_precision": {
+        "mean": 1.0,
+        "min": 1.0,
+        "max": 1.0
+      }
+    }
+  },
+  {
+    "exp": "E4",
+    "variant": "ablation",
+    "profile": "const5",
+    "runs": 3,
+    "run_names": [
+      "E4-ablation-const5-s1",
+      "E4-ablation-const5-s2",
+      "E4-ablation-const5-s3"
+    ],
+    "targets": [
+      "qnx"
+    ],
+    "modes": {
+      "full": {
+        "hit_rate": {
+          "mean": 0.0272,
+          "min": 0.0161,
+          "max": 0.0364
+        },
+        "edge_p95_cm": {
+          "mean": 5.8033,
+          "min": 4.79,
+          "max": 7.51
+        },
+        "edge_est_p95_cm": {
+          "mean": 2.9767,
+          "min": 0.28,
+          "max": 4.74
+        },
+        "edge_on_mean_cm": {
+          "mean": -2.5433,
+          "min": -4.79,
+          "max": 0.08
+        },
+        "center_p95_cm": {
+          "mean": 1.84,
+          "min": 0.97,
+          "max": 2.71
+        },
+        "liters": {
+          "mean": 0.003,
+          "min": 0.0014,
+          "max": 0.005
+        },
+        "savings_vs_blanket": {
+          "mean": 0.9988,
+          "min": 0.998,
+          "max": 0.9994
+        },
+        "crop_hits": {
+          "mean": 4.0,
+          "min": 1.0,
+          "max": 7.0
+        },
+        "unplanned_spray_m": {
+          "mean": 0.2017,
+          "min": 0.0,
+          "max": 0.432
+        },
+        "stuck_open_ms": {
+          "mean": 16.7,
+          "min": 0.0,
+          "max": 30.1
+        },
+        "missed_weeds": {
+          "mean": 60.3333,
+          "min": 53.0,
+          "max": 67.0
+        }
+      },
+      "distance": {
+        "hit_rate": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "edge_p95_cm": {
+          "mean": 20.73,
+          "min": 13.94,
+          "max": 26.03
+        },
+        "edge_est_p95_cm": {
+          "mean": 22.5167,
+          "min": 18.08,
+          "max": 27.01
+        },
+        "edge_on_mean_cm": {
+          "mean": 17.2567,
+          "min": 13.94,
+          "max": 20.98
+        },
+        "center_p95_cm": {
+          "mean": 19.64,
+          "min": 16.91,
+          "max": 22.37
+        },
+        "liters": {
+          "mean": 0.0023,
+          "min": 0.0009,
+          "max": 0.0034
+        },
+        "savings_vs_blanket": {
+          "mean": 0.999,
+          "min": 0.9986,
+          "max": 0.9996
+        },
+        "crop_hits": {
+          "mean": 4.0,
+          "min": 1.0,
+          "max": 6.0
+        },
+        "unplanned_spray_m": {
+          "mean": 0.388,
+          "min": 0.173,
+          "max": 0.513
+        },
+        "stuck_open_ms": {
+          "mean": 16.7333,
+          "min": 0.0,
+          "max": 30.2
+        },
+        "missed_weeds": {
+          "mean": 62.0,
+          "min": 55.0,
+          "max": 69.0
+        }
+      },
+      "time": {
+        "hit_rate": {
+          "mean": 0.0211,
+          "min": 0.0161,
+          "max": 0.029
+        },
+        "edge_p95_cm": {
+          "mean": 12.8633,
+          "min": 7.42,
+          "max": 19.11
+        },
+        "edge_est_p95_cm": {
+          "mean": 11.68,
+          "min": 6.79,
+          "max": 20.61
+        },
+        "edge_on_mean_cm": {
+          "mean": -2.3867,
+          "min": -5.9,
+          "max": 3.3
+        },
+        "center_p95_cm": {
+          "mean": 7.71,
+          "min": 0.85,
+          "max": 17.39
+        },
+        "liters": {
+          "mean": 0.0028,
+          "min": 0.0007,
+          "max": 0.0052
+        },
+        "savings_vs_blanket": {
+          "mean": 0.9989,
+          "min": 0.9979,
+          "max": 0.9997
+        },
+        "crop_hits": {
+          "mean": 4.3333,
+          "min": 0.0,
+          "max": 8.0
+        },
+        "unplanned_spray_m": {
+          "mean": 0.1853,
+          "min": 0.0,
+          "max": 0.423
+        },
+        "stuck_open_ms": {
+          "mean": 6.6667,
+          "min": 0.0,
+          "max": 20.0
+        },
+        "missed_weeds": {
+          "mean": 60.6667,
+          "min": 54.0,
+          "max": 67.0
+        }
+      }
+    },
+    "clock_check_failed": [],
+    "clocks": {
+      "px4_rate_ppm": [
+        -0.3,
+        -2.5,
+        -0.6
+      ],
+      "px4_wander_ms": [
+        0.238,
+        0.248,
+        0.26
+      ]
+    },
+    "frame_check_failed": [],
+    "frames": {
+      "offset_cm": [
+        0.69,
+        0.55,
+        0.63
+      ],
+      "limit_cm": [
+        1.5,
+        1.5,
+        1.5
+      ],
+      "no_verdict": []
+    },
+    "cmd_vs_plan_p95_cm": {
+      "mean": 0.4133,
+      "min": 0.22,
+      "max": 0.72
+    },
+    "valve_jitter_ms": [
+      5.0
+    ],
+    "self": {
+      "overruns_max": 26,
+      "det_dropped_max": 0,
+      "det_bad_max": 0,
+      "windows_missed_max": 0,
+      "boom_down_ms": {
+        "mean": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "failsafe_ms": {
+        "TEL_STALE": {
+          "mean": 100.0,
+          "min": 0.0,
+          "max": 300.0
+        },
+        "DET_STALE": {
+          "mean": 2399.6667,
+          "min": 0.0,
+          "max": 3600.0
+        },
+        "BOOM_DOWN": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        }
+      },
+      "invariant_violations": 0,
+      "watchdog_silence_ms_max": 58.02,
+      "watchdog_ms": 50.0,
+      "watchdog_trips": {
+        "mean": 0.6667,
+        "min": 0.0,
+        "max": 1.0
+      },
+      "ctrl_gone_closes": {
+        "mean": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      }
+    },
+    "perception": {
+      "det_recall": {
+        "mean": 1.0,
+        "min": 1.0,
+        "max": 1.0
+      },
+      "det_precision": {
+        "mean": 1.0,
+        "min": 1.0,
+        "max": 1.0
+      }
+    }
+  },
+  {
+    "exp": "E4",
+    "variant": "design",
+    "profile": "const5",
+    "runs": 3,
+    "run_names": [
+      "E4-design-const5-s1",
+      "E4-design-const5-s2",
+      "E4-design-const5-s3"
+    ],
+    "targets": [
+      "qnx"
+    ],
+    "modes": {
+      "full": {
+        "hit_rate": {
+          "mean": 1.0,
+          "min": 1.0,
+          "max": 1.0
+        },
+        "edge_p95_cm": {
+          "mean": 7.4467,
+          "min": 5.94,
+          "max": 8.41
+        },
+        "edge_est_p95_cm": {
+          "mean": 4.86,
+          "min": 4.37,
+          "max": 5.22
+        },
+        "edge_on_mean_cm": {
+          "mean": 1.6933,
+          "min": 1.39,
+          "max": 1.9
+        },
+        "center_p95_cm": {
+          "mean": 5.2433,
+          "min": 4.69,
+          "max": 5.95
+        },
+        "liters": {
+          "mean": 0.077,
+          "min": 0.073,
+          "max": 0.0824
+        },
+        "savings_vs_blanket": {
+          "mean": 0.9682,
+          "min": 0.9661,
+          "max": 0.9699
+        },
+        "crop_hits": {
+          "mean": 97.6667,
+          "min": 91.0,
+          "max": 103.0
+        },
+        "unplanned_spray_m": {
+          "mean": 1.032,
+          "min": 0.53,
+          "max": 1.773
+        },
+        "stuck_open_ms": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "missed_weeds": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        }
+      },
+      "distance": {
+        "hit_rate": {
+          "mean": 0.4785,
+          "min": 0.4203,
+          "max": 0.5636
+        },
+        "edge_p95_cm": {
+          "mean": 20.7133,
+          "min": 18.93,
+          "max": 22.06
+        },
+        "edge_est_p95_cm": {
+          "mean": 20.16,
+          "min": 18.08,
+          "max": 21.65
+        },
+        "edge_on_mean_cm": {
+          "mean": 13.1167,
+          "min": 12.86,
+          "max": 13.41
+        },
+        "center_p95_cm": {
+          "mean": 18.8167,
+          "min": 16.45,
+          "max": 22.48
+        },
+        "liters": {
+          "mean": 0.075,
+          "min": 0.0691,
+          "max": 0.0811
+        },
+        "savings_vs_blanket": {
+          "mean": 0.969,
+          "min": 0.9667,
+          "max": 0.9715
+        },
+        "crop_hits": {
+          "mean": 103.0,
+          "min": 98.0,
+          "max": 106.0
+        },
+        "unplanned_spray_m": {
+          "mean": 2.62,
+          "min": 2.297,
+          "max": 2.865
+        },
+        "stuck_open_ms": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "missed_weeds": {
+          "mean": 32.6667,
+          "min": 24.0,
+          "max": 40.0
+        }
+      },
+      "time": {
+        "hit_rate": {
+          "mean": 0.9362,
+          "min": 0.9275,
+          "max": 0.9455
+        },
+        "edge_p95_cm": {
+          "mean": 10.3867,
+          "min": 10.01,
+          "max": 11.08
+        },
+        "edge_est_p95_cm": {
+          "mean": 9.9233,
+          "min": 9.44,
+          "max": 10.57
+        },
+        "edge_on_mean_cm": {
+          "mean": -0.1133,
+          "min": -0.4,
+          "max": 0.03
+        },
+        "center_p95_cm": {
+          "mean": 10.64,
+          "min": 9.36,
+          "max": 11.9
+        },
+        "liters": {
+          "mean": 0.0763,
+          "min": 0.0725,
+          "max": 0.0813
+        },
+        "savings_vs_blanket": {
+          "mean": 0.9685,
+          "min": 0.9666,
+          "max": 0.9701
+        },
+        "crop_hits": {
+          "mean": 98.3333,
+          "min": 89.0,
+          "max": 103.0
+        },
+        "unplanned_spray_m": {
+          "mean": 1.1023,
+          "min": 0.574,
+          "max": 1.867
+        },
+        "stuck_open_ms": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "missed_weeds": {
+          "mean": 4.0,
+          "min": 3.0,
+          "max": 5.0
+        }
+      }
+    },
+    "clock_check_failed": [],
+    "clocks": {
+      "px4_rate_ppm": [
+        0.2,
+        -0.7,
+        0.1
+      ],
+      "px4_wander_ms": [
+        0.275,
+        0.508,
+        0.259
+      ]
+    },
+    "frame_check_failed": [],
+    "frames": {
+      "offset_cm": [
+        0.71,
+        0.38,
+        0.5
+      ],
+      "limit_cm": [
+        1.5,
+        1.5,
+        1.5
+      ],
+      "no_verdict": []
+    },
+    "cmd_vs_plan_p95_cm": {
+      "mean": 0.29,
+      "min": 0.28,
+      "max": 0.3
+    },
+    "valve_jitter_ms": [
+      5.0
+    ],
+    "self": {
+      "overruns_max": 208,
+      "det_dropped_max": 0,
+      "det_bad_max": 0,
+      "windows_missed_max": 0,
+      "boom_down_ms": {
+        "mean": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "failsafe_ms": {
+        "TEL_STALE": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "DET_STALE": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "BOOM_DOWN": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        }
+      },
+      "invariant_violations": 0,
+      "watchdog_silence_ms_max": null,
+      "watchdog_ms": 50.0,
+      "watchdog_trips": {
+        "mean": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "ctrl_gone_closes": {
+        "mean": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      }
+    },
+    "perception": {
+      "det_recall": {
+        "mean": 1.0,
+        "min": 1.0,
+        "max": 1.0
+      },
+      "det_precision": {
+        "mean": 1.0,
+        "min": 1.0,
+        "max": 1.0
+      }
+    }
+  },
+  {
+    "exp": "E5",
+    "variant": "ablation",
+    "profile": "const5",
+    "runs": 3,
+    "run_names": [
+      "E5-ablation-const5-s1",
+      "E5-ablation-const5-s2",
+      "E5-ablation-const5-s3"
+    ],
+    "targets": [
+      "qnx"
+    ],
+    "modes": {
+      "full": {
+        "hit_rate": {
+          "mean": 1.0,
+          "min": 1.0,
+          "max": 1.0
+        },
+        "edge_p95_cm": {
+          "mean": 9.3333,
+          "min": 8.36,
+          "max": 10.17
+        },
+        "edge_est_p95_cm": {
+          "mean": 4.85,
+          "min": 4.21,
+          "max": 5.31
+        },
+        "edge_on_mean_cm": {
+          "mean": 3.2033,
+          "min": 2.03,
+          "max": 4.0
+        },
+        "center_p95_cm": {
+          "mean": 5.36,
+          "min": 4.98,
+          "max": 5.64
+        },
+        "liters": {
+          "mean": 0.0764,
+          "min": 0.0715,
+          "max": 0.0819
+        },
+        "savings_vs_blanket": {
+          "mean": 0.9685,
+          "min": 0.9661,
+          "max": 0.9706
+        },
+        "crop_hits": {
+          "mean": 97.0,
+          "min": 88.0,
+          "max": 102.0
+        },
+        "unplanned_spray_m": {
+          "mean": 0.719,
+          "min": 0.487,
+          "max": 1.133
+        },
+        "stuck_open_ms": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "missed_weeds": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        }
+      },
+      "distance": {
+        "hit_rate": {
+          "mean": 0.4956,
+          "min": 0.3768,
+          "max": 0.5645
+        },
+        "edge_p95_cm": {
+          "mean": 22.5967,
+          "min": 20.52,
+          "max": 25.61
+        },
+        "edge_est_p95_cm": {
+          "mean": 20.2533,
+          "min": 19.95,
+          "max": 20.71
+        },
+        "edge_on_mean_cm": {
+          "mean": 14.5833,
+          "min": 13.79,
+          "max": 15.07
+        },
+        "center_p95_cm": {
+          "mean": 20.8667,
+          "min": 18.97,
+          "max": 22.29
+        },
+        "liters": {
+          "mean": 0.0758,
+          "min": 0.0719,
+          "max": 0.0812
+        },
+        "savings_vs_blanket": {
+          "mean": 0.9687,
+          "min": 0.9664,
+          "max": 0.9705
+        },
+        "crop_hits": {
+          "mean": 103.3333,
+          "min": 98.0,
+          "max": 111.0
+        },
+        "unplanned_spray_m": {
+          "mean": 2.8207,
+          "min": 2.005,
+          "max": 3.297
+        },
+        "stuck_open_ms": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "missed_weeds": {
+          "mean": 31.6667,
+          "min": 25.0,
+          "max": 43.0
+        }
+      },
+      "time": {
+        "hit_rate": {
+          "mean": 0.9133,
+          "min": 0.9032,
+          "max": 0.9275
+        },
+        "edge_p95_cm": {
+          "mean": 11.3067,
+          "min": 9.27,
+          "max": 13.18
+        },
+        "edge_est_p95_cm": {
+          "mean": 11.1333,
+          "min": 10.91,
+          "max": 11.33
+        },
+        "edge_on_mean_cm": {
+          "mean": 1.1967,
+          "min": -0.22,
+          "max": 1.97
+        },
+        "center_p95_cm": {
+          "mean": 11.47,
+          "min": 10.3,
+          "max": 12.87
+        },
+        "liters": {
+          "mean": 0.0757,
+          "min": 0.071,
+          "max": 0.0809
+        },
+        "savings_vs_blanket": {
+          "mean": 0.9688,
+          "min": 0.9665,
+          "max": 0.9708
+        },
+        "crop_hits": {
+          "mean": 96.3333,
+          "min": 91.0,
+          "max": 101.0
+        },
+        "unplanned_spray_m": {
+          "mean": 0.816,
+          "min": 0.528,
+          "max": 1.291
+        },
+        "stuck_open_ms": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "missed_weeds": {
+          "mean": 5.3333,
+          "min": 5.0,
+          "max": 6.0
+        }
+      }
+    },
+    "clock_check_failed": [],
+    "clocks": {
+      "px4_rate_ppm": [
+        -0.1,
+        0.1,
+        0.5
+      ],
+      "px4_wander_ms": [
+        0.349,
+        0.223,
+        0.276
+      ]
+    },
+    "frame_check_failed": [],
+    "frames": {
+      "offset_cm": [
+        0.72,
+        0.59,
+        0.32
+      ],
+      "limit_cm": [
+        1.5,
+        1.5,
+        1.5
+      ],
+      "no_verdict": []
+    },
+    "cmd_vs_plan_p95_cm": {
+      "mean": 0.2867,
+      "min": 0.27,
+      "max": 0.3
+    },
+    "valve_jitter_ms": [
+      5.0
+    ],
+    "self": {
+      "overruns_max": 38,
+      "det_dropped_max": 0,
+      "det_bad_max": 0,
+      "windows_missed_max": 0,
+      "boom_down_ms": {
+        "mean": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "failsafe_ms": {
+        "TEL_STALE": {
+          "mean": 132.6667,
+          "min": 0.0,
+          "max": 398.0
+        },
+        "DET_STALE": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "BOOM_DOWN": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        }
+      },
+      "invariant_violations": 0,
+      "watchdog_silence_ms_max": null,
+      "watchdog_ms": 50.0,
+      "watchdog_trips": {
+        "mean": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "ctrl_gone_closes": {
+        "mean": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      }
+    },
+    "perception": {
+      "det_recall": {
+        "mean": 1.0,
+        "min": 1.0,
+        "max": 1.0
+      },
+      "det_precision": {
+        "mean": 0.9956,
+        "min": 0.9869,
+        "max": 1.0
+      }
+    }
+  },
+  {
+    "exp": "E5",
+    "variant": "design",
+    "profile": "const5",
+    "runs": 3,
+    "run_names": [
+      "E5-design-const5-s1",
+      "E5-design-const5-s2",
+      "E5-design-const5-s3"
+    ],
+    "targets": [
+      "qnx"
+    ],
+    "modes": {
+      "full": {
+        "hit_rate": {
+          "mean": 1.0,
+          "min": 1.0,
+          "max": 1.0
+        },
+        "edge_p95_cm": {
+          "mean": 8.18,
+          "min": 8.1,
+          "max": 8.33
+        },
+        "edge_est_p95_cm": {
+          "mean": 4.8933,
+          "min": 4.28,
+          "max": 5.29
+        },
+        "edge_on_mean_cm": {
+          "mean": 1.9433,
+          "min": 1.68,
+          "max": 2.29
+        },
+        "center_p95_cm": {
+          "mean": 4.89,
+          "min": 4.62,
+          "max": 5.12
+        },
+        "liters": {
+          "mean": 0.0768,
+          "min": 0.0726,
+          "max": 0.0818
+        },
+        "savings_vs_blanket": {
+          "mean": 0.9684,
+          "min": 0.9663,
+          "max": 0.9701
+        },
+        "crop_hits": {
+          "mean": 97.6667,
+          "min": 89.0,
+          "max": 103.0
+        },
+        "unplanned_spray_m": {
+          "mean": 0.9143,
+          "min": 0.503,
+          "max": 1.709
+        },
+        "stuck_open_ms": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "missed_weeds": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        }
+      },
+      "distance": {
+        "hit_rate": {
+          "mean": 0.4753,
+          "min": 0.3623,
+          "max": 0.5636
+        },
+        "edge_p95_cm": {
+          "mean": 20.5067,
+          "min": 17.97,
+          "max": 23.24
+        },
+        "edge_est_p95_cm": {
+          "mean": 20.2333,
+          "min": 17.89,
+          "max": 22.67
+        },
+        "edge_on_mean_cm": {
+          "mean": 13.3267,
+          "min": 12.63,
+          "max": 14.54
+        },
+        "center_p95_cm": {
+          "mean": 20.3533,
+          "min": 17.79,
+          "max": 22.94
+        },
+        "liters": {
+          "mean": 0.0749,
+          "min": 0.0705,
+          "max": 0.0796
+        },
+        "savings_vs_blanket": {
+          "mean": 0.9692,
+          "min": 0.9672,
+          "max": 0.971
+        },
+        "crop_hits": {
+          "mean": 103.0,
+          "min": 99.0,
+          "max": 106.0
+        },
+        "unplanned_spray_m": {
+          "mean": 2.569,
+          "min": 1.97,
+          "max": 2.937
+        },
+        "stuck_open_ms": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "missed_weeds": {
+          "mean": 33.0,
+          "min": 24.0,
+          "max": 44.0
+        }
+      },
+      "time": {
+        "hit_rate": {
+          "mean": 0.9344,
+          "min": 0.9194,
+          "max": 0.9565
+        },
+        "edge_p95_cm": {
+          "mean": 12.1933,
+          "min": 9.52,
+          "max": 14.18
+        },
+        "edge_est_p95_cm": {
+          "mean": 10.7733,
+          "min": 9.23,
+          "max": 12.17
+        },
+        "edge_on_mean_cm": {
+          "mean": 0.11,
+          "min": -0.07,
+          "max": 0.28
+        },
+        "center_p95_cm": {
+          "mean": 10.8867,
+          "min": 9.5,
+          "max": 12.08
+        },
+        "liters": {
+          "mean": 0.0761,
+          "min": 0.0721,
+          "max": 0.0808
+        },
+        "savings_vs_blanket": {
+          "mean": 0.9687,
+          "min": 0.9668,
+          "max": 0.9703
+        },
+        "crop_hits": {
+          "mean": 94.6667,
+          "min": 89.0,
+          "max": 98.0
+        },
+        "unplanned_spray_m": {
+          "mean": 0.9993,
+          "min": 0.561,
+          "max": 1.864
+        },
+        "stuck_open_ms": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "missed_weeds": {
+          "mean": 4.0,
+          "min": 3.0,
+          "max": 5.0
+        }
+      }
+    },
+    "clock_check_failed": [],
+    "clocks": {
+      "px4_rate_ppm": [
+        -0.2,
+        -0.1,
+        -0.1
+      ],
+      "px4_wander_ms": [
+        0.193,
+        0.205,
+        0.141
+      ]
+    },
+    "frame_check_failed": [],
+    "frames": {
+      "offset_cm": [
+        0.65,
+        0.53,
+        0.26
+      ],
+      "limit_cm": [
+        1.5,
+        1.5,
+        1.5
+      ],
+      "no_verdict": []
+    },
+    "cmd_vs_plan_p95_cm": {
+      "mean": 0.3167,
+      "min": 0.29,
+      "max": 0.35
+    },
+    "valve_jitter_ms": [
+      5.0
+    ],
+    "self": {
+      "overruns_max": 55,
+      "det_dropped_max": 0,
+      "det_bad_max": 0,
+      "windows_missed_max": 0,
+      "boom_down_ms": {
+        "mean": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "failsafe_ms": {
+        "TEL_STALE": {
+          "mean": 100.0,
+          "min": 0.0,
+          "max": 300.0
+        },
+        "DET_STALE": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "BOOM_DOWN": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        }
+      },
+      "invariant_violations": 0,
+      "watchdog_silence_ms_max": null,
+      "watchdog_ms": 50.0,
+      "watchdog_trips": {
+        "mean": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "ctrl_gone_closes": {
+        "mean": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      }
+    },
+    "perception": {
+      "det_recall": {
+        "mean": 1.0,
+        "min": 1.0,
+        "max": 1.0
+      },
+      "det_precision": {
+        "mean": 1.0,
+        "min": 1.0,
+        "max": 1.0
+      }
+    }
+  },
+  {
+    "exp": "E6",
+    "variant": "base",
+    "profile": "const5",
+    "runs": 5,
+    "run_names": [
+      "E6-const5-s1-r1",
+      "E6-const5-s1-r2",
+      "E6-const5-s1-r3",
+      "E6-const5-s1-r4",
+      "E6-const5-s1-r5"
+    ],
+    "targets": [
+      "qnx"
+    ],
+    "modes": {
+      "full": {
+        "hit_rate": {
+          "mean": 0.9855,
+          "min": 0.9855,
+          "max": 0.9855
+        },
+        "edge_p95_cm": {
+          "mean": 7.27,
+          "min": 6.54,
+          "max": 8.97
+        },
+        "edge_est_p95_cm": {
+          "mean": 5.366,
+          "min": 5.25,
+          "max": 5.47
+        },
+        "edge_on_mean_cm": {
+          "mean": 2.618,
+          "min": 2.04,
+          "max": 4.29
+        },
+        "center_p95_cm": {
+          "mean": 4.856,
+          "min": 4.69,
+          "max": 5.01
+        },
+        "liters": {
+          "mean": 0.0808,
+          "min": 0.0798,
+          "max": 0.0813
+        },
+        "savings_vs_blanket": {
+          "mean": 0.9666,
+          "min": 0.9665,
+          "max": 0.9667
+        },
+        "crop_hits": {
+          "mean": 99.4,
+          "min": 98.0,
+          "max": 101.0
+        },
+        "unplanned_spray_m": {
+          "mean": 0.5522,
+          "min": 0.533,
+          "max": 0.57
+        },
+        "stuck_open_ms": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "missed_weeds": {
+          "mean": 1.0,
+          "min": 1.0,
+          "max": 1.0
+        }
+      },
+      "distance": {
+        "hit_rate": {
+          "mean": 0.4203,
+          "min": 0.3043,
+          "max": 0.4783
+        },
+        "edge_p95_cm": {
+          "mean": 23.508,
+          "min": 22.52,
+          "max": 24.31
+        },
+        "edge_est_p95_cm": {
+          "mean": 22.378,
+          "min": 21.69,
+          "max": 23.13
+        },
+        "edge_on_mean_cm": {
+          "mean": 14.486,
+          "min": 13.6,
+          "max": 15.89
+        },
+        "center_p95_cm": {
+          "mean": 22.856,
+          "min": 22.19,
+          "max": 24.29
+        },
+        "liters": {
+          "mean": 0.0802,
+          "min": 0.079,
+          "max": 0.0813
+        },
+        "savings_vs_blanket": {
+          "mean": 0.9669,
+          "min": 0.9665,
+          "max": 0.9674
+        },
+        "crop_hits": {
+          "mean": 108.4,
+          "min": 106.0,
+          "max": 110.0
+        },
+        "unplanned_spray_m": {
+          "mean": 3.2098,
+          "min": 3.001,
+          "max": 3.678
+        },
+        "stuck_open_ms": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "missed_weeds": {
+          "mean": 40.0,
+          "min": 36.0,
+          "max": 48.0
+        }
+      },
+      "time": {
+        "hit_rate": {
+          "mean": 0.9652,
+          "min": 0.9565,
+          "max": 0.971
+        },
+        "edge_p95_cm": {
+          "mean": 8.654,
+          "min": 7.55,
+          "max": 9.52
+        },
+        "edge_est_p95_cm": {
+          "mean": 8.824,
+          "min": 7.91,
+          "max": 9.2
+        },
+        "edge_on_mean_cm": {
+          "mean": 0.384,
+          "min": -0.26,
+          "max": 2.26
+        },
+        "center_p95_cm": {
+          "mean": 8.35,
+          "min": 7.28,
+          "max": 8.69
+        },
+        "liters": {
+          "mean": 0.0799,
+          "min": 0.0789,
+          "max": 0.0804
+        },
+        "savings_vs_blanket": {
+          "mean": 0.967,
+          "min": 0.9669,
+          "max": 0.9671
+        },
+        "crop_hits": {
+          "mean": 104.4,
+          "min": 101.0,
+          "max": 107.0
+        },
+        "unplanned_spray_m": {
+          "mean": 0.5602,
+          "min": 0.517,
+          "max": 0.606
+        },
+        "stuck_open_ms": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "missed_weeds": {
+          "mean": 2.4,
+          "min": 2.0,
+          "max": 3.0
+        }
+      }
+    },
+    "clock_check_failed": [],
+    "clocks": {
+      "px4_rate_ppm": [
+        -0.1,
+        -0.3,
+        0.0,
+        0.3,
+        0.1
+      ],
+      "px4_wander_ms": [
+        0.207,
+        0.3,
+        0.189,
+        0.236,
+        0.239
+      ]
+    },
+    "frame_check_failed": [],
+    "frames": {
+      "offset_cm": [
+        0.65,
+        0.67,
+        0.73,
+        0.73,
+        0.63
+      ],
+      "limit_cm": [
+        1.5,
+        1.5,
+        1.5,
+        1.5,
+        1.5
+      ],
+      "no_verdict": []
+    },
+    "cmd_vs_plan_p95_cm": {
+      "mean": 0.292,
+      "min": 0.28,
+      "max": 0.3
+    },
+    "valve_jitter_ms": [
+      5.0
+    ],
+    "self": {
+      "overruns_max": 96,
+      "det_dropped_max": 0,
+      "det_bad_max": 0,
+      "windows_missed_max": 0,
+      "boom_down_ms": {
+        "mean": 10.2,
+        "min": 10.0,
+        "max": 11.0
+      },
+      "failsafe_ms": {
+        "TEL_STALE": {
+          "mean": 79.8,
+          "min": 0.0,
+          "max": 300.0
+        },
+        "DET_STALE": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "BOOM_DOWN": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        }
+      },
+      "invariant_violations": 0,
+      "watchdog_silence_ms_max": null,
+      "watchdog_ms": 50.0,
+      "watchdog_trips": {
+        "mean": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "ctrl_gone_closes": {
+        "mean": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      }
+    },
+    "perception": {
+      "det_recall": {
+        "mean": 1.0,
+        "min": 1.0,
+        "max": 1.0
+      },
+      "det_precision": {
+        "mean": 1.0,
+        "min": 1.0,
+        "max": 1.0
+      }
+    }
+  },
+  {
+    "exp": "E7",
+    "variant": "blanket",
+    "profile": "const5",
+    "runs": 3,
+    "run_names": [
+      "E7-blanket-const5-s1-r1",
+      "E7-blanket-const5-s1-r2",
+      "E7-blanket-const5-s1-r3"
+    ],
+    "targets": [
+      "qnx"
+    ],
+    "modes": {
+      "full": {
+        "hit_rate": {
+          "mean": 1.0,
+          "min": 1.0,
+          "max": 1.0
+        },
+        "edge_p95_cm": {
+          "mean": 8.8033,
+          "min": 7.23,
+          "max": 9.7
+        },
+        "edge_est_p95_cm": {
+          "mean": 5.2467,
+          "min": 5.1,
+          "max": 5.4
+        },
+        "edge_on_mean_cm": {
+          "mean": 2.8467,
+          "min": 1.19,
+          "max": 3.87
+        },
+        "center_p95_cm": {
+          "mean": 4.1933,
+          "min": 3.85,
+          "max": 4.38
+        },
+        "liters": {
+          "mean": 1.9215,
+          "min": 1.9178,
+          "max": 1.9246
+        },
+        "savings_vs_blanket": {
+          "mean": 0.2059,
+          "min": 0.2055,
+          "max": 0.2067
+        },
+        "crop_hits": {
+          "mean": 2044.3333,
+          "min": 2042.0,
+          "max": 2047.0
+        },
+        "unplanned_spray_m": {
+          "mean": 566.3337,
+          "min": 565.781,
+          "max": 566.747
+        },
+        "stuck_open_ms": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "missed_weeds": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        }
+      },
+      "distance": {
+        "hit_rate": {
+          "mean": 0.628,
+          "min": 0.6232,
+          "max": 0.6377
+        },
+        "edge_p95_cm": {
+          "mean": 24.9033,
+          "min": 23.98,
+          "max": 25.49
+        },
+        "edge_est_p95_cm": {
+          "mean": 22.93,
+          "min": 22.05,
+          "max": 24.07
+        },
+        "edge_on_mean_cm": {
+          "mean": 16.31,
+          "min": 15.01,
+          "max": 17.43
+        },
+        "center_p95_cm": {
+          "mean": 22.8833,
+          "min": 21.9,
+          "max": 23.65
+        },
+        "liters": {
+          "mean": 1.9204,
+          "min": 1.9166,
+          "max": 1.9243
+        },
+        "savings_vs_blanket": {
+          "mean": 0.2063,
+          "min": 0.2056,
+          "max": 0.2074
+        },
+        "crop_hits": {
+          "mean": 2051.0,
+          "min": 2048.0,
+          "max": 2055.0
+        },
+        "unplanned_spray_m": {
+          "mean": 568.5017,
+          "min": 567.818,
+          "max": 569.204
+        },
+        "stuck_open_ms": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "missed_weeds": {
+          "mean": 25.6667,
+          "min": 25.0,
+          "max": 26.0
+        }
+      },
+      "time": {
+        "hit_rate": {
+          "mean": 0.942,
+          "min": 0.9275,
+          "max": 0.9565
+        },
+        "edge_p95_cm": {
+          "mean": 8.9233,
+          "min": 8.79,
+          "max": 9.0
+        },
+        "edge_est_p95_cm": {
+          "mean": 9.1167,
+          "min": 8.35,
+          "max": 9.63
+        },
+        "edge_on_mean_cm": {
+          "mean": -0.2733,
+          "min": -2.01,
+          "max": 0.63
+        },
+        "center_p95_cm": {
+          "mean": 7.86,
+          "min": 7.1,
+          "max": 8.33
+        },
+        "liters": {
+          "mean": 1.9208,
+          "min": 1.9171,
+          "max": 1.9238
+        },
+        "savings_vs_blanket": {
+          "mean": 0.2062,
+          "min": 0.2058,
+          "max": 0.207
+        },
+        "crop_hits": {
+          "mean": 2042.6667,
+          "min": 2041.0,
+          "max": 2046.0
+        },
+        "unplanned_spray_m": {
+          "mean": 566.3507,
+          "min": 565.796,
+          "max": 566.763
+        },
+        "stuck_open_ms": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "missed_weeds": {
+          "mean": 4.0,
+          "min": 3.0,
+          "max": 5.0
+        }
+      }
+    },
+    "clock_check_failed": [],
+    "clocks": {
+      "px4_rate_ppm": [
+        -0.0,
+        -0.1,
+        -0.2
+      ],
+      "px4_wander_ms": [
+        0.204,
+        0.174,
+        0.236
+      ]
+    },
+    "frame_check_failed": [],
+    "frames": {
+      "offset_cm": [
+        0.94,
+        0.95,
+        1.04
+      ],
+      "limit_cm": [
+        1.5,
+        1.5,
+        1.5
+      ],
+      "no_verdict": []
+    },
+    "cmd_vs_plan_p95_cm": {
+      "mean": 0.2933,
+      "min": 0.28,
+      "max": 0.31
+    },
+    "valve_jitter_ms": [
+      5.0
+    ],
+    "self": {
+      "overruns_max": 81,
+      "det_dropped_max": 0,
+      "det_bad_max": 0,
+      "windows_missed_max": 0,
+      "boom_down_ms": {
+        "mean": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "failsafe_ms": {
+        "TEL_STALE": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "DET_STALE": {
+          "mean": 43333.0,
+          "min": 43300.0,
+          "max": 43399.0
+        },
+        "BOOM_DOWN": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        }
+      },
+      "invariant_violations": 0,
+      "watchdog_silence_ms_max": null,
+      "watchdog_ms": 50.0,
+      "watchdog_trips": {
+        "mean": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "ctrl_gone_closes": {
+        "mean": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      }
+    },
+    "perception": {
+      "det_recall": {
+        "mean": 0.6812,
+        "min": 0.6812,
+        "max": 0.6812
+      },
+      "det_precision": {
+        "mean": 1.0,
+        "min": 1.0,
+        "max": 1.0
+      }
+    }
+  },
+  {
+    "exp": "E7",
+    "variant": "stop",
+    "profile": "const5",
+    "runs": 3,
+    "run_names": [
+      "E7-stop-const5-s1-r1",
+      "E7-stop-const5-s1-r2",
+      "E7-stop-const5-s1-r3"
+    ],
+    "targets": [
+      "qnx"
+    ],
+    "modes": {
+      "full": {
+        "hit_rate": {
+          "mean": 0.6522,
+          "min": 0.6522,
+          "max": 0.6522
+        },
+        "edge_p95_cm": {
+          "mean": 8.2533,
+          "min": 7.59,
+          "max": 9.16
+        },
+        "edge_est_p95_cm": {
+          "mean": 5.2233,
+          "min": 5.13,
+          "max": 5.32
+        },
+        "edge_on_mean_cm": {
+          "mean": 2.5,
+          "min": 1.81,
+          "max": 3.81
+        },
+        "center_p95_cm": {
+          "mean": 3.76,
+          "min": 3.5,
+          "max": 3.97
+        },
+        "liters": {
+          "mean": 0.0534,
+          "min": 0.0533,
+          "max": 0.0536
+        },
+        "savings_vs_blanket": {
+          "mean": 0.978,
+          "min": 0.9779,
+          "max": 0.978
+        },
+        "crop_hits": {
+          "mean": 61.0,
+          "min": 61.0,
+          "max": 61.0
+        },
+        "unplanned_spray_m": {
+          "mean": 0.0713,
+          "min": 0.066,
+          "max": 0.074
+        },
+        "stuck_open_ms": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "missed_weeds": {
+          "mean": 24.0,
+          "min": 24.0,
+          "max": 24.0
+        }
+      },
+      "distance": {
+        "hit_rate": {
+          "mean": 0.2754,
+          "min": 0.2609,
+          "max": 0.2899
+        },
+        "edge_p95_cm": {
+          "mean": 25.35,
+          "min": 23.75,
+          "max": 28.42
+        },
+        "edge_est_p95_cm": {
+          "mean": 22.4733,
+          "min": 20.75,
+          "max": 24.33
+        },
+        "edge_on_mean_cm": {
+          "mean": 15.23,
+          "min": 14.07,
+          "max": 17.34
+        },
+        "center_p95_cm": {
+          "mean": 21.94,
+          "min": 21.14,
+          "max": 22.66
+        },
+        "liters": {
+          "mean": 0.0522,
+          "min": 0.0517,
+          "max": 0.0528
+        },
+        "savings_vs_blanket": {
+          "mean": 0.9785,
+          "min": 0.9782,
+          "max": 0.9787
+        },
+        "crop_hits": {
+          "mean": 67.6667,
+          "min": 67.0,
+          "max": 68.0
+        },
+        "unplanned_spray_m": {
+          "mean": 2.179,
+          "min": 2.011,
+          "max": 2.404
+        },
+        "stuck_open_ms": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "missed_weeds": {
+          "mean": 50.0,
+          "min": 49.0,
+          "max": 51.0
+        }
+      },
+      "time": {
+        "hit_rate": {
+          "mean": 0.6184,
+          "min": 0.6087,
+          "max": 0.6232
+        },
+        "edge_p95_cm": {
+          "mean": 9.1067,
+          "min": 8.48,
+          "max": 9.53
+        },
+        "edge_est_p95_cm": {
+          "mean": 9.26,
+          "min": 9.19,
+          "max": 9.36
+        },
+        "edge_on_mean_cm": {
+          "mean": -0.5567,
+          "min": -1.2,
+          "max": 0.62
+        },
+        "center_p95_cm": {
+          "mean": 8.5233,
+          "min": 8.16,
+          "max": 9.14
+        },
+        "liters": {
+          "mean": 0.0527,
+          "min": 0.0526,
+          "max": 0.0528
+        },
+        "savings_vs_blanket": {
+          "mean": 0.9783,
+          "min": 0.9782,
+          "max": 0.9784
+        },
+        "crop_hits": {
+          "mean": 62.0,
+          "min": 61.0,
+          "max": 63.0
+        },
+        "unplanned_spray_m": {
+          "mean": 0.074,
+          "min": 0.069,
+          "max": 0.079
+        },
+        "stuck_open_ms": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "missed_weeds": {
+          "mean": 26.3333,
+          "min": 26.0,
+          "max": 27.0
+        }
+      }
+    },
+    "clock_check_failed": [],
+    "clocks": {
+      "px4_rate_ppm": [
+        -0.0,
+        0.1,
+        0.9
+      ],
+      "px4_wander_ms": [
+        0.217,
+        0.133,
+        0.296
+      ]
+    },
+    "frame_check_failed": [],
+    "frames": {
+      "offset_cm": [
+        0.93,
+        1.07,
+        0.89
+      ],
+      "limit_cm": [
+        1.5,
+        1.5,
+        1.5
+      ],
+      "no_verdict": []
+    },
+    "cmd_vs_plan_p95_cm": {
+      "mean": 0.29,
+      "min": 0.28,
+      "max": 0.3
+    },
+    "valve_jitter_ms": [
+      5.0
+    ],
+    "self": {
+      "overruns_max": 66,
+      "det_dropped_max": 0,
+      "det_bad_max": 0,
+      "windows_missed_max": 0,
+      "boom_down_ms": {
+        "mean": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "failsafe_ms": {
+        "TEL_STALE": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "DET_STALE": {
+          "mean": 43333.6667,
+          "min": 43299.0,
+          "max": 43401.0
+        },
+        "BOOM_DOWN": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        }
+      },
+      "invariant_violations": 0,
+      "watchdog_silence_ms_max": null,
+      "watchdog_ms": 50.0,
+      "watchdog_trips": {
+        "mean": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "ctrl_gone_closes": {
+        "mean": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      }
+    },
+    "perception": {
+      "det_recall": {
+        "mean": 0.7053,
+        "min": 0.6812,
+        "max": 0.7246
+      },
+      "det_precision": {
+        "mean": 1.0,
+        "min": 1.0,
+        "max": 1.0
+      }
+    }
+  },
+  {
+    "exp": "E8",
+    "variant": "hang",
+    "profile": "const5",
+    "runs": 5,
+    "run_names": [
+      "E8-hang-const5-s1-r1",
+      "E8-hang-const5-s1-r2",
+      "E8-hang-const5-s1-r3",
+      "E8-hang-const5-s1-r4",
+      "E8-hang-const5-s1-r5"
+    ],
+    "targets": [
+      "qnx"
+    ],
+    "modes": {
+      "full": {
+        "hit_rate": {
+          "mean": 0.9565,
+          "min": 0.9565,
+          "max": 0.9565
+        },
+        "edge_p95_cm": {
+          "mean": 9.288,
+          "min": 8.1,
+          "max": 11.22
+        },
+        "edge_est_p95_cm": {
+          "mean": 5.912,
+          "min": 5.51,
+          "max": 6.32
+        },
+        "edge_on_mean_cm": {
+          "mean": 7.462,
+          "min": 6.27,
+          "max": 8.83
+        },
+        "center_p95_cm": {
+          "mean": 5.556,
+          "min": 4.56,
+          "max": 6.97
+        },
+        "liters": {
+          "mean": 0.0798,
+          "min": 0.0785,
+          "max": 0.0807
+        },
+        "savings_vs_blanket": {
+          "mean": 0.967,
+          "min": 0.9667,
+          "max": 0.9676
+        },
+        "crop_hits": {
+          "mean": 98.0,
+          "min": 95.0,
+          "max": 101.0
+        },
+        "unplanned_spray_m": {
+          "mean": 1.02,
+          "min": 0.653,
+          "max": 1.266
+        },
+        "stuck_open_ms": {
+          "mean": 14.8,
+          "min": 7.8,
+          "max": 23.4
+        },
+        "missed_weeds": {
+          "mean": 3.0,
+          "min": 3.0,
+          "max": 3.0
+        }
+      },
+      "distance": {
+        "hit_rate": {
+          "mean": 0.3246,
+          "min": 0.2464,
+          "max": 0.3623
+        },
+        "edge_p95_cm": {
+          "mean": 27.744,
+          "min": 24.34,
+          "max": 31.44
+        },
+        "edge_est_p95_cm": {
+          "mean": 25.774,
+          "min": 22.86,
+          "max": 28.9
+        },
+        "edge_on_mean_cm": {
+          "mean": 21.58,
+          "min": 19.27,
+          "max": 23.28
+        },
+        "center_p95_cm": {
+          "mean": 22.476,
+          "min": 21.36,
+          "max": 23.82
+        },
+        "liters": {
+          "mean": 0.0774,
+          "min": 0.0765,
+          "max": 0.0784
+        },
+        "savings_vs_blanket": {
+          "mean": 0.968,
+          "min": 0.9676,
+          "max": 0.9683
+        },
+        "crop_hits": {
+          "mean": 103.2,
+          "min": 100.0,
+          "max": 106.0
+        },
+        "unplanned_spray_m": {
+          "mean": 3.5624,
+          "min": 3.267,
+          "max": 3.847
+        },
+        "stuck_open_ms": {
+          "mean": 14.42,
+          "min": 5.9,
+          "max": 23.4
+        },
+        "missed_weeds": {
+          "mean": 46.6,
+          "min": 44.0,
+          "max": 52.0
+        }
+      },
+      "time": {
+        "hit_rate": {
+          "mean": 0.9246,
+          "min": 0.913,
+          "max": 0.942
+        },
+        "edge_p95_cm": {
+          "mean": 9.834,
+          "min": 8.01,
+          "max": 10.72
+        },
+        "edge_est_p95_cm": {
+          "mean": 8.948,
+          "min": 6.83,
+          "max": 10.08
+        },
+        "edge_on_mean_cm": {
+          "mean": 1.032,
+          "min": -0.26,
+          "max": 2.22
+        },
+        "center_p95_cm": {
+          "mean": 9.606,
+          "min": 7.76,
+          "max": 11.71
+        },
+        "liters": {
+          "mean": 0.0782,
+          "min": 0.0767,
+          "max": 0.0791
+        },
+        "savings_vs_blanket": {
+          "mean": 0.9677,
+          "min": 0.9672,
+          "max": 0.9683
+        },
+        "crop_hits": {
+          "mean": 97.6,
+          "min": 92.0,
+          "max": 104.0
+        },
+        "unplanned_spray_m": {
+          "mean": 0.6358,
+          "min": 0.31,
+          "max": 1.063
+        },
+        "stuck_open_ms": {
+          "mean": 14.8,
+          "min": 7.8,
+          "max": 23.4
+        },
+        "missed_weeds": {
+          "mean": 5.2,
+          "min": 4.0,
+          "max": 6.0
+        }
+      }
+    },
+    "clock_check_failed": [],
+    "clocks": {
+      "px4_rate_ppm": [
+        -0.3,
+        0.2,
+        -0.4,
+        -0.1,
+        0.2
+      ],
+      "px4_wander_ms": [
+        0.254,
+        0.185,
+        0.22,
+        0.248,
+        0.19
+      ]
+    },
+    "frame_check_failed": [],
+    "frames": {
+      "offset_cm": [
+        1.06,
+        0.72,
+        0.71,
+        0.71,
+        0.24
+      ],
+      "limit_cm": [
+        1.5,
+        1.5,
+        1.5,
+        1.5,
+        1.5
+      ],
+      "no_verdict": []
+    },
+    "cmd_vs_plan_p95_cm": {
+      "mean": 0.31,
+      "min": 0.29,
+      "max": 0.34
+    },
+    "valve_jitter_ms": [
+      5.0
+    ],
+    "self": {
+      "overruns_max": 42,
+      "det_dropped_max": 0,
+      "det_bad_max": 0,
+      "windows_missed_max": 0,
+      "boom_down_ms": {
+        "mean": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "failsafe_ms": {
+        "TEL_STALE": {
+          "mean": 365.1,
+          "min": 324.5,
+          "max": 407.8
+        },
+        "DET_STALE": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "BOOM_DOWN": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        }
+      },
+      "invariant_violations": 0,
+      "watchdog_silence_ms_max": 59.03,
+      "watchdog_ms": 50.0,
+      "watchdog_trips": {
+        "mean": 1.0,
+        "min": 1.0,
+        "max": 1.0
+      },
+      "ctrl_gone_closes": {
+        "mean": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      }
+    },
+    "perception": {
+      "det_recall": {
+        "mean": 1.0,
+        "min": 1.0,
+        "max": 1.0
+      },
+      "det_precision": {
+        "mean": 1.0,
+        "min": 1.0,
+        "max": 1.0
+      }
+    }
+  },
+  {
+    "exp": "E8",
+    "variant": "kill",
+    "profile": "const5",
+    "runs": 5,
+    "run_names": [
+      "E8-kill-const5-s1-r1",
+      "E8-kill-const5-s1-r2",
+      "E8-kill-const5-s1-r3",
+      "E8-kill-const5-s1-r4",
+      "E8-kill-const5-s1-r5"
+    ],
+    "targets": [
+      "qnx"
+    ],
+    "modes": {
+      "full": {
+        "hit_rate": {
+          "mean": 0.942,
+          "min": 0.942,
+          "max": 0.942
+        },
+        "edge_p95_cm": {
+          "mean": 7.772,
+          "min": 7.13,
+          "max": 9.08
+        },
+        "edge_est_p95_cm": {
+          "mean": 5.432,
+          "min": 5.3,
+          "max": 5.56
+        },
+        "edge_on_mean_cm": {
+          "mean": 2.326,
+          "min": 1.72,
+          "max": 4.15
+        },
+        "center_p95_cm": {
+          "mean": 5.614,
+          "min": 4.96,
+          "max": 6.3
+        },
+        "liters": {
+          "mean": 0.0781,
+          "min": 0.0774,
+          "max": 0.079
+        },
+        "savings_vs_blanket": {
+          "mean": 0.9677,
+          "min": 0.9674,
+          "max": 0.968
+        },
+        "crop_hits": {
+          "mean": 94.8,
+          "min": 91.0,
+          "max": 98.0
+        },
+        "unplanned_spray_m": {
+          "mean": 0.6498,
+          "min": 0.491,
+          "max": 0.839
+        },
+        "stuck_open_ms": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "missed_weeds": {
+          "mean": 4.0,
+          "min": 4.0,
+          "max": 4.0
+        }
+      },
+      "distance": {
+        "hit_rate": {
+          "mean": 0.3478,
+          "min": 0.3043,
+          "max": 0.4348
+        },
+        "edge_p95_cm": {
+          "mean": 23.634,
+          "min": 21.33,
+          "max": 25.3
+        },
+        "edge_est_p95_cm": {
+          "mean": 21.658,
+          "min": 20.03,
+          "max": 23.76
+        },
+        "edge_on_mean_cm": {
+          "mean": 14.4,
+          "min": 13.51,
+          "max": 15.75
+        },
+        "center_p95_cm": {
+          "mean": 22.17,
+          "min": 20.5,
+          "max": 23.31
+        },
+        "liters": {
+          "mean": 0.0763,
+          "min": 0.0749,
+          "max": 0.0772
+        },
+        "savings_vs_blanket": {
+          "mean": 0.9685,
+          "min": 0.9681,
+          "max": 0.9691
+        },
+        "crop_hits": {
+          "mean": 100.2,
+          "min": 98.0,
+          "max": 103.0
+        },
+        "unplanned_spray_m": {
+          "mean": 3.013,
+          "min": 2.765,
+          "max": 3.454
+        },
+        "stuck_open_ms": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "missed_weeds": {
+          "mean": 45.0,
+          "min": 39.0,
+          "max": 48.0
+        }
+      },
+      "time": {
+        "hit_rate": {
+          "mean": 0.8928,
+          "min": 0.8841,
+          "max": 0.8986
+        },
+        "edge_p95_cm": {
+          "mean": 9.698,
+          "min": 8.34,
+          "max": 10.57
+        },
+        "edge_est_p95_cm": {
+          "mean": 9.37,
+          "min": 8.79,
+          "max": 10.24
+        },
+        "edge_on_mean_cm": {
+          "mean": 0.206,
+          "min": -0.39,
+          "max": 2.07
+        },
+        "center_p95_cm": {
+          "mean": 9.43,
+          "min": 8.72,
+          "max": 10.24
+        },
+        "liters": {
+          "mean": 0.0773,
+          "min": 0.0766,
+          "max": 0.0782
+        },
+        "savings_vs_blanket": {
+          "mean": 0.9681,
+          "min": 0.9677,
+          "max": 0.9684
+        },
+        "crop_hits": {
+          "mean": 97.8,
+          "min": 94.0,
+          "max": 101.0
+        },
+        "unplanned_spray_m": {
+          "mean": 0.6908,
+          "min": 0.53,
+          "max": 0.882
+        },
+        "stuck_open_ms": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "missed_weeds": {
+          "mean": 7.4,
+          "min": 7.0,
+          "max": 8.0
+        }
+      }
+    },
+    "clock_check_failed": [],
+    "clocks": {
+      "px4_rate_ppm": [
+        -0.4,
+        0.0,
+        0.1,
+        0.0,
+        0.5
+      ],
+      "px4_wander_ms": [
+        0.236,
+        0.239,
+        0.285,
+        0.21,
+        0.289
+      ]
+    },
+    "frame_check_failed": [],
+    "frames": {
+      "offset_cm": [
+        0.59,
+        0.75,
+        0.72,
+        0.67,
+        0.15
+      ],
+      "limit_cm": [
+        1.5,
+        1.5,
+        1.5,
+        1.5,
+        1.5
+      ],
+      "no_verdict": []
+    },
+    "cmd_vs_plan_p95_cm": {
+      "mean": 0.286,
+      "min": 0.27,
+      "max": 0.3
+    },
+    "valve_jitter_ms": [
+      5.0
+    ],
+    "self": {
+      "overruns_max": 88,
+      "det_dropped_max": 0,
+      "det_bad_max": 0,
+      "windows_missed_max": 0,
+      "boom_down_ms": {
+        "mean": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "failsafe_ms": {
+        "TEL_STALE": {
+          "mean": 40.0,
+          "min": 0.0,
+          "max": 200.0
+        },
+        "DET_STALE": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "BOOM_DOWN": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        }
+      },
+      "invariant_violations": 0,
+      "watchdog_silence_ms_max": null,
+      "watchdog_ms": 50.0,
+      "watchdog_trips": {
+        "mean": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "ctrl_gone_closes": {
+        "mean": 1.0,
+        "min": 1.0,
+        "max": 1.0
+      }
+    },
+    "perception": {
+      "det_recall": {
+        "mean": 1.0,
+        "min": 1.0,
+        "max": 1.0
+      },
+      "det_precision": {
+        "mean": 1.0,
+        "min": 1.0,
+        "max": 1.0
+      }
+    }
+  },
+  {
+    "exp": "E10",
+    "variant": "base",
+    "profile": "const5",
+    "runs": 3,
+    "run_names": [
+      "E10-const5-s1-r1",
+      "E10-const5-s1-r2",
+      "E10-const5-s1-r3"
+    ],
+    "targets": [
+      "qnx"
+    ],
+    "modes": {
+      "full": {
+        "hit_rate": {
+          "mean": 1.0,
+          "min": 1.0,
+          "max": 1.0
+        },
+        "edge_p95_cm": {
+          "mean": 8.2267,
+          "min": 7.41,
+          "max": 8.65
+        },
+        "edge_est_p95_cm": {
+          "mean": 5.23,
+          "min": 5.18,
+          "max": 5.27
+        },
+        "edge_on_mean_cm": {
+          "mean": 1.92,
+          "min": 1.78,
+          "max": 2.03
+        },
+        "center_p95_cm": {
+          "mean": 4.6933,
+          "min": 3.92,
+          "max": 5.14
+        },
+        "liters": {
+          "mean": 0.082,
+          "min": 0.0815,
+          "max": 0.0823
+        },
+        "savings_vs_blanket": {
+          "mean": 0.9661,
+          "min": 0.966,
+          "max": 0.9663
+        },
+        "crop_hits": {
+          "mean": 101.0,
+          "min": 99.0,
+          "max": 102.0
+        },
+        "unplanned_spray_m": {
+          "mean": 0.486,
+          "min": 0.41,
+          "max": 0.53
+        },
+        "stuck_open_ms": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "missed_weeds": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        }
+      },
+      "distance": {
+        "hit_rate": {
+          "mean": 0.3816,
+          "min": 0.3623,
+          "max": 0.4203
+        },
+        "edge_p95_cm": {
+          "mean": 23.3933,
+          "min": 22.4,
+          "max": 24.0
+        },
+        "edge_est_p95_cm": {
+          "mean": 22.6867,
+          "min": 21.83,
+          "max": 23.34
+        },
+        "edge_on_mean_cm": {
+          "mean": 14.2833,
+          "min": 14.13,
+          "max": 14.46
+        },
+        "center_p95_cm": {
+          "mean": 22.5333,
+          "min": 21.66,
+          "max": 23.85
+        },
+        "liters": {
+          "mean": 0.0806,
+          "min": 0.0793,
+          "max": 0.0815
+        },
+        "savings_vs_blanket": {
+          "mean": 0.9667,
+          "min": 0.9663,
+          "max": 0.9672
+        },
+        "crop_hits": {
+          "mean": 110.0,
+          "min": 108.0,
+          "max": 112.0
+        },
+        "unplanned_spray_m": {
+          "mean": 3.169,
+          "min": 3.046,
+          "max": 3.341
+        },
+        "stuck_open_ms": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "missed_weeds": {
+          "mean": 42.6667,
+          "min": 40.0,
+          "max": 44.0
+        }
+      },
+      "time": {
+        "hit_rate": {
+          "mean": 0.9517,
+          "min": 0.942,
+          "max": 0.9565
+        },
+        "edge_p95_cm": {
+          "mean": 9.6567,
+          "min": 9.27,
+          "max": 10.42
+        },
+        "edge_est_p95_cm": {
+          "mean": 8.9733,
+          "min": 8.74,
+          "max": 9.32
+        },
+        "edge_on_mean_cm": {
+          "mean": -0.29,
+          "min": -0.37,
+          "max": -0.19
+        },
+        "center_p95_cm": {
+          "mean": 8.8433,
+          "min": 7.79,
+          "max": 9.5
+        },
+        "liters": {
+          "mean": 0.081,
+          "min": 0.0804,
+          "max": 0.0814
+        },
+        "savings_vs_blanket": {
+          "mean": 0.9665,
+          "min": 0.9663,
+          "max": 0.9668
+        },
+        "crop_hits": {
+          "mean": 103.0,
+          "min": 100.0,
+          "max": 108.0
+        },
+        "unplanned_spray_m": {
+          "mean": 0.5093,
+          "min": 0.428,
+          "max": 0.551
+        },
+        "stuck_open_ms": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "missed_weeds": {
+          "mean": 3.3333,
+          "min": 3.0,
+          "max": 4.0
+        }
+      }
+    },
+    "clock_check_failed": [],
+    "clocks": {
+      "px4_rate_ppm": [
+        -0.2,
+        -0.1,
+        0.1
+      ],
+      "px4_wander_ms": [
+        0.213,
+        0.196,
+        0.255
+      ]
+    },
+    "frame_check_failed": [],
+    "frames": {
+      "offset_cm": [
+        0.54,
+        0.74,
+        0.31
+      ],
+      "limit_cm": [
+        1.5,
+        1.5,
+        1.5
+      ],
+      "no_verdict": []
+    },
+    "cmd_vs_plan_p95_cm": {
+      "mean": 0.2867,
+      "min": 0.27,
+      "max": 0.3
+    },
+    "valve_jitter_ms": [
+      5.0
+    ],
+    "self": {
+      "overruns_max": 63,
+      "det_dropped_max": 0,
+      "det_bad_max": 0,
+      "windows_missed_max": 0,
+      "boom_down_ms": {
+        "mean": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "failsafe_ms": {
+        "TEL_STALE": {
+          "mean": 266.7,
+          "min": 200.0,
+          "max": 300.1
+        },
+        "DET_STALE": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "BOOM_DOWN": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        }
+      },
+      "invariant_violations": 0,
+      "watchdog_silence_ms_max": null,
+      "watchdog_ms": 50.0,
+      "watchdog_trips": {
+        "mean": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "ctrl_gone_closes": {
+        "mean": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      }
+    },
+    "perception": {
+      "det_recall": {
+        "mean": 1.0,
+        "min": 1.0,
+        "max": 1.0
+      },
+      "det_precision": {
+        "mean": 1.0,
+        "min": 1.0,
+        "max": 1.0
+      }
+    }
+  }
+]

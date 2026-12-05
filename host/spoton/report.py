@@ -304,7 +304,10 @@ def budget(groups: list[dict[str, Any]]) -> list[str]:
         "against the simulator's ground truth. The plan lives in the frame of that estimate "
         "when a weed is seen and when it is sprayed, so an offset common to both moments "
         "moves this number but not the spray relative to the weed.",
-        "- *strip centre against the weeds*: ground truth only, the detector's error included.",
+        "- *strip centre against the weeds*: ground truth only, the detector's error included. "
+        "A nozzle also opens for a weed that ends within the margin beside its band. When "
+        "such a strip joins the strip of a weed under the nozzle, the strip is longer than "
+        "that weed and its centre lies off the weed's; these strips are counted here.",
         "- Each cell takes the larger of the on-edge and the off-edge p95 of a run."]
     return lines
 
@@ -390,7 +393,12 @@ def markdown(groups: list[dict[str, Any]], e9: dict[str, Any] | None,
           if g["self"]["watchdog_silence_ms_max"] is not None]
     lines += ["", "*closed by the driver*: times per run that the valve driver closed the valves "
                   "on its own, because the scheduler was silent (watchdog) or because its "
-                  "connection went away (scheduler gone)."]
+                  "connection went away (scheduler gone).",
+              "", "*executor overruns*: SpotOn's self-diagnostic counter: the largest number, in "
+                  "one run, of 1 ms ticks that its executor started a tick or more late. The "
+                  "guest is a virtual machine whose virtual CPUs the host can pause, so on this "
+                  "test bed the counter also contains those pauses. It is not a measurement of "
+                  "the operating system."]
     if wd:
         lines += ["", f"Longest scheduler silence before the driver's watchdog closed the valves: "
                       f"{max(wd):.1f} ms (design limit: watchdog_ms + 10 ms check period)."]
