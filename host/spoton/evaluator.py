@@ -325,19 +325,23 @@ class Evaluator:
         violations = sum(1 for r in rows if int(r["fallback"]) != proto.FALLBACK_BLANKET
                          and r["tel_age_ms"] > limit_ms and int(r["out0"]) != 0)
 
-        def last_max(key: str) -> int:
-            return int(max(r[key] for r in rows))
+        def counted(key: str) -> int:
+            """What a counter gained during the recording. The counters run from the start
+            of the scheduler (or of the run): they carry over from earlier flights and
+            begin again at zero when the scheduler is restarted."""
+            v = [int(r[key]) for r in rows]
+            return sum(b - a if b >= a else b for a, b in zip(v, v[1:], strict=False))
 
         return {
             "status_rows": len(rows),
-            "overruns": last_max("overruns"),
-            "det_rx": last_max("det_rx"),
-            "det_bad": last_max("det_bad"),
-            "det_dropped": last_max("det_dropped"),
-            "windows_late": last_max("windows_late"),
-            "windows_missed": last_max("windows_missed"),
-            "boom_restarts": last_max("boom_restarts"),
-            "boom_down_ms": last_max("boom_down_ms"),
+            "overruns": counted("overruns"),
+            "det_rx": counted("det_rx"),
+            "det_bad": counted("det_bad"),
+            "det_dropped": counted("det_dropped"),
+            "windows_late": counted("windows_late"),
+            "windows_missed": counted("windows_missed"),
+            "boom_restarts": counted("boom_restarts"),
+            "boom_down_ms": counted("boom_down_ms"),
             "failsafe_ms": {name: round(float(dt[failsafe == i].sum()), 1)
                             for i, name in enumerate(proto.FAILSAFE_NAMES) if i > 0},
             "advisory_ms": round(float(dt[advisory != 0].sum()), 1),
@@ -396,12 +400,12 @@ class Evaluator:
         wd = [e["planned_s_m"] for e in edges if int(e["cause"]) == proto.CAUSE_WATCHDOG]
         timing["watchdog_trips"] = count_events(edges, proto.CAUSE_WATCHDOG)
         timing["watchdog_silence_ms_max"] = round(max(wd), 2) if wd else None
+        # The driver closed the valves because the scheduler's connection went away.
+        timing["ctrl_gone_closes"] = count_events(edges, proto.CAUSE_CTRL_GONE)
         check = self.run_dir / "clock_check.json"    # pre-flight result (spoton.clockcheck)
         if check.exists():
             timing["clock_check"] = json.loads(check.read_text(encoding="utf-8"))
         ivs = build_intervals(edges, self.traj.t1)
-        # The driver closed the valves because the scheduler's connection went away.
-        timing["ctrl_gone_closes"] = count_events(edges, proto.CAUSE_CTRL_GONE)
         rng = np.random.default_rng(int(self.run.get("seed", 0)) + 1000)
         jitter = float(self.plant["jitter_s"])
         # Paired comparison: the same window on the same nozzle gets the same valve
