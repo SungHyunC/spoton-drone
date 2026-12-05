@@ -38,11 +38,14 @@ start_all() {
   if [ "$how" = slm ]; then
     # A second slm instance with its own interface and its own process name, so the
     # image's own slm is neither reconfigured nor stopped by "qnx_ctl.sh stop".
-    groot "cd $GUEST_DIR && cp \$(command -v slm) $BIN/slm-spoton &&
+    groot "cd $GUEST_DIR && cp \$(command -v slm) $BIN/slm-spoton || exit 1
            nohup $BIN/slm-spoton -V -n $SLM_NAME -R 30/min $GUEST_DIR/spoton-slm.xml \
              > $LOG 2>&1 < /dev/null &"
   else
-    groot "cd $GUEST_DIR && nohup $BIN/spotsup -d $BIN -c $CONF \
+    # Not "cd && nohup ... &": that leaves a waiting subshell which keeps the ssh
+    # session open for as long as the supervisor runs.
+    groot "cd $GUEST_DIR || exit 1
+           nohup $BIN/spotsup -d $BIN -c $CONF \
              -B '$IDS_BOOM' -S '$IDS_SCHED ${SPOTON_SCHED_ARGS:-}' \
              -R '$IDS_BRIDGE ${SPOTON_BRIDGE_ARGS:-}' > $LOG 2>&1 < /dev/null &"
   fi
