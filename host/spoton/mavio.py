@@ -15,7 +15,9 @@ from dataclasses import dataclass
 from pymavlink.dialects.v20 import common as mav
 
 from .hostclock import steady_ns
-from .traj import EARTH_RADIUS_M, latlon_to_ne, quat_to_yaw
+from .traj import latlon_to_ne, quat_to_yaw
+
+ORIGIN_REQUEST_NS = 1_000_000_000   # ask for the estimator's origin this often until it is known
 
 MSG_ID = {
     "ATTITUDE": mav.MAVLINK_MSG_ID_ATTITUDE,
@@ -48,7 +50,16 @@ class Sample:
 
 
 class TeeLink:
-    """One relay tee: parses PX4 messages and tracks the estimated and true pose."""
+    """One relay tee: parses PX4 messages and tracks the estimated and true pose.
+
+    The true pose arrives as latitude and longitude. It is put into the local frame of
+    the estimate with the estimator's own origin, GPS_GLOBAL_ORIGIN, which PX4 sends
+    when it changes and when asked: this asks until it has it. Every process that
+    listens therefore works in the same frame, to the last digit. HOME_POSITION is not
+    used for this. PX4 takes its first home from a raw GPS fix before the estimator
+    has an origin, so an origin worked back from it is off by the GPS error of that
+    moment (centimetres), and a process that starts a little later sees another home.
+    """
 
     def __init__(self, port: int, relay_port: int, sysid: int = 255, compid: int = 190) -> None:
         self.sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
@@ -64,6 +75,9 @@ class TeeLink:
         self.truth: Sample | None = None
         self.origin: tuple[float, float, float] | None = None  # lat, lon (deg), alt (m)
         self.origin_source = ""
+        self.origin_changes = 0  # PX4 reported another origin later (the first one is kept)
+        self._origin_last: tuple[float, float] | None = None
+        self._origin_req_ns = 0
         self.est_hist: collections.deque[Sample] = collections.deque(maxlen=400)
         self._truth_raw: list[tuple] = []  # truth samples that arrived before the origin
         self.counts: collections.Counter[str] = collections.Counter()
@@ -84,6 +98,13 @@ class TeeLink:
             MSG_ID[name], interval_us, 0, 0, 0, 0, 0)
         self.sock.sendto(msg.pack(self.parser), self.relay)
 
+    def request_message(self, name: str) -> None:
+        """Ask PX4 to send one message now (MAV_CMD_REQUEST_MESSAGE)."""
+        msg = self.parser.command_long_encode(
+            self.target_system, 1, mav.MAV_CMD_REQUEST_MESSAGE, 0,
+            MSG_ID[name], 0, 0, 0, 0, 0, 0)
+        self.sock.sendto(msg.pack(self.parser), self.relay)
+
     def _truth_sample(self, raw: tuple) -> Sample:
         t_us, lat, lon, alt, vn, ve, vd, yaw = raw
         assert self.origin is not None
@@ -94,6 +115,9 @@ class TeeLink:
         """Read everything pending. Returns new (estimated, true) samples."""
         new_est: list[Sample] = []
         new_truth: list[Sample] = []
+        if self.origin is None and steady_ns() - self._origin_req_ns >= ORIGIN_REQUEST_NS:
+            self._origin_req_ns = steady_ns()
+            self.request_message("GPS_GLOBAL_ORIGIN")
         while True:
             try:
                 data = self.sock.recv(65535, socket.MSG_DONTWAIT)
@@ -130,23 +154,18 @@ class TeeLink:
                     # tc1 == 0: the autopilot's own stamp, not an answer to a request
                     if m.tc1 == 0 and m.ts1 > 0 and m.get_srcComponent() == 1:
                         self.clock_pairs.append((rx_ns, m.ts1 // 1000, 1))
-                elif kind in ("GPS_GLOBAL_ORIGIN", "HOME_POSITION") and self.origin is None:
-                    if kind == "GPS_GLOBAL_ORIGIN":
-                        self.origin = (m.latitude / 1e7, m.longitude / 1e7, m.altitude / 1000.0)
-                    else:
-                        # HOME_POSITION carries home both as lat/lon and as local x/y/z:
-                        # the local origin is home shifted back by that local position.
-                        lat = m.latitude / 1e7
-                        self.origin = (
-                            lat - math.degrees(m.x / EARTH_RADIUS_M),
-                            m.longitude / 1e7 - math.degrees(
-                                m.y / (EARTH_RADIUS_M * math.cos(math.radians(lat)))),
-                            m.altitude / 1000.0 + m.z)
-                    self.origin_source = kind
-                    for raw in self._truth_raw:
-                        self.truth = self._truth_sample(raw)
-                        new_truth.append(self.truth)
-                    self._truth_raw.clear()
+                elif kind == "GPS_GLOBAL_ORIGIN":
+                    where = (m.latitude / 1e7, m.longitude / 1e7)
+                    if self.origin is None:
+                        self.origin = (*where, m.altitude / 1000.0)
+                        self.origin_source = kind
+                        for raw in self._truth_raw:
+                            self.truth = self._truth_sample(raw)
+                            new_truth.append(self.truth)
+                        self._truth_raw.clear()
+                    elif where != self._origin_last:
+                        self.origin_changes += 1  # the estimator moved its origin in flight
+                    self._origin_last = where
                 elif kind == "HEARTBEAT" and m.get_srcComponent() == 1:
                     self.target_system = m.get_srcSystem()
         return new_est, new_truth

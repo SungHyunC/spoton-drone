@@ -112,6 +112,16 @@ def summarise(runs: list[dict[str, Any]]) -> list[dict[str, Any]]:
             "px4_wander_ms": [((t.get("clocks") or {}).get("px4") or {}).get("wander_ms")
                               for t in timing],
         }
+        # Runs in which the camera and the evaluation did not place the true pose in one
+        # frame (evaluator.truth_frame), and how far apart the two frames were in each run.
+        frames = [m.get("truth_frame") or {} for m in ms]
+        g["frame_check_failed"] = [m["_name"] for m, f in zip(ms, frames, strict=True)
+                                   if f.get("ok") is False]
+        g["frames"] = {"offset_cm": [max(abs(f["north_cm"]), abs(f["east_cm"])) for f in frames
+                                     if f.get("north_cm") is not None],
+                       "limit_cm": [f["limit_cm"] for f in frames if "limit_cm" in f],
+                       "no_verdict": [m["_name"] for m, f in zip(ms, frames, strict=True)
+                                      if f.get("ok") is None]}
         # Mode full: the commands against the plan, by the planner's own model.
         g["cmd_vs_plan_p95_cm"] = stat([(t.get("full_cmd_vs_plan_cm") or {}).get("p95_abs")
                                         for t in timing])
@@ -168,6 +178,22 @@ def clock_lines(groups: list[dict[str, Any]]) -> str:
     return ("Test bed: in these recordings the simulated autopilot's clock ran "
             f"{rate[0]:+.0f} to {rate[1]:+.0f} ppm against the host's raw clock and strayed at "
             f"most {wander[1]:.2f} ms from a straight line (limits 200 ppm and 2 ms).")
+
+
+def frame_lines(groups: list[dict[str, Any]]) -> str:
+    """One sentence on the ground-truth frame over all runs (empty without data)."""
+    off = [x for g in groups for x in (g.get("frames") or {}).get("offset_cm", [])]
+    lim = [x for g in groups for x in (g.get("frames") or {}).get("limit_cm", [])]
+    none = [x for g in groups for x in (g.get("frames") or {}).get("no_verdict", [])]
+    if not off or not lim:
+        return ""
+    text = ("Test bed: the ground-truth frame that the detections imply (the camera's) lay "
+            f"within {max(off):.2f} cm of the recorder's, north and east, in {len(off)} "
+            f"recording(s) (limit {max(lim):g} cm).")
+    if none:
+        text += (f" {len(none)} recording(s) had too few detections for this check: "
+                 f"{', '.join(none)}.")
+    return text
 
 
 def spec_targets(groups: list[dict[str, Any]]) -> list[tuple[str, str, bool]]:
@@ -305,11 +331,19 @@ def markdown(groups: list[dict[str, Any]], e9: dict[str, Any] | None,
     clocks = clock_lines(groups)
     if clocks:
         lines += [clocks, ""]
+    shifted = [name for g in groups for name in g.get("frame_check_failed", [])]
+    if shifted:
+        lines += [f"> **Ground-truth frame not good in {len(shifted)} run(s).** The camera and "
+                  "the evaluation did not place the true pose in one frame, so where the spray "
+                  f"landed against the weeds is not trustworthy: {', '.join(shifted)}.", ""]
+    frames = frame_lines(groups)
+    if frames:
+        lines += [frames, ""]
     if discarded:
         names = ", ".join(d["run"] for d in discarded)
-        lines += [f"{len(discarded)} recording(s) failed the check of the test bed's clocks, were "
-                  "set aside whatever they showed, and the run was flown again "
-                  f"(scripts/run_experiments.py): {names}.", ""]
+        lines += [f"{len(discarded)} recording(s) failed a check of the test bed (its clocks or "
+                  "its ground-truth frame), were set aside whatever they showed, and the run "
+                  f"was flown again (scripts/run_experiments.py): {names}.", ""]
     lines += ["Values are the mean over the runs of a row, with (min-max) when they differ.", "",
               "## Trigger modes (E1-E3)", "",
               "| exp | profile | runs | mode | hit rate | strip centre p95 (cm) |"

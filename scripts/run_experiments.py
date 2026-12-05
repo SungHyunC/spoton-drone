@@ -12,11 +12,12 @@ Every run is one flight (scripts/run_demo.sh) with its own directory in
 experiments/runs/; a run that already has metrics.json is skipped, so an interrupted
 suite can be resumed. The summary goes to experiments/summary/ (spoton.report).
 
-A flight on the guest whose recording fails the check of the test bed's clocks
-(evaluator.py, timing.clocks: the simulated autopilot stalled or its clock ran off) says
-nothing about SpotOn. It is moved to experiments/runs_discarded/, listed in
-experiments/summary/discarded.json, and flown again, at most twice. The rule looks only
-at the clocks, never at what the flight achieved.
+A flight on the guest whose recording fails a check of the test bed says nothing about
+SpotOn: the clocks (evaluator.py, timing.clocks: the simulated autopilot stalled or its
+clock ran off) or the ground-truth frame (truth_frame: the camera and the evaluation did
+not place the true pose in one frame). It is moved to experiments/runs_discarded/,
+listed in experiments/summary/discarded.json, and flown again, at most twice. The rule
+looks only at these checks, never at what the flight achieved.
 
 All comparisons are between SpotOn's own configurations: its three trigger modes, and
 for E4/E5 a design ablation (our priority and scheduling choices switched off). Nothing
@@ -44,7 +45,7 @@ sys.path.insert(0, str(ROOT / "host"))
 from spoton.config import load_config  # noqa: E402
 
 FAULT = "scripts/fault.sh"
-CLOCK_RETRIES = 2       # flights flown again when the test bed's clocks did not hold
+TESTBED_RETRIES = 2     # flights flown again when a check of the test bed did not pass
 SCHED = load_config(None)["sched"]
 
 
@@ -131,17 +132,24 @@ def run_name(exp: Exp, profile: str, seed: int, rep: int) -> str:
     return "-".join(parts)
 
 
-def clocks_failed(run_dir: Path) -> dict | None:
-    """The clock measurements of a recording that failed their check, else None."""
+def testbed_failed(run_dir: Path) -> dict | None:
+    """The measurements of a recording that failed a check of the test bed, by the name
+    of the check ("clocks", "truth_frame"), else None."""
     try:
         metrics = json.loads((run_dir / "metrics.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):
-        return None             # no result at all: that is a failed run, not a clock matter
+        return None             # no result at all: that is a failed run, not a test bed matter
+    bad = {}
     clocks = (metrics.get("timing") or {}).get("clocks")
-    return clocks if clocks is not None and not clocks.get("ok", False) else None
+    if clocks is not None and not clocks.get("ok", False):
+        bad["clocks"] = clocks
+    frame = metrics.get("truth_frame")
+    if frame is not None and frame.get("ok") is False:      # None: too few detections to tell
+        bad["truth_frame"] = frame
+    return bad or None
 
 
-def discard(run_dir: Path, clocks: dict, out_dir: Path) -> None:
+def discard(run_dir: Path, bad: dict, out_dir: Path) -> None:
     """Move a recording aside and add it to the list that the summary shows."""
     aside = run_dir.parent.parent / "runs_discarded"
     aside.mkdir(parents=True, exist_ok=True)
@@ -150,9 +158,9 @@ def discard(run_dir: Path, clocks: dict, out_dir: Path) -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
     path = out_dir / "discarded.json"
     rows = json.loads(path.read_text(encoding="utf-8")) if path.exists() else []
-    rows.append({"run": run_dir.name, "kept_as": moved.name, "clocks": clocks})
+    rows.append({"run": run_dir.name, "kept_as": moved.name, **bad})
     path.write_text(json.dumps(rows, indent=2), encoding="utf-8")
-    print(f"=== {run_dir.name}: the test bed's clocks did not hold ({json.dumps(clocks)}); "
+    print(f"=== {run_dir.name}: the test bed did not hold ({json.dumps(bad)}); "
           f"recording moved to {moved}", flush=True)
 
 
@@ -237,11 +245,11 @@ def main() -> None:
                         cmd += ["--hook", hook]
                     if exp.fallback:
                         cmd += ["--fallback", exp.fallback]
-                    for attempt in range(1 + CLOCK_RETRIES):
+                    for attempt in range(1 + TESTBED_RETRIES):
                         print(f"=== {name}: {exp.title}" + (f" (flight {attempt + 1})"
                                                               if attempt else ""), flush=True)
                         rc = subprocess.run(cmd, cwd=ROOT).returncode
-                        bad = (clocks_failed(runs_dir / name)
+                        bad = (testbed_failed(runs_dir / name)
                                if args.target == "qnx" and args.clock_check == "enforce" else None)
                         if bad is None:
                             break

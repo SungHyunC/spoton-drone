@@ -28,6 +28,7 @@ from .field import load_truth
 from .traj import ClockMap, Traj, read_csv_dicts
 
 OFF_TARGET_TOL_M = 0.10  # spray this far outside a weed window still counts as on target
+FRAME_MATCH_M = 0.25     # truth-frame check: a detection belongs to the weed this near to it
 SUBPIX_SHIFT = 4
 PX4_BLOCK_NS = 0.5e9     # clock maps: one least-delayed arrival per block of this length
 SCHED_BLOCK_NS = 2.0e9
@@ -430,6 +431,44 @@ class Evaluator:
             "undetected_weed_ids": [w["id"] for w, s in zip(weeds, seen, strict=True) if not s],
         }
 
+    def truth_frame(self) -> dict[str, Any] | None:
+        """Do perception and this evaluation place the ground truth in one frame?
+
+        Perception renders every camera frame at the true pose and converts what the
+        detector finds with the estimated pose of the same instant. A weed is therefore
+        reported where it is, moved by the error of the estimate at that instant:
+        reported - true weed = estimate - truth of the vehicle. Averaged over a flight,
+        what is left of that equation is an offset between the frame in which perception
+        held the true pose and the frame of truth.csv. Both are made from the same
+        messages (mavio.TeeLink), so it should be zero. When it is not, the camera
+        showed the weeds somewhere else than this evaluation looks for them, and the
+        flight says nothing about SpotOn. None when there is nothing to compare.
+        """
+        lim = self.cfg.get("framecheck", {})
+        dets = read_csv_dicts(self.run_dir / "det.csv")
+        weeds = self.truth_field["weeds"]
+        if self.truth_is_estimate or len(self.est) < 10 or not dets or not weeds:
+            return None
+        wn = np.array([w["n"] for w in weeds])
+        we = np.array([w["e"] for w in weeds])
+        rows = []
+        for d in dets:
+            dist = np.hypot(wn - d["n"], we - d["e"])
+            i = int(np.argmin(dist))
+            if dist[i] <= FRAME_MATCH_M:
+                rows.append((d["capture_px4_us"], d["n"] - wn[i], d["e"] - we[i]))
+        out: dict[str, Any] = {"detections": len(rows), "north_cm": None, "east_cm": None,
+                               "limit_cm": float(lim.get("max_offset_cm", 1.5)), "ok": None}
+        if len(rows) < int(lim.get("min_detections", 20)):
+            return out          # too few to tell (the detector was killed early, say)
+        a = np.array(rows)
+        truth, est = self.traj.at(a[:, 0]), self.est.at(a[:, 0])
+        north = float(np.mean(a[:, 1] - (est["n"] - truth["n"]))) * 100.0
+        east = float(np.mean(a[:, 2] - (est["e"] - truth["e"]))) * 100.0
+        out.update(north_cm=round(north, 2), east_cm=round(east, 2),
+                   ok=bool(max(abs(north), abs(east)) <= out["limit_cm"]))
+        return out
+
     def self_diagnostics(self) -> dict[str, Any]:
         """SpotOn's own counters from the STATUS stream, plus the safety invariant."""
         rows = read_csv_dicts(self.run_dir / "status.csv")
@@ -591,6 +630,7 @@ class Evaluator:
             "tags": self.run.get("tags", {}),
             "truth_source": "LOCAL_POSITION_NED (estimate)" if self.truth_is_estimate
             else "HIL_STATE_QUATERNION",
+            "truth_frame": self.truth_frame(),
             "duration_s": round((self.traj.t1 - self.traj.t0) / 1e6, 2),
             "blanket_liters": round(blanket_l, 4),
             "banks": banks,

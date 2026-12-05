@@ -110,6 +110,10 @@ clockcheck:                    # the test bed's clocks, all against the host's C
   px4_max_wander_ms: 2.0       # after the flight: how far that clock strays from a straight line
   px4_min_time_sync_hz: 2      # after the flight: PX4's TIMESYNC messages must have been arriving
 
+framecheck:                    # the test bed's ground truth: one frame for the camera and the evaluation
+  max_offset_cm: 1.5           # after the flight: the frame the detections imply against the recorder's (evaluator.py)
+  min_detections: 20           # no verdict from fewer matched detections than this
+
 plant:                         # "true" physics, used only by the host evaluator
   lag_open_s: 0.060
   lag_close_s: 0.040

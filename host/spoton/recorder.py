@@ -186,7 +186,6 @@ def run(args: argparse.Namespace) -> None:
             next_request = now + 5.0
             for name, hz in cfg["px4"]["rates_hz"].items():
                 link.request_rate(name, float(hz))
-            link.request_rate("GPS_GLOBAL_ORIGIN", 1.0)
 
         if link in ready:
             new_est, new_truth = link.poll()
@@ -259,6 +258,7 @@ def run(args: argparse.Namespace) -> None:
                     for k in ("LOCAL_POSITION_NED", "ATTITUDE", "HIL_STATE_QUATERNION")},
         "edges": n_edges, "status": n_status, "bad_spot_datagrams": n_bad,
         "origin": link.origin, "origin_source": link.origin_source,
+        "origin_changes": link.origin_changes,
     }
     if hover_diff:
         d = np.array(hover_diff)
