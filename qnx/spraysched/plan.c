@@ -143,6 +143,29 @@ static void prune_done(plan_nozzle_t *z)
     z->n = n;
 }
 
+/*
+ * A finished window is kept so that a repeated report of a weed that has been sprayed
+ * does not open the valve again. It stands for a stretch of one pass. Once the vehicle
+ * travels in another direction that pass is over, and a later pass in the old direction
+ * (the lane after the next one) meets other weeds at the same distance along the track:
+ * a finished window left over from the earlier pass would swallow their reports. Forget
+ * the finished windows of other headings.
+ */
+static void forget_other_passes(const plan_t *pl, plan_nozzle_t *z, const kin_t *k)
+{
+    int i, n = 0;
+
+    for (i = 0; i < z->n; i++) {
+        const plan_win_t *w = &z->w[i];
+
+        if (w->state == PLAN_WIN_DONE && k->u_n * w->u_n + k->u_e * w->u_e < pl->cos_tol)
+            continue;
+        if (n != i) z->w[n] = z->w[i];
+        n++;
+    }
+    z->n = n;
+}
+
 /* Absorb every pending window that overlaps window i or lies within gap_merge of it. */
 static void coalesce(const plan_t *pl, plan_nozzle_t *z, int i)
 {
@@ -191,8 +214,14 @@ static int add_window(plan_t *pl, int bank, int nz, const plan_det_t *d, const k
         sc = d->n_m * w->u_n + d->e_m * w->u_e;
         a = sc - half;
         b = sc + half;
+        if (w->state == PLAN_WIN_DONE) {
+            /* sprayed already, if the finished window covers the weed itself: a repeated
+             * report may differ by less than the margin. A weed that only overlaps the
+             * sprayed stretch gets a window of its own. */
+            if (sc - d->radius_m >= w->s_open && sc + d->radius_m <= w->s_close) return 0;
+            continue;
+        }
         if (a > w->s_close + c->gap_merge_m || b < w->s_open - c->gap_merge_m) continue;
-        if (w->state == PLAN_WIN_DONE) return 0; /* already sprayed */
         if (w->state == PLAN_WIN_OPEN) {
             if (b <= w->s_close) return 0;
             w->s_close = b; /* an open window can only grow at its far end */
@@ -267,8 +296,10 @@ int plan_add_detection(plan_t *pl, const plan_det_t *d, const plan_state_t *s, i
 
         nozzle_offset(pl, &k, nz, &off_n, &off_e);
         lat_k = -off_n * k.u_e + off_e * k.u_n;
-        if (lat + d->radius_m <= lat_k - c->band_m / 2.0) continue;
-        if (lat - d->radius_m >= lat_k + c->band_m / 2.0) continue;
+        /* the margin around a weed holds across the track as it does along it: a weed
+         * that ends within the margin of a band has that band's nozzle opened too */
+        if (lat + half <= lat_k - c->band_m / 2.0) continue;
+        if (lat - half >= lat_k + c->band_m / 2.0) continue;
 
         /* where spray commanded right now would land (full-mode prediction) */
         s_land = (k.x_n + off_n) * k.u_n + (k.x_e + off_e) * k.u_e +
@@ -348,6 +379,7 @@ void plan_step(plan_t *pl, int bank, const plan_state_t *s, int64_t now_ns, plan
 
         memset(&open_tag, 0, sizeof(open_tag));
         memset(&close_tag, 0, sizeof(close_tag));
+        forget_other_passes(pl, z, &k);
 
         for (i = 0; i < z->n; i++) {
             plan_win_t *w = &z->w[i];

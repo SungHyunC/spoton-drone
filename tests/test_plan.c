@@ -67,10 +67,12 @@ static plan_cfg_t default_cfg(void)
     return c;
 }
 
-/* Speed profile: v1 until t_step, then v2 (north). */
+/* Speed profile: v1 until t_step, then v2 (north), starting from n0 at t = 0. */
 typedef struct {
-    double v1, v2, t_step;
+    double v1, v2, t_step, n0;
 } prof_t;
+
+static double g_lane_e; /* east coordinate of the lane the simulated vehicle flies */
 
 static double prof_vel(const prof_t *p, double t)
 {
@@ -79,7 +81,7 @@ static double prof_vel(const prof_t *p, double t)
 
 static double prof_pos(const prof_t *p, double t)
 {
-    return t < p->t_step ? p->v1 * t : p->v1 * p->t_step + p->v2 * (t - p->t_step);
+    return p->n0 + (t < p->t_step ? p->v1 * t : p->v1 * p->t_step + p->v2 * (t - p->t_step));
 }
 
 static plan_state_t state_at(const prof_t *p, double t)
@@ -88,6 +90,7 @@ static plan_state_t state_at(const prof_t *p, double t)
 
     memset(&s, 0, sizeof(s));
     s.n_m = prof_pos(p, t);
+    s.e_m = g_lane_e;
     s.vn_mps = prof_vel(p, t);
     s.t_sample_ns = (int64_t)llround(t * 1e9);
     return s;
@@ -157,7 +160,7 @@ static double landing(const plan_cfg_t *c, const prof_t *p, double t_cmd, double
 static void test_window_geometry(void)
 {
     plan_cfg_t c = default_cfg();
-    prof_t p = {5.0, 5.0, 1e9};
+    prof_t p = {5.0, 5.0, 1e9, 0.0};
     plan_state_t s = state_at(&p, 0.0);
     plan_det_t d = weed(3.0, 0.30, 0.05);
     static plan_t pl;
@@ -198,7 +201,7 @@ static void test_window_geometry(void)
 static void test_band_boundary(void)
 {
     plan_cfg_t c = default_cfg();
-    prof_t p = {5.0, 5.0, 1e9};
+    prof_t p = {5.0, 5.0, 1e9, 0.0};
     plan_state_t s = state_at(&p, 0.0);
     plan_det_t d = weed(3.0, 0.0, 0.05);
     static plan_t pl;
@@ -213,13 +216,28 @@ static void test_band_boundary(void)
     /* outside every band: nothing */
     d = weed(3.0, 1.30, 0.05);
     CHECK(plan_add_detection(&pl, &d, &s, 0) == 0);
+
+    /* the margin holds across the track too: a weed that ends 3 cm short of the next band
+     * opens that band's nozzle as well, one that ends 6 cm short does not */
+    plan_init(&pl, &c);
+    d = weed(3.0, 0.58, 0.05); /* inside nozzle 3's band, 3 cm from nozzle 2's */
+    CHECK(plan_add_detection(&pl, &d, &s, 0) == 2);
+    CHECK(pl.noz[0][2].n == 1 && pl.noz[0][3].n == 1);
+    plan_init(&pl, &c);
+    d = weed(3.0, 0.61, 0.05);
+    CHECK(plan_add_detection(&pl, &d, &s, 0) == 1);
+    CHECK(pl.noz[0][2].n == 0 && pl.noz[0][3].n == 1);
+    plan_init(&pl, &c);
+    d = weed(3.0, 1.08, 0.05); /* 3 cm beyond the end of the boom */
+    CHECK(plan_add_detection(&pl, &d, &s, 0) == 1);
+    CHECK(pl.noz[0][3].n == 1);
 }
 
 /* 3. Overlap merge, gap merge, extension while open, and min_off spray-through. */
 static void test_merging(void)
 {
     plan_cfg_t c = default_cfg();
-    prof_t p = {7.0, 7.0, 1e9};
+    prof_t p = {7.0, 7.0, 1e9, 0.0};
     plan_state_t s = state_at(&p, 0.0);
     plan_det_t d;
     static plan_t pl;
@@ -301,7 +319,7 @@ static void test_merging(void)
 static void test_full_const(void)
 {
     plan_cfg_t c = default_cfg();
-    prof_t p = {7.0, 7.0, 1e9};
+    prof_t p = {7.0, 7.0, 1e9, 0.0};
     plan_state_t s = state_at(&p, 0.0);
     plan_det_t d = weed(5.00, 0.30, 0.05);
     static plan_t pl;
@@ -324,7 +342,7 @@ static void test_full_const(void)
 static void test_distance_off_nominal(void)
 {
     plan_cfg_t c = default_cfg();
-    prof_t p = {3.0, 3.0, 1e9};
+    prof_t p = {3.0, 3.0, 1e9, 0.0};
     plan_state_t s = state_at(&p, 0.0);
     plan_det_t d = weed(5.00, 0.30, 0.05);
     static plan_t pl;
@@ -352,7 +370,7 @@ static void test_distance_off_nominal(void)
 static void test_time_speed_step(void)
 {
     plan_cfg_t c = default_cfg();
-    prof_t p = {7.0, 3.0, 0.2};
+    prof_t p = {7.0, 3.0, 0.2, 0.0};
     plan_state_t s = state_at(&p, 0.0);
     plan_det_t d = weed(5.00, 0.30, 0.05);
     static plan_t pl;
@@ -389,7 +407,7 @@ static void test_time_speed_step(void)
 static void test_stale_and_force_off(void)
 {
     plan_cfg_t c = default_cfg();
-    prof_t p = {5.0, 5.0, 1e9};
+    prof_t p = {5.0, 5.0, 1e9, 0.0};
     plan_state_t s = state_at(&p, 0.0);
     plan_det_t d = weed(3.00, 0.30, 0.05);
     static plan_t pl;
@@ -439,7 +457,7 @@ static void test_stale_and_force_off(void)
 static void test_heading_change(void)
 {
     plan_cfg_t c = default_cfg();
-    prof_t p = {5.0, 5.0, 1e9};
+    prof_t p = {5.0, 5.0, 1e9, 0.0};
     plan_state_t s = state_at(&p, 0.0);
     plan_det_t d = weed(3.00, 0.30, 0.05);
     static plan_t pl;
@@ -461,18 +479,78 @@ static void test_heading_change(void)
         if (out.mask) opened = 1;
     }
     CHECK(!opened);
-    CHECK(pl.noz[0][2].w[0].state == PLAN_WIN_PENDING);
+    CHECK(pl.noz[0][2].n == 1 && pl.noz[0][2].w[0].state == PLAN_WIN_PENDING);
     for (; i <= 2100; i++) {
         s.t_sample_ns = (int64_t)i * MS;
         plan_step(&pl, 0, &s, (int64_t)i * MS, &out);
     }
-    CHECK(pl.noz[0][2].w[0].state == PLAN_WIN_DONE);
+    CHECK(pl.noz[0][2].n == 0); /* given up, and forgotten with its pass */
+    CHECK(plan_windows_active(&pl, 0) == 0);
 
     /* below v_min nothing is planned or sprayed */
     plan_init(&pl, &c);
     memset(&s, 0, sizeof(s));
     s.vn_mps = 0.2;
     CHECK(plan_add_detection(&pl, &d, &s, 0) == 0);
+}
+
+/* 9. A finished window stands for a stretch of one pass, not of the field. */
+static void test_later_pass(void)
+{
+    plan_cfg_t c = default_cfg();
+    prof_t p = {5.0, 5.0, 1e9, 0.0};
+    prof_t p2 = {5.0, 5.0, 1e9, -50.0}; /* northbound again 10 s later, from n = 0 */
+    plan_state_t s = state_at(&p, 0.0);
+    plan_det_t d = weed(5.00, 0.30, 0.05);
+    static plan_t pl;
+    plan_out_t out;
+    edges_t e;
+    int i;
+
+    plan_init(&pl, &c);
+    plan_add_detection(&pl, &d, &s, 0);
+    memset(&e, 0, sizeof(e));
+    run(&pl, 0, &p, 0.0, 0.87, 10, 2, &e);
+    CHECK(e.n_on == 1 && e.n_off == 1);
+    CHECK(pl.noz[0][2].n == 1 && pl.noz[0][2].w[0].state == PLAN_WIN_DONE);
+
+    /* same pass: the sprayed weed reported again, 2 cm off, changes nothing ... */
+    s = state_at(&p, 0.87);
+    d = weed(5.02, 0.30, 0.05);
+    CHECK(plan_add_detection(&pl, &d, &s, 870 * MS) == 0);
+    /* ... but a weed that only overlaps the sprayed stretch gets a window of its own */
+    d = weed(5.35, 0.30, 0.25); /* [5.05, 5.65] against the finished [4.90, 5.10] */
+    CHECK(plan_add_detection(&pl, &d, &s, 870 * MS) == 2); /* wide: nozzles 2 and 3 */
+    run(&pl, 0, &p, 0.87, 0.5, 10, 2, &e);
+    CHECK(e.n_on == 2 && e.n_off == 2);
+    CHECK(e.t_on[1] - e.t_off[0] >= c.min_off_s - 1e-9);
+    CHECK_NEAR(landing(&c, &p, e.t_off[1], c.lag_close_s), 5.65, 0.005);
+
+    /* turn round and fly south along the next lane: the pass is over */
+    memset(&s, 0, sizeof(s));
+    s.vn_mps = -5.0;
+    s.yaw_rad = 3.141592653589793;
+    s.e_m = 2.0;
+    for (i = 5000; i < 5010; i++) {
+        s.n_m = 50.0 - 5.0 * (i - 5000) / 1000.0;
+        s.t_sample_ns = (int64_t)i * MS;
+        plan_step(&pl, 0, &s, (int64_t)i * MS, &out);
+        CHECK(out.mask == 0);
+    }
+    CHECK(pl.noz[0][2].n == 0);
+
+    /* the lane after that, northbound again and 4 m further east: another weed at the
+     * same northing under the same nozzle must be sprayed like the first one */
+    g_lane_e = 4.0;
+    s = state_at(&p2, 10.0);
+    d = weed(5.00, 4.30, 0.05);
+    CHECK(plan_add_detection(&pl, &d, &s, 10000 * MS) == 1);
+    memset(&e, 0, sizeof(e));
+    run(&pl, 0, &p2, 10.0, 1.2, 10, 2, &e);
+    CHECK(e.n_on == 1 && e.n_off == 1);
+    CHECK_NEAR(landing(&c, &p2, e.t_on[0], c.lag_open_s), 4.90, 0.005);
+    CHECK_NEAR(landing(&c, &p2, e.t_off[0], c.lag_close_s), 5.10, 0.005);
+    g_lane_e = 0.0;
 }
 
 int main(void)
@@ -489,6 +567,7 @@ int main(void)
         {"6 time, speed step", test_time_speed_step},
         {"7 stale snapshot and force_off", test_stale_and_force_off},
         {"8 heading change", test_heading_change},
+        {"9 a later pass over the same northing", test_later_pass},
     };
     size_t i;
 

@@ -186,15 +186,16 @@ class Evaluator:
 
     def target_mask(self) -> np.ndarray:
         """Ground that a perfect controller would spray: for each weed, the full width of
-        every nozzle band it touches, over the weed's along-track extent plus margins.
-        Lanes run north-south, so bands are fixed east intervals."""
+        every nozzle band within the planner's margin of it, over the weed's along-track
+        extent plus margins. Lanes run north-south, so bands are fixed east intervals."""
         mask = np.zeros((self.gh, self.gw), np.uint8)
-        margin = float(self.cfg["planner"]["margin_m"]) + OFF_TARGET_TOL_M
+        side = float(self.cfg["planner"]["margin_m"])
+        margin = side + OFF_TARGET_TOL_M
         half = self.band / 2.0
         bands = [lane + off for lane in self.truth_field["lanes_e_m"] for off in self.offsets]
         for w in self.truth_field["weeds"]:
             for b in bands:
-                if w["e"] + w["r"] + 0.05 <= b - half or w["e"] - w["r"] - 0.05 >= b + half:
+                if w["e"] + w["r"] + side <= b - half or w["e"] - w["r"] - side >= b + half:
                     continue
                 x0 = int(round((b - half - 0.05 - self.origin_e) / self.grid))
                 x1 = int(round((b + half + 0.05 - self.origin_e) / self.grid))
