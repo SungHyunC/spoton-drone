@@ -56,6 +56,7 @@
   - 2026-12-06에 사용자가 요청해서 에이전트가 설치했다(위 "사용자가 직접 할 일" 규칙의 일회성 예외). 절차는 `scripts/qnx_sdp_install.sh`와 `docs/progress/M0.md`에 있다.
   - QNX Software Center는 `~/qnx/qnxsoftwarecenter`, 라이선스는 `~/.qnx/license`(비상업용)에 있다. 둘 다 저장소 밖이다.
   - QNX 전용 함수의 선언이 보이지 않으면 `-std=gnu11` 또는 `-D_QNX_SOURCE`를 쓴다.
+  - `qnxsdp-env.sh`는 `PYTHONPATH`를 지운다. 같은 셸에서 `python -m spoton...`을 쓸 때는 서브셸에서 source한다(README의 `(source ~/qnx800/qnxsdp-env.sh && make -C qnx)`). 스크립트들은 SDP 환경을 스스로 불러온다.
 - **QNX 타깃:**
   - QEMU/KVM 위 x86_64 게스트(SPEC §4.0)다. QSTI QEMU 이미지가 `~/qnx800/images/qemu/qemu`에 풀려 있다. 이미지는 고치지 않는다.
   - `scripts/run_qnx_vm.sh start`가 QEMU를 직접 띄운다. SDP 실행기(`mkqnximage --run`)와 같은 인자에서 화면 장치를 빼고, vCPU를 4개로 하고, CPU 모델을 `host,+invtsc`로 한 것이다.
@@ -79,6 +80,7 @@
   - 실험이 도는 동안에는 추적 파일을 고치지 않는다. 문서 작업은 저장소 밖에서 준비했다가 끝난 뒤에 옮긴다.
 - **드론 시뮬레이터:** PX4 v1.18.0 SIH 쿼드로터(`~/PX4-Autopilot`). Gazebo는 쓰지 않는다.
   - `scripts/px4_build.sh`가 태그를 받아 `third_party/px4/*.patch` 세 개를 적용하고 빌드한다.
+  - 이 스크립트는 `VIRTUAL_ENV`를 PX4 전용 venv(`~/.venvs/px4`)로 바꾸고 빌드한다. CMake는 켜져 있는 가상 환경의 Python을 먼저 고르는데, 저장소 venv에는 PX4 빌드 패키지가 없어 설정이 실패한다. PX4의 Makefile은 설정이 실패하면 빌드 디렉터리를 지운다.
 - **호스트 Python:** 3.12, venv는 `~/.venvs/spoton`이다(`SPOTON_VENV`로 지정. 기본값은 `host/.venv`).
   - MAVSDK는 `mavsdk<4`로 고정한다. 4.0부터 API가 다르다.
   - 연결 URL은 `udpin://0.0.0.0:14540`이다.

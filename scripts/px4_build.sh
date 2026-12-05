@@ -29,6 +29,12 @@ fi
 # Keep the build PATH short: on WSL the inherited Windows PATH has spaces and
 # parentheses that break some build steps.
 export PATH="$PX4_VENV/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+# Build with PX4's Python packages whatever environment the caller has activated. CMake
+# takes the interpreter of an active environment (VIRTUAL_ENV, CONDA_PREFIX) before the
+# one on PATH. This repository's venv has no kconfiglib, so the configuration would
+# fail, and PX4's Makefile deletes the build directory when it does.
+export VIRTUAL_ENV="$PX4_VENV"
+unset CONDA_PREFIX PYTHONPATH PYTHONHOME
 
 cd "$PX4_DIR"
 echo "PX4 $(git describe --tags) in $PX4_DIR"

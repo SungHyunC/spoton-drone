@@ -459,8 +459,7 @@ file system); set it for every script and activate that directory instead.
 ### QNX guest
 
 ```sh
-source ~/qnx800/qnxsdp-env.sh
-make -C qnx                    # qcc -Vgcc_ntox86_64, output in qnx/build/
+(source ~/qnx800/qnxsdp-env.sh && make -C qnx)   # qcc -Vgcc_ntox86_64, output in qnx/build/
 scripts/run_qnx_vm.sh start    # boots the guest, stores its address in .guest_ip
 scripts/m0_gate.sh             # optional: toolchain, network and a hello program on the guest
 scripts/deploy_qnx.sh          # copies binaries, spoton.conf and the SLM file to /data/spoton
@@ -469,6 +468,9 @@ scripts/qnx_ctl.sh status      # /dev/boom, process list, SLM view
 scripts/qnx_ctl.sh threads     # thread priorities and policies (pidin)
 scripts/qnx_perms_demo.sh      # who may open a valve, read the edge stream, or neither
 ```
+
+The build runs in a subshell because `qnxsdp-env.sh` unsets `PYTHONPATH`, which the
+`python` commands below need. The scripts set up the SDP environment themselves.
 
 The scripts log in as the image's normal user (`qnxuser`) and use `sudo` for the steps
 that need root; the image is not modified. SpotOn's files live in `/data/spoton`. The
