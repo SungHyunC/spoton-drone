@@ -12,6 +12,12 @@ Every run is one flight (scripts/run_demo.sh) with its own directory in
 experiments/runs/; a run that already has metrics.json is skipped, so an interrupted
 suite can be resumed. The summary goes to experiments/summary/ (spoton.report).
 
+A flight on the guest whose recording fails the check of the test bed's clocks
+(evaluator.py, timing.clocks: the simulated autopilot stalled or its clock ran off) says
+nothing about SpotOn. It is moved to experiments/runs_discarded/, listed in
+experiments/summary/discarded.json, and flown again, at most twice. The rule looks only
+at the clocks, never at what the flight achieved.
+
 All comparisons are between SpotOn's own configurations: its three trigger modes, and
 for E4/E5 a design ablation (our priority and scheduling choices switched off). Nothing
 here measures the operating system.
@@ -23,7 +29,9 @@ for developing this script; published numbers come from --target qnx only.
 from __future__ import annotations
 
 import argparse
+import json
 import os
+import shutil
 import subprocess
 import sys
 import time
@@ -36,6 +44,7 @@ sys.path.insert(0, str(ROOT / "host"))
 from spoton.config import load_config  # noqa: E402
 
 FAULT = "scripts/fault.sh"
+CLOCK_RETRIES = 2       # flights flown again when the test bed's clocks did not hold
 SCHED = load_config(None)["sched"]
 
 
@@ -91,14 +100,17 @@ EXPERIMENTS: list[Exp] = [
 ]
 CORE = ("E1", "E2", "E3")
 
-# E9 re-evaluates one recorded E1 flight against different "true" valve and drift values.
+# E9 re-evaluates one recorded E1 flight against different "true" valve and drift values:
+# (operation, value) per plant key, "x" scales the configured value, "+" adds to it and
+# "=" replaces it.
 E9_BASE = "E1-const5-s1"
 E9_CASES = {
     "nominal": {},
-    "drift_tau -30%": {"drift_tau_s": 0.7},
-    "drift_tau +30%": {"drift_tau_s": 1.3},
-    "lag -20 ms": {"lag_open_s": -0.020, "lag_close_s": -0.020},
-    "lag +20 ms": {"lag_open_s": 0.020, "lag_close_s": 0.020},
+    "drift_tau -30%": {"drift_tau_s": ("x", 0.7)},
+    "drift_tau +30%": {"drift_tau_s": ("x", 1.3)},
+    "lag -20 ms": {"lag_open_s": ("+", -0.020), "lag_close_s": ("+", -0.020)},
+    "lag +20 ms": {"lag_open_s": ("+", 0.020), "lag_close_s": ("+", 0.020)},
+    "no valve jitter": {"jitter_s": ("=", 0.0)},
 }
 
 
@@ -119,9 +131,32 @@ def run_name(exp: Exp, profile: str, seed: int, rep: int) -> str:
     return "-".join(parts)
 
 
-def run_e9(runs_dir: Path, out_dir: Path) -> None:
-    import json
+def clocks_failed(run_dir: Path) -> dict | None:
+    """The clock measurements of a recording that failed their check, else None."""
+    try:
+        metrics = json.loads((run_dir / "metrics.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None             # no result at all: that is a failed run, not a clock matter
+    clocks = (metrics.get("timing") or {}).get("clocks")
+    return clocks if clocks is not None and not clocks.get("ok", False) else None
 
+
+def discard(run_dir: Path, clocks: dict, out_dir: Path) -> None:
+    """Move a recording aside and add it to the list that the summary shows."""
+    aside = run_dir.parent.parent / "runs_discarded"
+    aside.mkdir(parents=True, exist_ok=True)
+    moved = aside / f"{run_dir.name}-{time.strftime('%Y%m%d-%H%M%S')}"
+    shutil.move(str(run_dir), str(moved))
+    out_dir.mkdir(parents=True, exist_ok=True)
+    path = out_dir / "discarded.json"
+    rows = json.loads(path.read_text(encoding="utf-8")) if path.exists() else []
+    rows.append({"run": run_dir.name, "kept_as": moved.name, "clocks": clocks})
+    path.write_text(json.dumps(rows, indent=2), encoding="utf-8")
+    print(f"=== {run_dir.name}: the test bed's clocks did not hold ({json.dumps(clocks)}); "
+          f"recording moved to {moved}", flush=True)
+
+
+def run_e9(runs_dir: Path, out_dir: Path) -> None:
     from spoton.evaluator import evaluate_run
 
     base = runs_dir / E9_BASE
@@ -134,13 +169,16 @@ def run_e9(runs_dir: Path, out_dir: Path) -> None:
     rows = {}
     for label, change in E9_CASES.items():
         override = {}
-        for key, value in change.items():
-            # drift: factor; lags: offset in seconds
-            override[key] = plant[key] * value if key == "drift_tau_s" else plant[key] + value
+        for key, (op, value) in change.items():
+            override[key] = {"x": plant[key] * value, "+": plant[key] + value, "=": value}[op]
         m = evaluate_run(base, write=False, plant_override=override)
         b = m["banks"]["full"]
         rows[label] = {"plant": override, "target": m.get("target"), "hit_rate": b["hit_rate"],
-                       "edge_err_on_cm": b["edge_err_on_cm"], "center_err_cm": b["center_err_cm"]}
+                       "edge_err_on_cm": b["edge_err_on_cm"],
+                       "edge_err_off_cm": b["edge_err_off_cm"],
+                       "edge_err_on_est_cm": b.get("edge_err_on_est_cm"),
+                       "edge_err_off_est_cm": b.get("edge_err_off_est_cm"),
+                       "center_err_cm": b["center_err_cm"]}
         print(f"E9 {label:16s} hit {b['hit_rate']}  centre p95 {b['center_err_cm']['p95_abs']} cm")
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / "e9_calibration.json").write_text(json.dumps(rows, indent=2), encoding="utf-8")
@@ -199,8 +237,18 @@ def main() -> None:
                         cmd += ["--hook", hook]
                     if exp.fallback:
                         cmd += ["--fallback", exp.fallback]
-                    print(f"=== {name}: {exp.title}", flush=True)
-                    if subprocess.run(cmd, cwd=ROOT).returncode != 0:
+                    for attempt in range(1 + CLOCK_RETRIES):
+                        print(f"=== {name}: {exp.title}" + (f" (flight {attempt + 1})"
+                                                              if attempt else ""), flush=True)
+                        rc = subprocess.run(cmd, cwd=ROOT).returncode
+                        bad = (clocks_failed(runs_dir / name)
+                               if args.target == "qnx" and args.clock_check == "enforce" else None)
+                        if bad is None:
+                            break
+                        discard(runs_dir / name, bad, Path(args.out))
+                        rc = 1
+                        time.sleep(args.pause)
+                    if rc != 0:
                         failed.append(name)
                     else:
                         done += 1

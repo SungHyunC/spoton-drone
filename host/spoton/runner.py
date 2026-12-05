@@ -97,6 +97,8 @@ def run_once(args: argparse.Namespace) -> dict[str, Any]:
     name = args.name or f"{stamp}-{profile}-s{seed}" + (f"-{args.label}" if args.label else "")
     run_dir = Path(args.runs_dir).resolve() / name   # PX4 is started from its own directory
     log_dir = run_dir / "logs"
+    # a result of an earlier flight in this directory must not pass for this one's
+    (run_dir / "metrics.json").unlink(missing_ok=True)
     run_num = int(time.time()) & 0x7FFFFFFF
     procs = Procs(log_dir)
 

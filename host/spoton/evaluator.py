@@ -11,6 +11,7 @@ Usage: python -m spoton.evaluator experiments/runs/<run_id>
 from __future__ import annotations
 
 import argparse
+import functools
 import json
 import math
 from dataclasses import dataclass, field
@@ -136,10 +137,18 @@ class Evaluator:
         self.band = float(self.cfg["boom"]["band_m"])
         self.x_boom = float(self.cfg["boom"]["x_boom_m"])
 
+    @functools.cached_property
+    def est(self) -> Traj:
+        """The autopilot's position estimate as recorded (empty when there is none)."""
+        est_csv = self.run_dir / "est.csv"
+        return Traj.from_csv(est_csv) if est_csv.exists() else Traj(np.zeros((0, 8)))
+
     # -- geometry ---------------------------------------------------------
-    def landing(self, t_us: np.ndarray, nozzle: int) -> tuple[np.ndarray, ...]:
-        """Landing point (n, e) of spray leaving `nozzle` at time t, and the boom axis."""
-        p = self.traj.at(t_us)
+    def landing(self, t_us: np.ndarray, nozzle: int,
+                traj: Traj | None = None) -> tuple[np.ndarray, ...]:
+        """Landing point (n, e) of spray leaving `nozzle` at time t, and the boom axis.
+        On the true trajectory, or on `traj` when one is given."""
+        p = (self.traj if traj is None else traj).at(t_us)
         c, s = np.cos(p["yaw"]), np.sin(p["yaw"])
         y = self.offsets[nozzle]
         tau = float(self.plant["drift_tau_s"])
@@ -210,16 +219,20 @@ class Evaluator:
         return seconds * len(self.offsets) * float(self.plant["flow_lpm"]) / 60.0
 
     def edge_errors(self, ivs: list[Interval]) -> dict[str, Any]:
-        on_err, off_err = [], []
-        for iv in ivs:
-            if iv.cause_on == proto.CAUSE_PLAN and math.isfinite(iv.s_on_plan):
-                n, e, _, _ = self.landing(np.array([iv.t_on_eff_us]), iv.nozzle)
-                on_err.append(float(n[0] * iv.u_on[0] + e[0] * iv.u_on[1] - iv.s_on_plan) * 100.0)
-            if iv.closed and iv.cause_off == proto.CAUSE_PLAN and math.isfinite(iv.s_off_plan):
-                n, e, _, _ = self.landing(np.array([iv.t_off_eff_us]), iv.nozzle)
-                off_err.append(
-                    float(n[0] * iv.u_off[0] + e[0] * iv.u_off[1] - iv.s_off_plan) * 100.0)
+        """Where the edges of the sprayed strips landed, against the planned coordinates.
 
+        edge_err_{on,off}_cm      on the true trajectory (the simulator's ground truth).
+                                  The plan is made in the frame of the autopilot's
+                                  position estimate, so the error of that estimate is in
+                                  here as well.
+        edge_err_{on,off}_est_cm  the same landing model on the recorded estimate, the
+                                  frame the plan was made in. What is left is what the
+                                  scheduler and the valve contribute: clock alignment,
+                                  extrapolation and tick; valve lag and jitter.
+        center_err_cm             ground truth only, see center_errors().
+
+        Signed, in cm along the track, positive = late.
+        """
         def stats(v: list[float]) -> dict[str, float | int | None]:
             if not v:
                 return {"count": 0, "median": None, "p95_abs": None, "mean": None}
@@ -228,8 +241,27 @@ class Evaluator:
                     "p95_abs": round(float(np.percentile(np.abs(a), 95)), 2),
                     "mean": round(float(a.mean()), 2)}
 
-        return {"edge_err_on_cm": stats(on_err), "edge_err_off_cm": stats(off_err),
-                "center_err_cm": stats(self.center_errors(ivs))}
+        def along(t_us: float, nozzle: int, u: tuple[float, float], traj: Traj) -> float:
+            n, e, _, _ = self.landing(np.array([t_us]), nozzle, traj)
+            return float(n[0] * u[0] + e[0] * u[1])
+
+        frames = {"": self.traj}
+        if not self.truth_is_estimate and len(self.est) >= 10:
+            frames["_est"] = self.est
+        out: dict[str, Any] = {}
+        for suffix, traj in frames.items():
+            on_err, off_err = [], []
+            for iv in ivs:
+                if iv.cause_on == proto.CAUSE_PLAN and math.isfinite(iv.s_on_plan):
+                    on_err.append(
+                        (along(iv.t_on_eff_us, iv.nozzle, iv.u_on, traj) - iv.s_on_plan) * 100.0)
+                if iv.closed and iv.cause_off == proto.CAUSE_PLAN and math.isfinite(iv.s_off_plan):
+                    off_err.append(
+                        (along(iv.t_off_eff_us, iv.nozzle, iv.u_off, traj) - iv.s_off_plan) * 100.0)
+            out[f"edge_err_on{suffix}_cm"] = stats(on_err)
+            out[f"edge_err_off{suffix}_cm"] = stats(off_err)
+        out["center_err_cm"] = stats(self.center_errors(ivs))
+        return out
 
     def center_errors(self, ivs: list[Interval]) -> list[float]:
         """Along-track offset of each sprayed strip from the weeds under it, in cm.
@@ -280,8 +312,7 @@ class Evaluator:
         (clock mapping, telemetry extrapolation, the tick). Edges that valve protection
         moved on purpose (min_on, min_off) are counted apart.
         """
-        est_csv = self.run_dir / "est.csv"
-        est = Traj.from_csv(est_csv) if est_csv.exists() else Traj(np.zeros((0, 8)))
+        est = self.est
         if len(est) < 10:
             return None
         pl = self.cfg["planner"]
@@ -438,7 +469,10 @@ class Evaluator:
         """Put every edge on the PX4 clock without using the scheduler's own estimate.
 
         scheduler clock -> host clock from the arrival of EDGE/STATUS datagrams, and host
-        clock -> PX4 clock from the arrival of the ground-truth stream at the recorder. The
+        clock -> PX4 clock from the arrival of PX4's time-stamped messages at the recorder:
+        TIMESYNC, which PX4 stamps as it sends it, and the ground-truth stream, whose
+        stamp can be one simulation step old when the message leaves. Both can only
+        arrive late, never early, so the map is the floor under all of them. The
         scheduler's estimate (px4_us_est) is kept only to report how far off it was.
         """
         clock = read_csv_dicts(self.run_dir / "clock.csv")
@@ -446,6 +480,7 @@ class Evaluator:
         if len(clock) < 100 or not edges:
             return {"edge_time_source": "scheduler estimate (no clock.csv)"}
         px4 = np.array([(r["host_rx_ns"], r["px4_us"] * 1000.0) for r in clock])
+        sent = np.array([r.get("sent", 0.0) for r in clock]) > 0
         host_px4 = ClockMap(px4[:, 0], px4[:, 1], block=PX4_BLOCK_NS)
         arr = np.array([(r["host_rx_ns"], r["qnx_ns"]) for r in (*status, *edges)])
         host_sched = ClockMap(arr[:, 0], arr[:, 1], block=SCHED_BLOCK_NS)
@@ -465,6 +500,12 @@ class Evaluator:
             "px4": clock_quality(px4[:, 0], px4[:, 1], PX4_BLOCK_NS, lo, hi),
             "sched": clock_quality(arr[:, 0], arr[:, 1], SCHED_BLOCK_NS, lo, hi),
         }
+        # How often PX4's own send stamps arrived. Without them a block in which every
+        # ground-truth message left one step late would pass for a clock that stalled,
+        # and the scheduler's bridge would be aligning its clock with aged samples.
+        in_window = (px4[:, 0] >= lo) & (px4[:, 0] <= hi)
+        clocks["px4_time_sync_hz"] = round(
+            float((sent & in_window).sum()) / max((hi - lo) / 1e9, 1e-9), 1)
         p = clocks["px4"]
         # Only the autopilot's simulated clock is judged here. The scheduler's clock
         # is judged before the flight (clockcheck.py): under the fault experiments its
@@ -472,7 +513,8 @@ class Evaluator:
         clocks["ok"] = bool(
             p is not None
             and abs(p["rate_ppm"]) <= float(lim.get("px4_max_ppm", 200.0))
-            and p["wander_ms"] <= float(lim.get("px4_max_wander_ms", 2.0)))
+            and p["wander_ms"] <= float(lim.get("px4_max_wander_ms", 2.0))
+            and clocks["px4_time_sync_hz"] >= float(lim.get("px4_min_time_sync_hz", 2.0)))
         return {
             "edge_time_source": "recorder clock map",
             "clocks": clocks,
@@ -504,6 +546,7 @@ class Evaluator:
         wd = [e["planned_s_m"] for e in edges if int(e["cause"]) == proto.CAUSE_WATCHDOG]
         timing["watchdog_trips"] = count_events(edges, proto.CAUSE_WATCHDOG)
         timing["watchdog_silence_ms_max"] = round(max(wd), 2) if wd else None
+        timing["watchdog_ms"] = float(self.cfg["boom"]["watchdog_ms"])
         # The driver closed the valves because the scheduler's connection went away.
         timing["ctrl_gone_closes"] = count_events(edges, proto.CAUSE_CTRL_GONE)
         check = self.run_dir / "clock_check.json"    # pre-flight result (spoton.clockcheck)

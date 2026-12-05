@@ -1,4 +1,4 @@
-"""Commanded edges against the plan (host/spoton/evaluator.py, command_agreement)."""
+"""Edges against the plan (host/spoton/evaluator.py, command_agreement and edge_errors)."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ import numpy as np
 import pytest
 from spoton import proto
 from spoton.evaluator import Evaluator, Interval
-from spoton.traj import POSE_COLUMNS
+from spoton.traj import POSE_COLUMNS, Traj
 
 SPEED = 5.0
 PLANNER = {"drift_tau_s": 0.12, "tick_ms": 1, "min_on_s": 0.04, "min_off_s": 0.04,
@@ -79,3 +79,36 @@ def test_no_estimate_no_answer(tmp_path: Path) -> None:
     ev = evaluator(tmp_path)
     (tmp_path / "est.csv").unlink()
     assert ev.command_agreement([planned(20.0, 20.5)]) is None
+
+
+def test_landing_edges_in_the_frame_of_the_plan_and_on_the_true_trajectory(tmp_path: Path) -> None:
+    # the vehicle really is 3 cm ahead of its estimate; the valve has no jitter
+    ev = evaluator(tmp_path)
+    truth = np.loadtxt(tmp_path / "est.csv", delimiter=",", skiprows=1)
+    truth[:, 1] += 0.03
+    ev.traj = Traj(truth)
+    ev.truth_is_estimate = False
+    ev.plant = {"drift_tau_s": PLANNER["drift_tau_s"]}
+    ev.truth_field = {"weeds": []}
+    ev.band = 0.5
+    iv = planned(20.0, 20.5)
+    iv.t_on_eff_us = iv.t_on_us + PLANNER["lag_open_s"] * 1e6
+    iv.t_off_eff_us = iv.t_off_us + PLANNER["lag_close_s"] * 1e6
+    r = ev.edge_errors([iv])
+    # on the estimate, where the plan was made, the spray lands on the planned coordinates
+    assert r["edge_err_on_est_cm"]["median"] == pytest.approx(0.0, abs=0.01)
+    assert r["edge_err_off_est_cm"]["median"] == pytest.approx(0.0, abs=0.01)
+    # on the true trajectory that is 3 cm further on
+    assert r["edge_err_on_cm"]["median"] == pytest.approx(3.0, abs=0.01)
+    assert r["edge_err_off_cm"]["median"] == pytest.approx(3.0, abs=0.01)
+
+
+def test_without_a_true_trajectory_there_is_one_frame(tmp_path: Path) -> None:
+    ev = evaluator(tmp_path)
+    ev.traj = ev.est
+    ev.truth_is_estimate = True
+    ev.plant = {"drift_tau_s": PLANNER["drift_tau_s"]}
+    ev.truth_field = {"weeds": []}
+    ev.band = 0.5
+    r = ev.edge_errors([planned(20.0, 20.5)])
+    assert "edge_err_on_cm" in r and "edge_err_on_est_cm" not in r

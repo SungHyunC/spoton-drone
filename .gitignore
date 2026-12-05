@@ -21,6 +21,7 @@ tests/build/
 
 # Large or generated data (summaries in experiments/summary/ are committed)
 experiments/runs/
+experiments/runs_discarded/
 data/fields/*/ortho.png
 models/*.pt
 logs/

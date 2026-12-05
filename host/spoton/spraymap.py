@@ -28,8 +28,8 @@ from .field import field_dir  # noqa: E402
 
 SPRAY_RGB = np.array([40, 110, 255], dtype=np.float32)
 MODE_TITLES = {"full": "full (SpotOn): landing point predicted from valve lag, drift and speed",
-               "distance": "distance: valve opens when the nozzle is above the weed",
-               "time": "time: fixed delay after the detection"}
+               "distance": "distance: fixed lead (right at 5 m/s), position as last reported",
+               "time": "time: timer set at detection, from the speed at that moment"}
 
 
 def busiest_stretch(weeds: list[dict[str, Any]], lanes_e: list[float], half_width: float,

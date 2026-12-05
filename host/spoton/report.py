@@ -4,7 +4,8 @@ Reads metrics.json of every run in experiments/runs/ that carries an experiment 
 (written by scripts/run_experiments.py) and writes experiments/summary/:
 
   summary.json       all groups and numbers
-  summary.md         tables ready to paste into the README
+  summary.md         tables ready to paste into the README, the edge error of mode full
+                     taken apart, and the targets of the specification against the results
   hit_rate.png       hit rate by speed profile and trigger mode (E1-E3)
   center_err.png     strip centre error p95 by profile and mode (E1-E3)
   faults.png         full-mode hit rate in the fault experiments (E4-E10)
@@ -27,7 +28,9 @@ import numpy as np
 from .config import REPO_ROOT
 
 MODES = ("full", "distance", "time")
-MODE_LABEL = {"full": "full (SpotOn)", "distance": "distance only", "time": "fixed time"}
+WATCHDOG_CHECK_MS = 10.0    # how often the valve driver looks at its watchdog (qnx/boom/boom.c)
+MODE_LABEL = {"full": "full (SpotOn)", "distance": "distance, fixed lead",
+              "time": "time, set at detection"}
 PROFILE_ORDER = ("const3", "const5", "const7", "step7to3", "step3to7", "ramp3to7")
 COLORS = {"full": "#1b7f5c", "distance": "#c9892b", "time": "#8a8f98"}
 
@@ -49,6 +52,14 @@ def stat(values: list[float | None]) -> dict[str, Any] | None:
     if not v:
         return None
     return {"mean": round(float(np.mean(v)), 4), "min": round(min(v), 4), "max": round(max(v), 4)}
+
+
+def edge_p95(bank: dict[str, Any], frame: str = "") -> float | None:
+    """The larger of the on-edge and the off-edge p95 of one bank of one run, in cm.
+    frame "" is the true trajectory, "_est" the autopilot's estimate (evaluator.edge_errors)."""
+    v = [(bank.get(f"edge_err_{edge}{frame}_cm") or {}).get("p95_abs") for edge in ("on", "off")]
+    v = [x for x in v if x is not None]
+    return max(v) if v else None
 
 
 def summarise(runs: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -73,7 +84,8 @@ def summarise(runs: list[dict[str, Any]]) -> list[dict[str, Any]]:
                 continue
             g["modes"][mode] = {
                 "hit_rate": stat([b["hit_rate"] for b in banks]),
-                "edge_on_p95_cm": stat([b["edge_err_on_cm"]["p95_abs"] for b in banks]),
+                "edge_p95_cm": stat([edge_p95(b) for b in banks]),
+                "edge_est_p95_cm": stat([edge_p95(b, "_est") for b in banks]),
                 "edge_on_mean_cm": stat([b["edge_err_on_cm"]["mean"] for b in banks]),
                 "center_p95_cm": stat([b["center_err_cm"]["p95_abs"] for b in banks]),
                 "liters": stat([b["liters"] for b in banks]),
@@ -93,14 +105,18 @@ def summarise(runs: list[dict[str, Any]]) -> list[dict[str, Any]]:
             if m.get("target") == "qnx" and not (
                 (t.get("clock_check") or {}).get("ok", False)
                 and (t.get("clocks") or {}).get("ok", False))]
+        # The simulated autopilot's clock in each recording (a host-side quantity).
         g["clocks"] = {
-            "guest_preflight_ppm": [
-                ((t.get("clock_check") or {}).get("guest") or {}).get("rate_ppm") for t in timing],
             "px4_rate_ppm": [((t.get("clocks") or {}).get("px4") or {}).get("rate_ppm")
                              for t in timing],
             "px4_wander_ms": [((t.get("clocks") or {}).get("px4") or {}).get("wander_ms")
                               for t in timing],
         }
+        # Mode full: the commands against the plan, by the planner's own model.
+        g["cmd_vs_plan_p95_cm"] = stat([(t.get("full_cmd_vs_plan_cm") or {}).get("p95_abs")
+                                        for t in timing])
+        g["valve_jitter_ms"] = sorted({round(float(m["plant_assumptions"]["jitter_s"]) * 1e3, 3)
+                                       for m in ms if "plant_assumptions" in m})
         fs: dict[str, list[float]] = defaultdict(list)
         for s in selfs:
             for name, value in (s.get("failsafe_ms") or {}).items():
@@ -116,6 +132,8 @@ def summarise(runs: list[dict[str, Any]]) -> list[dict[str, Any]]:
             "watchdog_silence_ms_max": max(
                 (t["watchdog_silence_ms_max"] for t in timing
                  if t.get("watchdog_silence_ms_max") is not None), default=None),
+            "watchdog_ms": max((t["watchdog_ms"] for t in timing if "watchdog_ms" in t),
+                               default=None),
             # how often the valve driver itself closed the valves, per run
             "watchdog_trips": stat([t.get("watchdog_trips") for t in timing]),
             "ctrl_gone_closes": stat([t.get("ctrl_gone_closes") for t in timing]),
@@ -139,21 +157,134 @@ def fmt(s: dict[str, Any] | None, digits: int = 2, pct: bool = False) -> str:
 
 
 def clock_lines(groups: list[dict[str, Any]]) -> str:
-    """One sentence on the test bed's clocks over all runs (empty without the data)."""
+    """One sentence on the simulated autopilot's clock over all runs (empty without data)."""
     def span(key: str) -> tuple[float, float] | None:
         v = [x for g in groups for x in (g.get("clocks") or {}).get(key, []) if x is not None]
         return (min(v), max(v)) if v else None
 
-    guest, rate, wander = span("guest_preflight_ppm"), span("px4_rate_ppm"), span("px4_wander_ms")
-    if guest is None or rate is None or wander is None:
+    rate, wander = span("px4_rate_ppm"), span("px4_wander_ms")
+    if rate is None or wander is None:
         return ""
-    return ("Test bed clocks, against the host's raw clock: the scheduler's clock ran "
-            f"{guest[0]:+.0f} to {guest[1]:+.0f} ppm (measured before each flight), the "
-            f"autopilot's simulated clock {rate[0]:+.0f} to {rate[1]:+.0f} ppm and strayed "
-            f"at most {wander[1]:.2f} ms from a straight line (measured in each recording).")
+    return ("Test bed: in these recordings the simulated autopilot's clock ran "
+            f"{rate[0]:+.0f} to {rate[1]:+.0f} ppm against the host's raw clock and strayed at "
+            f"most {wander[1]:.2f} ms from a straight line (limits 200 ppm and 2 ms).")
 
 
-def markdown(groups: list[dict[str, Any]], e9: dict[str, Any] | None) -> str:
+def spec_targets(groups: list[dict[str, Any]]) -> list[tuple[str, str, bool]]:
+    """The targets of docs/SPEC.md section 10.3 against what was measured: (target,
+    measured, met). A target is judged on the mean over the runs of each row it names;
+    targets whose experiment has no runs are left out."""
+    def find(exp: str, variant: str | None = None) -> list[dict[str, Any]]:
+        return [g for g in groups
+                if g["exp"] == exp and variant in (None, g["variant"]) and "full" in g["modes"]]
+
+    def per_profile(gs: list[dict[str, Any]], key: str, digits: int, pct: bool) -> str:
+        return ", ".join(f"{g['profile']} {fmt(g['modes']['full'][key], digits, pct)}" for g in gs)
+
+    def means(gs: list[dict[str, Any]], key: str) -> list[float]:
+        return [g["modes"]["full"][key]["mean"] if g["modes"]["full"][key] else float("nan")
+                for g in gs]
+
+    rows: list[tuple[str, str, bool]] = []
+    e1 = find("E1")
+    if e1:
+        rows.append(("E1: `full` hits at least 95 % of the weeds at every speed",
+                     per_profile(e1, "hit_rate", 1, True),
+                     all(v >= 0.95 for v in means(e1, "hit_rate"))))
+        def edge(g: dict[str, Any]) -> str:
+            b = g["modes"]["full"]
+            text = f"{g['profile']} {fmt(b['edge_p95_cm'])} cm"
+            if b.get("edge_est_p95_cm"):
+                text += f" (on the estimate: {b['edge_est_p95_cm']['mean']:.2f} cm)"
+            return text
+
+        rows.append(("E1: `full` edge error p95 at most 5 cm at every speed",
+                     "; ".join(edge(g) for g in e1),
+                     all(v <= 5.0 for v in means(e1, "edge_p95_cm"))))
+    e23 = find("E2") + find("E3")
+    if e23:
+        rows.append(("E2, E3: `full` hits at least 90 % of the weeds while the speed changes",
+                     per_profile(e23, "hit_rate", 1, True),
+                     all(v >= 0.90 for v in means(e23, "hit_rate"))))
+    for g in find("E4", "design"):
+        ref = [r for r in e1 if r["profile"] == g["profile"]]
+        if not ref:
+            continue
+        a, b = g["modes"]["full"], ref[0]["modes"]["full"]
+        if not (a["hit_rate"] and b["hit_rate"] and a["center_p95_cm"] and b["center_p95_cm"]):
+            continue
+        rows.append((f"E4: `full` under CPU load is no worse than the E1 flights ({g['profile']}): "
+                     "mean hit rate not below their lowest, mean strip centre p95 not above "
+                     "their highest",
+                     f"hit rate {fmt(a['hit_rate'], 1, True)} against "
+                     f"{fmt(b['hit_rate'], 1, True)}; strip centre p95 "
+                     f"{fmt(a['center_p95_cm'])} cm against {fmt(b['center_p95_cm'])} cm",
+                     a["hit_rate"]["mean"] >= b["hit_rate"]["min"]
+                     and a["center_p95_cm"]["mean"] <= b["center_p95_cm"]["max"]))
+    for g in find("E8", "hang"):
+        s = g["self"]
+        silence = s.get("watchdog_silence_ms_max")
+        limit = (s.get("watchdog_ms") or 0.0) + WATCHDOG_CHECK_MS
+        rows.append(("E8 hang: the valve driver closes the valves within watchdog_ms + "
+                     f"{WATCHDOG_CHECK_MS:.0f} ms ({limit:.0f} ms) of the frozen scheduler's "
+                     "last message",
+                     "the driver's watchdog did not trip" if silence is None
+                     else f"longest silence before the valves closed: {silence:.1f} ms",
+                     silence is not None and silence <= limit))
+    for g in find("E8", "kill"):
+        stuck = g["modes"]["full"]["stuck_open_ms"]
+        closes = g["self"].get("ctrl_gone_closes")
+        rows.append(("E8 kill: no spray outside the plan when the scheduler dies",
+                     f"valves open past their windows for {fmt(stuck, 0)} ms; the driver closed "
+                     f"them {fmt(closes, 1)} time(s) per run",
+                     stuck is not None and stuck["max"] == 0))
+    if groups:
+        violations = sum(g["self"]["invariant_violations"] for g in groups)
+        rows.append(("All runs: no valve open while telemetry is stale (safety invariant)",
+                     f"{violations} violations in {sum(g['runs'] for g in groups)} runs",
+                     violations == 0))
+    return rows
+
+
+def budget(groups: list[dict[str, Any]]) -> list[str]:
+    """Markdown lines: what the edge error of mode full is made of, from the E1 runs."""
+    e1 = [g for g in groups if g["exp"] == "E1" and "full" in g["modes"]
+          and g["modes"]["full"].get("edge_est_p95_cm")]
+    if not e1:
+        return []
+    jitter = sorted({j for g in e1 for j in g.get("valve_jitter_ms", [])})
+    lines = ["", "## What the edge error of mode full is made of (E1)", "",
+             "| profile | commands against the plan, p95 (cm) | landing against the plan, on the "
+             "estimate, p95 (cm) | landing against the plan, on the true trajectory, p95 (cm) |"
+             " strip centre against the weeds, p95 (cm) |",
+             "|---|---|---|---|---|"]
+    for g in e1:
+        b = g["modes"]["full"]
+        lines.append(f"| {g['profile']} | {fmt(g.get('cmd_vs_plan_p95_cm'))} | "
+                     f"{fmt(b['edge_est_p95_cm'])} | {fmt(b['edge_p95_cm'])} | "
+                     f"{fmt(b['center_p95_cm'])} |")
+    lines += [
+        "",
+        "- *commands against the plan*: where the planner's own model puts the spray of each "
+        "command, against the planned coordinate, with the recorded position estimate. This "
+        "is the scheduler's timing alone: clock alignment, extrapolation of the telemetry, "
+        "the 1 ms tick.",
+        "- *landing against the plan, on the estimate*: adds the valve as the evaluator models "
+        "it, its lag and a random jitter of "
+        f"{', '.join(f'{j:g}' for j in jitter) or '?'} ms (standard deviation, an assumption). "
+        "Jitter alone gives a p95 of 1.96 x jitter x speed.",
+        "- *landing against the plan, on the true trajectory*: the edge error of "
+        "docs/SPEC.md section 10.2. It adds the error of the autopilot's position estimate "
+        "against the simulator's ground truth. The plan lives in the frame of that estimate "
+        "when a weed is seen and when it is sprayed, so an offset common to both moments "
+        "moves this number but not the spray relative to the weed.",
+        "- *strip centre against the weeds*: ground truth only, the detector's error included.",
+        "- Each cell takes the larger of the on-edge and the off-edge p95 of a run."]
+    return lines
+
+
+def markdown(groups: list[dict[str, Any]], e9: dict[str, Any] | None,
+             discarded: list[dict[str, Any]] | None = None) -> str:
     targets = sorted({t for g in groups for t in g["targets"]})
     lines = ["# SpotOn experiment summary", ""]
     if targets != ["qnx"]:
@@ -168,13 +299,21 @@ def markdown(groups: list[dict[str, Any]], e9: dict[str, Any] | None) -> str:
                   "scheduler's clock before the flight, or of the autopilot's simulated clock "
                   "in the recording, failed or was skipped, so their timing is not "
                   f"trustworthy: {', '.join(unsteady)}.", ""]
+    elif targets == ["qnx"]:
+        lines += ["Test bed: every flight passed the check of the guest's clock before take-off "
+                  "and the check of the simulated autopilot's clock in its recording.", ""]
     clocks = clock_lines(groups)
     if clocks:
         lines += [clocks, ""]
+    if discarded:
+        names = ", ".join(d["run"] for d in discarded)
+        lines += [f"{len(discarded)} recording(s) failed the check of the test bed's clocks, were "
+                  "set aside whatever they showed, and the run was flown again "
+                  f"(scripts/run_experiments.py): {names}.", ""]
     lines += ["Values are the mean over the runs of a row, with (min-max) when they differ.", "",
               "## Trigger modes (E1-E3)", "",
               "| exp | profile | runs | mode | hit rate | strip centre p95 (cm) |"
-              " on-edge p95 (cm) | litres | saved vs blanket | crop hits |",
+              " edge p95 (cm) | litres | saved vs blanket | crop hits |",
               "|---|---|---|---|---|---|---|---|---|---|"]
     for g in groups:
         if g["exp"] not in ("E1", "E2", "E3"):
@@ -186,8 +325,9 @@ def markdown(groups: list[dict[str, Any]], e9: dict[str, Any] | None) -> str:
             lines.append(
                 f"| {g['exp']} | {g['profile']} | {g['runs']} | {MODE_LABEL[mode]} | "
                 f"{fmt(b['hit_rate'], 1, True)} | {fmt(b['center_p95_cm'])} | "
-                f"{fmt(b['edge_on_p95_cm'])} | {fmt(b['liters'], 3)} | "
+                f"{fmt(b['edge_p95_cm'])} | {fmt(b['liters'], 3)} | "
                 f"{fmt(b['savings_vs_blanket'], 1, True)} | {fmt(b['crop_hits'], 0)} |")
+    lines += budget(groups)
     lines += ["", "## Faults and design ablations (E4-E10), mode full", "",
               "| exp | variant | runs | hit rate | missed weeds | stuck open (ms) | unplanned (m) |"
               " failsafe (ms) | driver down (ms) | closed by the driver | detections dropped |"
@@ -222,11 +362,20 @@ def markdown(groups: list[dict[str, Any]], e9: dict[str, Any] | None) -> str:
                       f"{max(wd):.1f} ms (design limit: watchdog_ms + 10 ms check period)."]
     if e9:
         lines += ["", "## Calibration error (E9), mode full, one recorded flight re-evaluated", "",
-                  "| true plant | hit rate | strip centre p95 (cm) | on-edge mean (cm) |",
-                  "|---|---|---|---|"]
+                  "| true plant | hit rate | strip centre p95 (cm) | edge p95 (cm) |"
+                  " on-edge mean (cm) |",
+                  "|---|---|---|---|---|"]
         for label, r in e9.items():
+            edge = edge_p95(r)
             lines.append(f"| {label} | {r['hit_rate'] * 100:.1f} % | "
-                         f"{r['center_err_cm']['p95_abs']} | {r['edge_err_on_cm']['mean']} |")
+                         f"{r['center_err_cm']['p95_abs']} | {'-' if edge is None else edge} | "
+                         f"{r['edge_err_on_cm']['mean']} |")
+    met = spec_targets(groups)
+    if met:
+        lines += ["", "## Targets (docs/SPEC.md section 10.3)", "",
+                  "Judged on the mean over the runs of each row.", "",
+                  "| target | measured | met |", "|---|---|---|"]
+        lines += [f"| {t} | {measured} | {'yes' if ok else '**no**'} |" for t, measured, ok in met]
     lines += ["", "Valve lag, valve jitter and spray drift are modelling assumptions "
                   "(config/spoton.yaml, section plant).", ""]
     return "\n".join(lines)
@@ -305,8 +454,10 @@ def main() -> None:
     groups = summarise(runs)
     e9_path = out / "e9_calibration.json"
     e9 = json.loads(e9_path.read_text(encoding="utf-8")) if e9_path.exists() else None
+    gone_path = out / "discarded.json"      # written by scripts/run_experiments.py
+    gone = json.loads(gone_path.read_text(encoding="utf-8")) if gone_path.exists() else None
     (out / "summary.json").write_text(json.dumps(groups, indent=2), encoding="utf-8")
-    (out / "summary.md").write_text(markdown(groups, e9), encoding="utf-8")
+    (out / "summary.md").write_text(markdown(groups, e9, gone), encoding="utf-8")
     try:
         charts(groups, out)
     except ImportError:
