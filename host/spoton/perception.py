@@ -54,8 +54,11 @@ def run(args: argparse.Namespace) -> None:
     if args.run_dir:
         det_log = CsvLog(Path(args.run_dir) / "det.csv",
                          ("capture_px4_us", "frame_id", "det_id", "n", "e", "r", "conf"))
-    if args.rerun:
-        viz.init("spoton", spawn=False)
+    use_viz = args.rerun_connect is not None or args.rerun_save
+    if use_viz:
+        viz.init("spoton", recording_id=args.recording_id, connect=args.rerun_connect,
+                 save=(Path(args.run_dir) / "camera.rrd") if args.rerun_save and args.run_dir
+                 else None)
 
     frame_dt = 1.0 / float(cfg["camera"]["fps"])
     hb_dt = 1.0 / float(cfg["detector"]["hb_hz"])
@@ -130,7 +133,7 @@ def run(args: argparse.Namespace) -> None:
         n_sent += len(dets)
         if det_log and frame_id % 15 == 0:
             det_log.flush()
-        if args.rerun and frame_id % 3 == 0:
+        if use_viz and frame_id % 3 == 0:
             viz.log_camera(true.t_us, frame, boxes)
         if now - t_report >= 5.0:
             t_report = now
@@ -147,7 +150,10 @@ def main() -> None:
     ap.add_argument("--run-id", type=int, default=0)
     ap.add_argument("--no-dedup", action="store_true",
                     help="send every detection of every frame")
-    ap.add_argument("--rerun", action="store_true", help="log camera frames to the Rerun viewer")
+    ap.add_argument("--rerun-connect", nargs="?", const="", default=None, metavar="URL",
+                    help="stream camera frames to a running Rerun viewer")
+    ap.add_argument("--rerun-save", action="store_true", help="write camera.rrd in the run dir")
+    ap.add_argument("--recording-id", default=None, help="Rerun recording id (the run name)")
     try:
         run(ap.parse_args())
     except KeyboardInterrupt:

@@ -28,8 +28,11 @@ class Traj:
 
     @classmethod
     def from_csv(cls, path: Path) -> Traj:
-        data = np.loadtxt(path, delimiter=",", skiprows=1, ndmin=2)
-        return cls(data)
+        with open(path, encoding="utf-8") as f:
+            has_rows = sum(1 for _ in f) > 1
+        if not has_rows:
+            return cls(np.zeros((0, len(POSE_COLUMNS))))
+        return cls(np.loadtxt(path, delimiter=",", skiprows=1, ndmin=2))
 
     def __len__(self) -> int:
         return len(self.t)
@@ -92,3 +95,45 @@ def read_csv_dicts(path: Path) -> list[dict[str, float]]:
         return []
     with open(path, newline="", encoding="utf-8") as f:
         return [{k: float(v) for k, v in row.items()} for row in csv.DictReader(f)]
+
+
+class ClockMap:
+    """Offline map between two clocks from (local receive time, source time) pairs.
+
+    Transport delay is never negative, so the lower envelope of  local - source  is the
+    clock offset. The envelope is taken as the per-block minimum after removing a linear
+    trend (the clocks may run at slightly different rates) and interpolated in between.
+    """
+
+    def __init__(self, t_local: np.ndarray, t_src: np.ndarray, block: float) -> None:
+        t_local = np.asarray(t_local, dtype=np.float64)
+        off = t_local - np.asarray(t_src, dtype=np.float64)
+        order = np.argsort(t_local)
+        t_local, off = t_local[order], off[order]
+        self.n = len(t_local)
+        if self.n == 0:
+            self.t = np.zeros(1)
+            self.o = np.zeros(1)
+            self.slope = 0.0
+            return
+        self.t0 = float(t_local[0])
+        x = t_local - self.t0
+        blocks = (x // block).astype(np.int64)
+        slope = 0.0
+        for _ in range(3):  # refine the trend on the block minima
+            det = off - slope * x
+            idx = [int(np.flatnonzero(blocks == b)[np.argmin(det[blocks == b])])
+                   for b in np.unique(blocks)]
+            if len(idx) >= 2:
+                slope = float(np.polyfit(x[idx], off[idx], 1)[0])
+        self.slope = slope
+        self.t = x[idx]
+        self.o = off[idx] - slope * x[idx]
+
+    def offset(self, t_local: np.ndarray | float) -> np.ndarray:
+        """local - source at the given local times."""
+        x = np.asarray(t_local, dtype=np.float64) - (self.t0 if self.n else 0.0)
+        return np.interp(x, self.t, self.o) + self.slope * x
+
+    def to_src(self, t_local: np.ndarray | float) -> np.ndarray:
+        return np.asarray(t_local, dtype=np.float64) - self.offset(t_local)

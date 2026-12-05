@@ -1,0 +1,17 @@
+Backport of one line from PX4 main: fill HIL_STATE_QUATERNION.time_usec.
+
+PX4 v1.18.0 leaves time_usec at 0. PX4 main sets it to the ground-truth attitude
+timestamp (PX4 boot time, microseconds). SpotOn's evaluator needs that timestamp
+to place the true trajectory on the same clock as the valve edges. This patch
+touches only this MAVLink telemetry stream; flight control is unchanged.
+
+--- a/src/modules/mavlink/streams/HIL_STATE_QUATERNION.hpp
++++ b/src/modules/mavlink/streams/HIL_STATE_QUATERNION.hpp
+@@ -79,6 +79,7 @@
+ 			mavlink_hil_state_quaternion_t msg{};
+ 
+ 			// vehicle_attitude -> hil_state_quaternion
++			msg.time_usec = att.timestamp;
+ 			msg.attitude_quaternion[0] = att.q[0];
+ 			msg.attitude_quaternion[1] = att.q[1];
+ 			msg.attitude_quaternion[2] = att.q[2];

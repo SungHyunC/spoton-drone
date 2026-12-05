@@ -10,11 +10,12 @@ from __future__ import annotations
 import collections
 import math
 import socket
+import time
 from dataclasses import dataclass
 
 from pymavlink.dialects.v20 import common as mav
 
-from .traj import latlon_to_ne, quat_to_yaw
+from .traj import EARTH_RADIUS_M, latlon_to_ne, quat_to_yaw
 
 MSG_ID = {
     "ATTITUDE": mav.MAVLINK_MSG_ID_ATTITUDE,
@@ -61,9 +62,13 @@ class TeeLink:
         self.est: Sample | None = None
         self.truth: Sample | None = None
         self.origin: tuple[float, float, float] | None = None  # lat, lon (deg), alt (m)
+        self.origin_source = ""
         self.est_hist: collections.deque[Sample] = collections.deque(maxlen=400)
         self._truth_raw: list[tuple] = []  # truth samples that arrived before the origin
         self.counts: collections.Counter[str] = collections.Counter()
+        # (host monotonic ns at receive, PX4 time us) pairs, drained by the recorder so the
+        # evaluator can map clocks without trusting the scheduler's own estimate
+        self.clock_pairs: list[tuple[int, int]] = []
 
     def fileno(self) -> int:
         return self.sock.fileno()
@@ -90,6 +95,7 @@ class TeeLink:
                 data = self.sock.recv(65535, socket.MSG_DONTWAIT)
             except (BlockingIOError, ConnectionError):
                 break
+            rx_ns = time.monotonic_ns()
             try:
                 msgs = self.parser.parse_buffer(data) or []
             except mav.MAVError:
@@ -107,6 +113,7 @@ class TeeLink:
                     new_est.append(s)
                 elif kind == "HIL_STATE_QUATERNION":
                     q = m.attitude_quaternion
+                    self.clock_pairs.append((rx_ns, m.time_usec))
                     raw = (m.time_usec, m.lat / 1e7, m.lon / 1e7, m.alt / 1000.0,
                            m.vx / 100.0, m.vy / 100.0, m.vz / 100.0,
                            quat_to_yaw(q[0], q[1], q[2], q[3]))
@@ -115,8 +122,19 @@ class TeeLink:
                     else:
                         self.truth = self._truth_sample(raw)
                         new_truth.append(self.truth)
-                elif kind == "GPS_GLOBAL_ORIGIN" and self.origin is None:
-                    self.origin = (m.latitude / 1e7, m.longitude / 1e7, m.altitude / 1000.0)
+                elif kind in ("GPS_GLOBAL_ORIGIN", "HOME_POSITION") and self.origin is None:
+                    if kind == "GPS_GLOBAL_ORIGIN":
+                        self.origin = (m.latitude / 1e7, m.longitude / 1e7, m.altitude / 1000.0)
+                    else:
+                        # HOME_POSITION carries home both as lat/lon and as local x/y/z:
+                        # the local origin is home shifted back by that local position.
+                        lat = m.latitude / 1e7
+                        self.origin = (
+                            lat - math.degrees(m.x / EARTH_RADIUS_M),
+                            m.longitude / 1e7 - math.degrees(
+                                m.y / (EARTH_RADIUS_M * math.cos(math.radians(lat)))),
+                            m.altitude / 1000.0 + m.z)
+                    self.origin_source = kind
                     for raw in self._truth_raw:
                         self.truth = self._truth_sample(raw)
                         new_truth.append(self.truth)

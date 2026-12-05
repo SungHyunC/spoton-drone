@@ -13,6 +13,7 @@ set -euo pipefail
 PX4_DIR="${PX4_DIR:-$HOME/PX4-Autopilot}"
 PX4_TAG="${PX4_TAG:-v1.18.0}"
 PX4_VENV="${PX4_VENV:-$HOME/.venvs/px4}"
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 if [ ! -d "$PX4_DIR/.git" ]; then
   git clone --depth 1 --branch "$PX4_TAG" --recursive --shallow-submodules -j8 \
@@ -31,5 +32,18 @@ export PATH="$PX4_VENV/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sb
 
 cd "$PX4_DIR"
 echo "PX4 $(git describe --tags) in $PX4_DIR"
+
+# SpotOn patches (each file explains itself in its header):
+#   hil_state_time_usec.patch      one-line backport from PX4 main: timestamp the ground truth
+#   sih_rtk_grade_sensors.patch    assumption: RTK-grade GNSS and a vibration-isolated IMU
+#   sih_realtime_pacing.patch      keep the simulated clock in step with the wall clock
+for p in hil_state_time_usec sih_rtk_grade_sensors sih_realtime_pacing; do
+  PATCH="$ROOT/third_party/px4/$p.patch"
+  if patch -p1 -R --dry-run -s < "$PATCH" > /dev/null 2>&1; then
+    echo "patch $p: already applied"
+  else
+    patch -p1 < "$PATCH"
+  fi
+done
 make px4_sitl_sih
 ls -la build/px4_sitl_sih/bin/px4

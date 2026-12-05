@@ -1,0 +1,46 @@
+SpotOn: keep the SIH simulated clock in step with the wall clock.
+
+SpotOn connects the simulated vehicle to a controller that runs in real time on
+another machine (the QNX guest), so simulated time has to advance at the same
+rate as real time. The stock v1.18.0 lockstep loop sleeps a relative interval
+every step; the overshoot of each sleep accumulates and the simulated clock was
+measured running about 2.4 % slower than the wall clock, unevenly. This patch
+paces the loop against an absolute wall-clock deadline instead.
+
+Simulation pacing only. Vehicle dynamics, estimator and controllers are stock.
+
+--- a/src/modules/simulation/simulator_sih/sih.cpp
++++ b/src/modules/simulation/simulator_sih/sih.cpp
+@@ -124,6 +124,7 @@
+ 	PX4_INFO("Simulation loop with %d Hz (%d us sim time interval)", rate, sim_interval_us);
+ 	PX4_INFO("Simulation with %.1fx speedup. Loop with (%d us wall time interval)", (double)speed_factor, rt_interval_us);
+ 	uint64_t pre_compute_wall_time_us;
++	uint64_t next_wall_time_us = 0;
+ 
+ 	while (!should_exit()) {
+ 		pre_compute_wall_time_us = micros();
+@@ -155,7 +156,23 @@
+ 
+ 		_achieved_speedup = 0.99f * _achieved_speedup + 0.01f * ((float)sim_interval_us / (float)(
+ 					    current_wall_time_us - pre_compute_wall_time_us + sleep_time));
+-		usleep(sleep_time);
++
++		// Pace against an absolute wall-clock deadline. Sleeping a relative time every
++		// step lets the overshoot of each sleep accumulate, and the simulated clock
++		// then runs a few percent slower than the wall clock.
++		if (_last_actuator_output_time <= 0 || next_wall_time_us == 0
++		    || current_wall_time_us > next_wall_time_us + 50000) {
++			next_wall_time_us = current_wall_time_us + sleep_time; // start-up or stall: resync
++
++		} else {
++			next_wall_time_us += rt_interval_us;
++		}
++
++		const uint64_t wall_now_us = micros();
++
++		if (next_wall_time_us > wall_now_us) {
++			usleep(next_wall_time_us - wall_now_us);
++		}
+ 	}
+ }
+ #endif

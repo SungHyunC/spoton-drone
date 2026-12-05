@@ -1,0 +1,45 @@
+SpotOn assumption: RTK-grade GNSS and a vibration-isolated IMU.
+
+Stock PX4 v1.18.0 SIH adds strong vibration noise to the IMU once armed (accel
+sigma up to 1.7 m/s^2, gyro up to 0.14 rad/s) and reports consumer-GPS accuracy
+(eph 0.9 m, epv 1.78 m). With those values the EKF position wanders by a few
+decimetres and the vehicle strays more than a metre from its lane, which hides
+the centimetre-level spray timing this project is about. Spot spraying drones
+fly with RTK positioning, so SpotOn runs SIH with lower sensor noise.
+
+This patch changes simulated sensor noise only. The vehicle dynamics, the
+estimator and the flight controllers are stock PX4.
+
+diff --git a/src/modules/simulation/sensor_gps_sim/SensorGpsSim.cpp b/src/modules/simulation/sensor_gps_sim/SensorGpsSim.cpp
+index 2d75b44..cc56dac 100644
+--- a/src/modules/simulation/sensor_gps_sim/SensorGpsSim.cpp
++++ b/src/modules/simulation/sensor_gps_sim/SensorGpsSim.cpp
+@@ -155,10 +155,10 @@ void SensorGpsSim::Run()
+ 		if (_sim_gps_used.get() >= 4) {
+ 			// fix
+ 			sensor_gps.fix_type = 3; // 3D fix
+-			sensor_gps.s_variance_m_s = 0.4f;
++			sensor_gps.s_variance_m_s = 0.05f;
+ 			sensor_gps.c_variance_rad = 0.1f;
+-			sensor_gps.eph = 0.9f;
+-			sensor_gps.epv = 1.78f;
++			sensor_gps.eph = 0.03f;
++			sensor_gps.epv = 0.05f;
+ 			sensor_gps.hdop = 0.7f;
+ 			sensor_gps.vdop = 1.1f;
+ 
+diff --git a/src/modules/simulation/simulator_sih/sih.cpp b/src/modules/simulation/simulator_sih/sih.cpp
+index f85d812..d6adfe2 100644
+--- a/src/modules/simulation/simulator_sih/sih.cpp
++++ b/src/modules/simulation/simulator_sih/sih.cpp
+@@ -699,8 +699,8 @@ void Sih::reconstruct_sensors_signals(const hrt_abstime &time_now_us)
+ 	Vector3f gyro_noise;
+ 
+ 	if (_T_B.longerThan(FLT_EPSILON)) {
+-		accel_noise = noiseGauss3f(0.5f, 1.7f, 1.4f);
+-		gyro_noise = noiseGauss3f(0.14f, 0.07f, 0.03f);
++		accel_noise = noiseGauss3f(0.05f, 0.05f, 0.05f);
++		gyro_noise = noiseGauss3f(0.005f, 0.005f, 0.005f);
+ 
+ 	} else {
+ 		// Lower noise when not armed

@@ -24,7 +24,7 @@ import yaml
 from . import proto
 from .config import nozzle_offsets_m
 from .field import load_truth
-from .traj import Traj, read_csv_dicts
+from .traj import ClockMap, Traj, read_csv_dicts
 
 OFF_TARGET_TOL_M = 0.10  # spray this far outside a weed window still counts as on target
 SUBPIX_SHIFT = 4
@@ -187,7 +187,43 @@ class Evaluator:
                     "p95_abs": round(float(np.percentile(np.abs(a), 95)), 2),
                     "mean": round(float(a.mean()), 2)}
 
-        return {"edge_err_on_cm": stats(on_err), "edge_err_off_cm": stats(off_err)}
+        return {"edge_err_on_cm": stats(on_err), "edge_err_off_cm": stats(off_err),
+                "center_err_cm": stats(self.center_errors(ivs))}
+
+    def center_errors(self, ivs: list[Interval]) -> list[float]:
+        """Along-track offset of each sprayed strip from the weeds under it, in cm.
+
+        Ground truth only: where the spray really landed against where the weeds really
+        are. Unlike the edge errors it does not depend on the frame the plan was made in,
+        so an offset of the position estimate that is common to seeing and spraying a
+        weed does not show up here. Positive = sprayed strip is ahead of the weeds.
+        """
+        weeds = self.truth_field["weeds"]
+        if not weeds:
+            return []
+        wn = np.array([w["n"] for w in weeds])
+        we = np.array([w["e"] for w in weeds])
+        wr = np.array([w["r"] for w in weeds])
+        half = self.band / 2.0
+        out: list[float] = []
+        for iv in ivs:
+            if not iv.closed or iv.cause_on != proto.CAUSE_PLAN or iv.cause_off != proto.CAUSE_PLAN:
+                continue
+            n, e, _, _ = self.landing(np.array([iv.t_on_eff_us, iv.t_off_eff_us]), iv.nozzle)
+            u = np.array([n[1] - n[0], e[1] - e[0]])
+            length = float(np.hypot(u[0], u[1]))
+            if length < 1e-3:
+                continue
+            u /= length
+            along = (wn - n[0]) * u[0] + (we - e[0]) * u[1]
+            cross = -(wn - n[0]) * u[1] + (we - e[0]) * u[0]
+            under = (np.abs(cross) < half + wr) & (along + wr > -0.10) & (along - wr < length + 0.10)
+            if not under.any():
+                continue
+            lo = float((along - wr)[under].min())
+            hi = float((along + wr)[under].max())
+            out.append((length / 2.0 - (lo + hi) / 2.0) * 100.0)
+        return out
 
     def evaluate_bank(self, bank: int, ivs: list[Interval], target: np.ndarray,
                       blanket_l: float) -> dict[str, Any]:
@@ -256,8 +292,9 @@ class Evaluator:
             "detections": len(dets),
             "det_recall": round(float(seen.mean()), 4),
             "det_precision": round(matched / len(dets), 4),
-            "det_center_err_cm": {"median": round(float(np.median(errs)), 2),
-                                  "p95": round(float(np.percentile(errs, 95)), 2)} if errs else None,
+            "det_center_err_cm": ({"median": round(float(np.median(errs)), 2),
+                                   "p95": round(float(np.percentile(errs, 95)), 2)}
+                                  if errs else None),
             "undetected_weed_ids": [w["id"] for w, s in zip(weeds, seen, strict=True) if not s],
         }
 
@@ -297,8 +334,40 @@ class Evaluator:
             "invariant_violations": int(violations),
         }
 
+    def retime_edges(self, edges: list[dict[str, float]]) -> dict[str, Any]:
+        """Put every edge on the PX4 clock without using the scheduler's own estimate.
+
+        scheduler clock -> host clock from the arrival of EDGE/STATUS datagrams, and host
+        clock -> PX4 clock from the arrival of the ground-truth stream at the recorder. The
+        scheduler's estimate (px4_us_est) is kept only to report how far off it was.
+        """
+        clock = read_csv_dicts(self.run_dir / "clock.csv")
+        status = read_csv_dicts(self.run_dir / "status.csv")
+        if len(clock) < 100 or not edges:
+            return {"edge_time_source": "scheduler estimate (no clock.csv)"}
+        host_px4 = ClockMap(np.array([r["host_rx_ns"] for r in clock]),
+                            np.array([r["px4_us"] for r in clock]) * 1000.0, block=0.5e9)
+        pairs = [(r["host_rx_ns"], r["qnx_ns"]) for r in status] +                 [(e["host_rx_ns"], e["qnx_ns"]) for e in edges]
+        arr = np.array(pairs)
+        host_sched = ClockMap(arr[:, 0], arr[:, 1], block=2.0e9)
+        qnx = np.array([e["qnx_ns"] for e in edges])
+        host_ns = qnx + host_sched.offset(np.array([e["host_rx_ns"] for e in edges]))
+        px4_us = host_px4.to_src(host_ns) / 1000.0
+        diff_ms = (np.array([e["px4_us_est"] for e in edges]) - px4_us) / 1000.0
+        for e, t in zip(edges, px4_us, strict=True):
+            e["px4_us_est"] = float(t)
+        return {
+            "edge_time_source": "recorder clock map",
+            "px4_clock_rate_vs_host": round(1.0 - host_px4.slope, 5),
+            "sched_clock_est_err_ms": {
+                "median": round(float(np.median(diff_ms)), 3),
+                "p95_abs": round(float(np.percentile(np.abs(diff_ms), 95)), 3),
+            },
+        }
+
     def evaluate(self) -> dict[str, Any]:
         edges = read_csv_dicts(self.run_dir / "edges.csv")
+        timing = self.retime_edges(edges)
         ivs = build_intervals(edges, self.traj.t1)
         rng = np.random.default_rng(int(self.run.get("seed", 0)) + 1000)
         jitter = float(self.plant["jitter_s"])
@@ -337,6 +406,7 @@ class Evaluator:
             "banks": banks,
             "perception": self.perception_metrics(),
             "self": self.self_diagnostics(),
+            "timing": timing,
             "plant_assumptions": self.plant,
         }
 
@@ -354,7 +424,8 @@ def summary_line(metrics: dict[str, Any]) -> str:
     for mode, b in metrics["banks"].items():
         on = b["edge_err_on_cm"]
         parts.append(f"{mode}: hit {b['hit_rate']} ({b['hits']}/{b['weeds']}), "
-                     f"on-edge p95 {on['p95_abs']} cm, {b['liters']} L")
+                     f"on-edge p95 {on['p95_abs']} cm, center p95 {b['center_err_cm']['p95_abs']} cm, "
+                     f"{b['liters']} L")
     return " | ".join(parts)
 
 

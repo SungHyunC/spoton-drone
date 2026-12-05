@@ -16,7 +16,6 @@ Usage: python -m spoton.refsched [--mav-port 14650]
 from __future__ import annotations
 
 import argparse
-import collections
 import ctypes as C
 import select
 import socket
@@ -129,6 +128,26 @@ def core_cfg_from_yaml(cfg: dict[str, Any]) -> CoreCfg:
     return cc
 
 
+class ClockSync:
+    """ctypes wrapper around qnx/common/clocksync.c (the QNX bridge uses the same code)."""
+
+    def __init__(self, lib: C.CDLL, block_ns: int = 500_000_000) -> None:
+        self.lib = lib
+        self.buf = C.create_string_buffer(512)  # larger than clocksync_t
+        lib.clocksync_init.argtypes = [C.c_void_p, C.c_int64]
+        lib.clocksync_update.argtypes = [C.c_void_p, C.c_int64, C.c_int64]
+        lib.clocksync_update.restype = C.c_int64
+        lib.clocksync_offset_at.argtypes = [C.c_void_p, C.c_int64]
+        lib.clocksync_offset_at.restype = C.c_int64
+        lib.clocksync_init(self.buf, block_ns)
+
+    def update(self, t_rx_ns: int, t_src_ns: int) -> int:
+        return int(self.lib.clocksync_update(self.buf, t_rx_ns, t_src_ns))
+
+    def offset_at(self, t_ns: int) -> int:
+        return int(self.lib.clocksync_offset_at(self.buf, t_ns))
+
+
 class Core:
     """ctypes wrapper around core.c. Also usable offline with a simulated clock."""
 
@@ -209,7 +228,7 @@ def run(args: argparse.Namespace) -> None:
     parser.robust_parsing = True
 
     yaw = 0.0
-    offsets: collections.deque[tuple[int, int]] = collections.deque()  # (t_rx, offset)
+    clock = ClockSync(core.lib)
     offset_ns = 0
     seq = run_id = 0
     tel_rx = det_rx = det_bad = overruns = 0
@@ -240,10 +259,10 @@ def run(args: argparse.Namespace) -> None:
                             yaw = m.yaw
                         elif kind == "LOCAL_POSITION_NED":
                             tel_rx += 1
-                            offsets.append((now, now - m.time_boot_ms * 1_000_000))
-                            while offsets and now - offsets[0][0] > 2_000_000_000:
-                                offsets.popleft()
-                            offset_ns = min(o for _, o in offsets)
+                            offset_ns = clock.update(now, m.time_boot_ms * 1_000_000)
+                            # A constant lag of the PX4 estimate is not compensated on
+                            # purpose: detections are georeferenced with the same estimate,
+                            # so the lag cancels between seeing a weed and spraying it.
                             core.telemetry(now, m.time_boot_ms * 1_000_000 + offset_ns,
                                            m.x, m.y, m.vx, m.vy, yaw)
                     continue
@@ -278,6 +297,7 @@ def run(args: argparse.Namespace) -> None:
         next_tick += tick_ns
 
         edges = core.tick(now)
+        offset_ns = clock.offset_at(now)
         if edges:
             seq += 1
             body = [proto.pack_hdr(proto.EDGE, seq, run_id), proto.EDGE_BATCH.pack(len(edges), 0)]

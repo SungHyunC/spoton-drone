@@ -29,3 +29,4 @@ logs/
 # Local state
 .dupcheck/
 .DS_Store
+data/fields/_test_*/
