@@ -184,9 +184,8 @@ standard setup for unprivileged QEMU bridges.
 ### Host
 
 ```sh
-scripts/setup_host.sh          # Python venv and packages
+scripts/setup_host.sh          # Python venv and packages; MAVLink C headers (pinned commit)
 scripts/px4_build.sh           # clones PX4 v1.18.0, applies third_party/px4/*.patch, builds SIH
-scripts/fetch_mavlink.sh       # MAVLink C headers for the QNX bridge (pinned commit)
 make -C tests test lib         # unit tests of the planning code, built with the host gcc
 PYTHONPATH=host pytest -q tests
 ```
