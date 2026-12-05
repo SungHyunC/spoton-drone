@@ -104,6 +104,9 @@ def summarise(runs: list[dict[str, Any]]) -> list[dict[str, Any]]:
             "watchdog_silence_ms_max": max(
                 (t["watchdog_silence_ms_max"] for t in timing
                  if t.get("watchdog_silence_ms_max") is not None), default=None),
+            # how often the valve driver itself closed the valves, per run
+            "watchdog_trips": stat([t.get("watchdog_trips") for t in timing]),
+            "ctrl_gone_closes": stat([t.get("ctrl_gone_closes") for t in timing]),
         }
         g["perception"] = {
             "det_recall": stat([m["perception"].get("det_recall") for m in ms]),
@@ -156,9 +159,9 @@ def markdown(groups: list[dict[str, Any]], e9: dict[str, Any] | None) -> str:
                 f"{fmt(b['savings_vs_blanket'], 1, True)} | {fmt(b['crop_hits'], 0)} |")
     lines += ["", "## Faults and design ablations (E4-E10), mode full", "",
               "| exp | variant | runs | hit rate | missed weeds | stuck open (ms) | unplanned (m) |"
-              " failsafe (ms) | driver down (ms) | detections dropped | executor overruns |"
-              " invariant violations |",
-              "|---|---|---|---|---|---|---|---|---|---|---|---|"]
+              " failsafe (ms) | driver down (ms) | closed by the driver | detections dropped |"
+              " executor overruns | invariant violations |",
+              "|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for g in groups:
         if g["exp"] in ("E1", "E2", "E3"):
             continue
@@ -168,13 +171,21 @@ def markdown(groups: list[dict[str, Any]], e9: dict[str, Any] | None) -> str:
         s = g["self"]
         fs = ", ".join(f"{name} {fmt(v, 0)}" for name, v in s["failsafe_ms"].items()
                        if v and v["max"] > 0) or "0"
+        by_driver = ", ".join(
+            f"{label} {fmt(s.get(key), 1)}"
+            for key, label in (("watchdog_trips", "watchdog"),
+                               ("ctrl_gone_closes", "scheduler gone"))
+            if s.get(key) and s[key]["max"] > 0) or "0"
         lines.append(
             f"| {g['exp']} | {g['variant']} | {g['runs']} | {fmt(b['hit_rate'], 1, True)} | "
             f"{fmt(b['missed_weeds'], 1)} | {fmt(b['stuck_open_ms'], 0)} | "
-            f"{fmt(b['unplanned_spray_m'])} | {fs} | {fmt(s['boom_down_ms'], 0)} | "
+            f"{fmt(b['unplanned_spray_m'])} | {fs} | {fmt(s['boom_down_ms'], 0)} | {by_driver} | "
             f"{s['det_dropped_max']} | {s['overruns_max']} | {s['invariant_violations']} |")
     wd = [g["self"]["watchdog_silence_ms_max"] for g in groups
           if g["self"]["watchdog_silence_ms_max"] is not None]
+    lines += ["", "*closed by the driver*: times per run that the valve driver closed the valves "
+                  "on its own, because the scheduler was silent (watchdog) or because its "
+                  "connection went away (scheduler gone)."]
     if wd:
         lines += ["", f"Longest scheduler silence before the driver's watchdog closed the valves: "
                       f"{max(wd):.1f} ms (design limit: watchdog_ms + 10 ms check period)."]

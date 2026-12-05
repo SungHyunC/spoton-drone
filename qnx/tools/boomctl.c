@@ -20,7 +20,7 @@
 static const char *cause_name(unsigned cause)
 {
     static const char *names[] = { "PLAN", "TEL_STALE", "DET_STALE", "WATCHDOG", "MANUAL",
-                                   "RESTART", "BLANKET", "STOP", "SLOW" };
+                                   "RESTART", "BLANKET", "STOP", "SLOW", "CTRL_GONE" };
 
     return cause < sizeof(names) / sizeof(names[0]) ? names[cause] : "?";
 }

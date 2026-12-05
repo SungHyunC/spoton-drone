@@ -111,18 +111,20 @@ static void boom_lost(int64_t now)
     core_set_boom_down(&core, 1);
 }
 
-/* The driver is back (it starts with every valve closed): restore what the plan wants. */
-static void boom_reopen(int64_t now)
+/*
+ * A new connection to the driver: make its outputs equal to what the plan wants.
+ *
+ * Everything is closed first. A restarted driver has done that already, but a
+ * restarted scheduler has an empty plan and may find valves that its predecessor
+ * opened. The executor only sends changes, so it would never close them, and its
+ * keep-alives would stop the driver's watchdog from doing it.
+ */
+static int boom_sync(void)
 {
+    uint32_t cause = CAUSE_RESTART;
     int bank;
 
-    if (now < boom_next_try_ns) return;
-    boom_fd = open(BOOM_PATH_CTL, O_RDWR);
-    if (boom_fd < 0) {
-        boom_next_try_ns = now + BOOM_RETRY_NS;
-        return;
-    }
-    boom_restarts++;
+    if (boom_call(BOOM_DEVCTL_ALL_OFF, &cause, sizeof(cause)) != EOK) return -1;
     for (bank = 0; bank < PLAN_BANKS; bank++) {
         boom_set_t set;
 
@@ -131,10 +133,24 @@ static void boom_reopen(int64_t now)
         set.bank = (uint8_t)bank;
         set.cause = CAUSE_RESTART;
         set.set_mask = core.plan.on_mask[bank];
-        if (boom_call(BOOM_DEVCTL_SET, &set, sizeof(set)) != EOK) {
-            boom_lost(now);
-            return;
-        }
+        if (boom_call(BOOM_DEVCTL_SET, &set, sizeof(set)) != EOK) return -1;
+    }
+    return 0;
+}
+
+/* The driver is back: restore what the plan wants. */
+static void boom_reopen(int64_t now)
+{
+    if (now < boom_next_try_ns) return;
+    boom_fd = open(BOOM_PATH_CTL, O_RDWR);
+    if (boom_fd < 0) {
+        boom_next_try_ns = now + BOOM_RETRY_NS;
+        return;
+    }
+    boom_restarts++;
+    if (boom_sync() != 0) {
+        boom_lost(now);
+        return;
     }
     core_set_boom_down(&core, 0);
 }
@@ -259,7 +275,7 @@ static void *exec_thread(void *arg)
     its.it_interval = its.it_value;
 
     boom_fd = open(BOOM_PATH_CTL, O_RDWR);
-    if (boom_fd < 0) boom_lost(mono_ns());
+    if (boom_fd < 0 || boom_sync() != 0) boom_lost(mono_ns());
 
     expected = mono_ns() + tick_ns;
     if (timer_settime(timer, 0, &its, NULL) == -1) {

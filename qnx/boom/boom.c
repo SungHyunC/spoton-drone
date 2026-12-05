@@ -14,8 +14,14 @@
  * keep their value when the driver dies. A restarted driver finds valves that were
  * left open and closes them (cause RESTART).
  *
- * Dead-man watchdog: a 10 ms timer pulse closes every valve (cause WATCHDOG) when a
- * valve is open and no SET or KEEPALIVE arrived for boom.watchdog_ms.
+ * Two things close the valves when the process that drives them stops doing so:
+ *
+ *   - It went away (exit, kill, or it closed /dev/boom/ctl): the close of its
+ *     connection reaches io_close_ocb(), which closes every valve at once (cause
+ *     CTRL_GONE). No timeout is involved.
+ *   - It is still there but silent (hung, or starved of CPU): the dead-man watchdog, a
+ *     10 ms timer pulse, closes every valve (cause WATCHDOG) when a valve is open and
+ *     no SET or KEEPALIVE arrived for boom.watchdog_ms.
  *
  * Single-threaded: all state is owned by the dispatch loop, so there are no locks.
  *
@@ -74,6 +80,7 @@ typedef int rcvid_t;
 typedef struct boom_ocb {
     iofunc_ocb_t hdr;
     uint64_t     next_edge;         /* events: index of the next record for this reader */
+    int          controller;        /* ctl: this client has sent SET or KEEPALIVE */
 } boom_ocb_t;
 
 typedef struct {
@@ -333,12 +340,14 @@ static int io_devctl(resmgr_context_t *ctp, io_devctl_t *msg, RESMGR_OCB_T *ocb)
         if (!(ocb->hdr.ioflag & _IO_FLAG_WR)) return EBADF;
         if (in_bytes < sizeof(*set)) return EINVAL;
         if (set->bank >= BOOM_MAX_BANKS) return EINVAL;
+        ocb->controller = 1;
         last_alive_ns = mono_ns();
         apply(set->bank, set->set_mask, set->clr_mask, set->cause, set->tag);
         break;
     }
     case BOOM_DEVCTL_KEEPALIVE:
         if (!(ocb->hdr.ioflag & _IO_FLAG_WR)) return EBADF;
+        ocb->controller = 1;
         last_alive_ns = mono_ns();
         break;
     case BOOM_DEVCTL_ALL_OFF: {
@@ -400,6 +409,15 @@ static int io_close_ocb(resmgr_context_t *ctp, void *reserved, RESMGR_OCB_T *ocb
         } else {
             i++;
         }
+    }
+    /* The process that was driving the valves closed its connection: it exited, it was
+     * killed, or it gave up on this driver. Nobody is left to close what it opened, and
+     * a successor that starts within the watchdog time would keep the watchdog quiet
+     * without knowing that these valves are open. */
+    if (ocb->controller && any_open()) {
+        logmsg(PROG, "the controller is gone with valves open (0x%x 0x%x 0x%x): closing",
+               hw->out[0], hw->out[1], hw->out[2]);
+        all_off(CAUSE_CTRL_GONE);
     }
     return iofunc_close_ocb_default(ctp, reserved, &ocb->hdr);
 }

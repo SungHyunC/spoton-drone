@@ -70,6 +70,13 @@ def build_intervals(edges: list[dict[str, float]], t_end_us: float) -> list[Inte
     return out
 
 
+def count_events(edges: list[dict[str, float]], cause: int, gap_ns: float = 5e6) -> int:
+    """How many times the driver closed the valves for `cause`. One such event writes
+    several edges, bank after bank, a few microseconds apart."""
+    times = sorted(e["qnx_ns"] for e in edges if int(e["cause"]) == cause)
+    return sum(1 for i, t in enumerate(times) if i == 0 or t - times[i - 1] > gap_ns)
+
+
 class Evaluator:
     def __init__(self, run_dir: Path, plant_override: dict[str, float] | None = None) -> None:
         self.run_dir = run_dir
@@ -236,7 +243,7 @@ class Evaluator:
         for iv in ivs:
             self.raster(mask, iv)
             seconds += max(0.0, iv.t_off_eff_us - iv.t_on_eff_us) / 1e6
-            if iv.cause_off in (proto.CAUSE_WATCHDOG, proto.CAUSE_RESTART):
+            if iv.cause_off in (proto.CAUSE_WATCHDOG, proto.CAUSE_RESTART, proto.CAUSE_CTRL_GONE):
                 # time this interval kept spraying ground that no weed window asked for
                 one = np.zeros_like(mask)
                 self.raster(one, iv)
@@ -387,13 +394,14 @@ class Evaluator:
         timing["stale_edges_dropped"] = stale
         # Watchdog edges carry the scheduler's silence in ms (qnx/common/boom_api.h).
         wd = [e["planned_s_m"] for e in edges if int(e["cause"]) == proto.CAUSE_WATCHDOG]
-        timing["watchdog_trips"] = len({e["qnx_ns"] for e in edges
-                                        if int(e["cause"]) == proto.CAUSE_WATCHDOG})
+        timing["watchdog_trips"] = count_events(edges, proto.CAUSE_WATCHDOG)
         timing["watchdog_silence_ms_max"] = round(max(wd), 2) if wd else None
         check = self.run_dir / "clock_check.json"    # pre-flight result (spoton.clockcheck)
         if check.exists():
             timing["clock_check"] = json.loads(check.read_text(encoding="utf-8"))
         ivs = build_intervals(edges, self.traj.t1)
+        # The driver closed the valves because the scheduler's connection went away.
+        timing["ctrl_gone_closes"] = count_events(edges, proto.CAUSE_CTRL_GONE)
         rng = np.random.default_rng(int(self.run.get("seed", 0)) + 1000)
         jitter = float(self.plant["jitter_s"])
         # Paired comparison: the same window on the same nozzle gets the same valve
