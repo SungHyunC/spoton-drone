@@ -1,6 +1,6 @@
 # SpotOn Drone: 설계 명세 (SPEC)
 
-- 버전 0.4 (2026-12-06). 이 문서를 고치면 맨 아래 변경 이력에 기록한다.
+- 버전 0.5 (2026-12-06). 이 문서를 고치면 맨 아래 변경 이력에 기록한다.
 - 우선순위 표기:
   - **MUST**: Tier 1. 없으면 출품할 수 없다.
   - **SHOULD**: Tier 2. 점수에 크게 기여한다.
@@ -520,7 +520,7 @@ QNX 내부 IPC(`qnx/common/spoton_ipc.h`)도 정의한다.
 ### 6.4 시간
 - **PX4 시각**: 부팅 후 µs다. `time_boot_ms`×1000, 또는 `HIL_STATE_QUATERNION.time_usec`(PX4 부팅 시계, 소스 확인).
 - **QNX 시각**: `CLOCK_MONOTONIC`, ns(int64)다. QNX 코드의 시간은 전부 이것으로 잰다.
-- **호스트 시각**: `time.monotonic_ns()`이며 로컬 진단에만 쓴다.
+- **호스트 시각**: `CLOCK_MONOTONIC_RAW`(`host/spoton/hostclock.py`)다. 결과에 들어가는 호스트 타임스탬프(recorder의 수신 시각)는 전부 이것으로 찍는다. 시간 서비스가 조정하는 `CLOCK_MONOTONIC`과 벽시계는 측정에 쓰지 않는다(변경 이력 0.5).
 - **변환**: `offset_ns`는 최근 2 s 동안 `(t_rx_qnx_ns − time_boot_ms·1e6)`의 최솟값이다.
   - 샘플 시각: `t_sample_qnx = time_boot_ms·1e6 + offset_ns`
   - 엣지의 PX4 시각: `px4_us_est = (qnx_ns − offset_ns)/1000`
@@ -1045,5 +1045,15 @@ plant:                         # "true" physics, used only by the host evaluator
   - **고장 주입(§10.1):** E6과 E8은 정해진 지점이 아니라 노즐 두 개가 열린 순간에 죽인다(`boomctl waitopen`, `fault.sh slay-open`). 밸브가 닫힌 순간에 죽이면 열린 채 멈추는 경우를 볼 수 없기 때문이다. E8에 `hang` 변형(`fault.sh hang-open`: SIGSTOP 300 ms)을 추가해 watchdog을 따로 확인한다.
   - **E5 사전 점검:** 세 프로세스를 CPU 하나에 묶거나 게스트를 vCPU 1개로 띄우고 초당 16만 데이터그램(검출 32개씩)을 보내도, `det_rx`가 sporadic이든 FIFO 55든 텔레메트리는 100 Hz 그대로였다. 수신 경로가 짧고 실행기가 틱마다 받는 검출 수를 64개로 묶어 두기 때문으로 본다. E5는 원래 조건(초당 2만)대로 두 변형을 비행하고, 차이가 없으면 없다고 보고한다.
   - **자가진단 지표(§10.2):** STATUS의 카운터는 스케줄러가 시작한 뒤의 누적값이다. 평가기는 최댓값이 아니라 기록 구간 안의 증가분을 쓴다. 드라이버가 스스로 밸브를 닫은 횟수(`watchdog_trips`, `ctrl_gone_closes`)를 사건 단위로 센다.
-  - **시험대 시계(§6.4):** PX4는 호스트의 `CLOCK_MONOTONIC`을 쓰고, 게스트는 부팅할 때 가상 타이머를 기준으로 자기 시계의 주파수를 정한다. WSL2에서는 `systemd-timesyncd`와 WSL 자체의 Windows 시계 동기화가 서로 반대 방향으로 커널 시계를 조정해 속도가 약 2 %까지 흔들렸다. 실제 시계 두 개 사이에서는 생기지 않는 일이라 시험대의 결함으로 보고, 비행 전에 `spoton.clockcheck`로 호스트 시계(500 ppm)와 게스트 시계(1000 ppm)를 검사한다. 통과하지 못하면 비행하지 않는다.
+  - **시험대 시계(§6.4, 0.5에서 대책을 바꿈):** PX4는 호스트의 `CLOCK_MONOTONIC`을 쓰고, 게스트는 부팅할 때 가상 타이머를 기준으로 자기 시계의 주파수를 정한다. WSL2에서는 `systemd-timesyncd`와 WSL 자체의 Windows 시계 동기화가 서로 반대 방향으로 커널 시계를 조정해 속도가 약 2 %까지 흔들렸다. 실제 시계 두 개 사이에서는 생기지 않는 일이라 시험대의 결함으로 보고, 비행 전에 `spoton.clockcheck`로 호스트 시계(500 ppm)와 게스트 시계(1000 ppm)를 검사한다. 통과하지 못하면 비행하지 않는다.
   - **그림:** `spoton.spraymap`이 한 run의 분사 띠를 세 모드별로 밭 사진 위에 그린다.
+- 0.5 (2026-12-06): 시험대 시계와 M2 게이트. 0.4와 다르면 이 항목이 우선한다.
+  - **시험대 시계(§6.4):** 호스트의 시간 서비스 설정은 건드리지 않고, 측정 경로에서 조정되는 시계를 없앴다.
+    - PX4 SIH의 lockstep 루프는 `gettimeofday()` 대신 `CLOCK_MONOTONIC_RAW`로 페이싱한다(`third_party/px4/sih_realtime_pacing.patch`).
+    - 게스트는 `-cpu host,+invtsc`로 띄운다. QEMU가 TSC 주파수를 게스트에 알려 주므로, 게스트가 부팅 때 가상 타이머로 재지 않는다. 재서 쓰면 그 순간 호스트 시계가 어긋난 만큼 게스트 시계가 고정으로 어긋난다.
+    - recorder와 호스트 기준 스케줄러의 시각은 `CLOCK_MONOTONIC_RAW`다.
+    - **비행 전 검사**(`spoton.clockcheck`): 게스트 시계의 속도를 호스트 raw 시계와 비교한다. 한도는 200 ppm이다(수정 발진기 두 개의 허용 오차를 100 ppm씩으로 본 값). 조정되는 호스트 시계는 얼마나 조정되는지 보고만 한다.
+    - **비행 후 검사**(`evaluator.clock_quality`, `timing.clocks`): 기록에서 PX4 시뮬레이션 시계의 속도(한도 200 ppm)와 직선에서 벗어난 정도(한도 2 ms)를 잰다. 시뮬레이터가 멈췄다 가면 여기에 나온다. 스케줄러 시계는 같은 값을 보고만 한다(고장 실험에서는 데이터그램을 일부러 늦추므로 판정에 쓸 수 없다).
+    - 둘 중 하나라도 실패한 run은 요약(`summary.md`)에 이름이 나온다.
+    - 첫 측정(`const5` 한 번): 게스트 +1~+24 ppm, PX4 +0.2 ppm, 벗어남 0.38 ms. 스케줄러의 시계 추정 오차는 p95 0.39 ms였다(고치기 전 37–62 ms).
+  - **M2 게이트의 엣지 일치(§11):** 합성 시나리오 대신 실제 비행 기록으로 잰다. 평가기의 `command_agreement()`가 `full` 모드의 계획된 엣지마다, 드라이버가 엣지를 찍은 시각의 추정 위치에 계획기와 같은 모델(밸브 지연, 낙하)을 적용해 착지 좌표를 계산하고 계획 좌표와 비교한다(`timing.full_cmd_vs_plan_cm`). 밸브 보호(`min_on`, `min_off`)로 일부러 옮긴 엣지는 따로 센다.

@@ -16,8 +16,8 @@
 #     an invariant TSC, QEMU tells the guest the frequency of the time stamp counter,
 #     which is what the guest's clock counts. Without it the guest measures that
 #     frequency at boot against an emulated timer that follows the host's steered
-#     clock, and its clock is then off by a fixed amount (0.6 % was seen on a WSL2
-#     host). "pidin info" shows the frequency the guest uses, and
+#     clock, and its clock is then off by as much as the host's clock was being
+#     steered at that moment. "pidin info" shows the frequency the guest uses, and
 #     "python -m spoton.clockcheck" measures the result. On a host without the feature
 #     QEMU prints a warning and starts anyway.
 # The guest's serial console is written to $QNX_IMAGE_DIR/output/qemu.out.

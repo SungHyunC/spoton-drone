@@ -58,7 +58,7 @@
   - QNX 전용 함수의 선언이 보이지 않으면 `-std=gnu11` 또는 `-D_QNX_SOURCE`를 쓴다.
 - **QNX 타깃:**
   - QEMU/KVM 위 x86_64 게스트(SPEC §4.0)다. QSTI QEMU 이미지가 `~/qnx800/images/qemu/qemu`에 풀려 있다. 이미지는 고치지 않는다.
-  - `scripts/run_qnx_vm.sh start`가 QEMU를 직접 띄운다. SDP 실행기(`mkqnximage --run`)와 같은 인자에서 화면 장치를 빼고 vCPU를 4개로 한 것이다.
+  - `scripts/run_qnx_vm.sh start`가 QEMU를 직접 띄운다. SDP 실행기(`mkqnximage --run`)와 같은 인자에서 화면 장치를 빼고, vCPU를 4개로 하고, CPU 모델을 `host,+invtsc`로 한 것이다.
   - 네트워크는 libvirt 기본 브리지(`virbr0`)를 쓴다. `/etc/qemu/bridge.conf`의 `allow virbr0`과 `qemu-bridge-helper`의 setuid는 설정돼 있다.
   - 호스트 IP는 `192.168.122.1`이고, 게스트 IP는 libvirt DHCP 임대에서 찾아 `.guest_ip`에 저장한다.
   - sshd가 root 로그인을 막는다. 스크립트는 `qnxuser`/`qnxuser`로 접속하고 root 작업은 `sudo -n`으로 한다(`scripts/qnx_env.sh`의 `gssh`, `groot`, `gput`).
@@ -67,7 +67,10 @@
 - **WSL2 주의:**
   - 배포판이 유휴 종료되면 게스트도 꺼진다. 게스트를 쓰는 동안 WSL 세션을 하나 열어 둔다.
   - 배포판이 다시 뜨면 `virbr0`이 남아 libvirt 기본 네트워크가 시작되지 않는다. root로 `ip link delete virbr0 type bridge` 뒤 `virsh -c qemu:///system net-start default`를 한다.
-  - 호스트 시계가 흔들리면 비행 결과가 틀어진다. `python -m spoton.clockcheck`로 확인한다(README의 "Assumptions and limitations").
+  - 호스트의 `CLOCK_MONOTONIC`은 시간 서비스 두 개가 서로 반대로 조정해 몇 % 흔들린다. 시험대는 이 시계를 쓰지 않는다(README의 "Test bed clocks").
+    - PX4 페이싱과 recorder의 시각은 `CLOCK_MONOTONIC_RAW`다. 호스트 코드에서 결과에 들어가는 시각은 `hostclock.steady_ns()`로 찍는다.
+    - 게스트는 `-cpu host,+invtsc`로 띄워야 시계 속도가 맞는다(`scripts/run_qnx_vm.sh`의 기본값). 게스트의 `pidin info`가 호스트의 TSC 주파수(이 PC는 4199 MHz)를 보여야 한다.
+    - 비행 전에 `python -m spoton.clockcheck`가 게스트 시계를 검사하고(200 ppm), 비행 후에 평가기가 PX4 시계를 검사한다(`timing.clocks`).
 - **드론 시뮬레이터:** PX4 v1.18.0 SIH 쿼드로터(`~/PX4-Autopilot`). Gazebo는 쓰지 않는다.
   - `scripts/px4_build.sh`가 태그를 받아 `third_party/px4/*.patch` 세 개를 적용하고 빌드한다.
 - **호스트 Python:** 3.12, venv는 `~/.venvs/spoton`이다(`SPOTON_VENV`로 지정. 기본값은 `host/.venv`).
@@ -116,7 +119,7 @@ tests/                      # test_plan.c(호스트 gcc), test_proto.py, 시나�
 - 게이트: `scripts/m0_gate.sh`, `scripts/m1_gate.py` (확인됨)
 - 배포: `scripts/deploy_qnx.sh [guest_ip] [--conf-only]` (확인됨)
 - 기동과 상태: `scripts/qnx_ctl.sh start [slm|sup] | stop | status | threads | log` (확인됨)
-- 시계 점검: `PYTHONPATH=host python -m spoton.clockcheck [--no-guest]` (확인됨)
+- 시계 점검: `PYTHONPATH=host python -m spoton.clockcheck [--seconds 20] [--no-guest]` (확인됨)
 - 데모: `scripts/run_demo.sh --profile const5` (확인됨)
 - 실험: `scripts/run_experiments.py --suite core|faults|all` (`--target refsched`는 개발용)
 - 고장 주입: `scripts/fault.sh slay boom|spraysched`, `cpuhog`, `perception-kill`, `tel-drop <ms>`, `detflood <s>`

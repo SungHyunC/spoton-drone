@@ -153,7 +153,7 @@ All results are simulation results. See *Assumptions and limitations*.
 | part | version |
 |---|---|
 | QNX | QNX SDP 8.0 |
-| Target | QEMU/KVM x86_64 guest, 4 virtual CPUs, 4 GB. Image: the SDP's *Quick Start Target Image for QEMU* (QNX Software Center package `com.qnx.qnx800.quickstart.qemu`, version 0.5.0), unpacked with its `unpack_qemu_image.sh` and used unmodified. `scripts/run_qnx_vm.sh` starts it with the QEMU arguments of the SDP's own launcher (`mkqnximage --run`), without the display device. Network: libvirt bridge `virbr0`. |
+| Target | QEMU/KVM x86_64 guest, 4 virtual CPUs, 4 GB. Image: the SDP's *Quick Start Target Image for QEMU* (QNX Software Center package `com.qnx.qnx800.quickstart.qemu`, version 0.5.0), unpacked with its `unpack_qemu_image.sh` and used unmodified. `scripts/run_qnx_vm.sh` starts it with the QEMU arguments of the SDP's own launcher (`mkqnximage --run`), without the display device and with CPU model `host,+invtsc` (see *Test bed clocks* below). Network: libvirt bridge `virbr0`. |
 | Toolchain | SDP 8.0 `qcc -Vgcc_ntox86_64` (GCC 12.2), `-std=gnu11 -Wall -Wextra -Werror` |
 | Host | Ubuntu 24.04 (developed in WSL2 with KVM), Python 3.12 |
 | Vehicle | PX4 v1.18.0, SIH quadrotor (`make px4_sitl_sih`), with three small patches in `third_party/px4/` |
@@ -220,9 +220,11 @@ directory in `experiments/runs/` with the logs and `metrics.json`. Other profile
 `const3`, `const7`, `step7to3`, `step3to7`, `ramp3to7`. Add `--rerun save` for a Rerun
 recording.
 
-Before every flight on the guest the runner checks the clocks of the test bed
-(`python -m spoton.clockcheck`, see *Assumptions and limitations*) and refuses to fly
-when they are not steady.
+Before every flight on the guest the runner measures the guest's clock against the
+host's (`python -m spoton.clockcheck`) and refuses to fly when the two differ by more
+than a pair of crystal oscillators would. After the flight the evaluator checks, in
+the recording, that the simulated autopilot's clock ran evenly. Both results are kept
+in `metrics.json` (`timing.clock_check`, `timing.clocks`); see *Test bed clocks* below.
 
 On the guest, while a flight is running:
 
@@ -272,18 +274,31 @@ restarted.
   (`HIL_STATE_QUATERNION`) to place the spray strips. The scheduler only sees the
   PX4 estimate.
 - **PX4 patches.** `third_party/px4/` holds three patches: a time stamp in the true
-  state message, lower noise on the simulated GPS (to stand in for an RTK receiver),
-  and wall-clock pacing of the simulator loop.
+  state message, lower noise on the simulated GPS and IMU (to stand in for an RTK
+  receiver and a vibration-isolated IMU), and even pacing of the simulator loop
+  against the host's raw monotonic clock.
 - **No wind.**
-- **Test bed clocks.** The vehicle simulator runs on the host's clock and the spray
-  scheduler on the guest's. SpotOn relies on the offset between the two being steady,
-  as it is between two real clocks. On our development PC (WSL2) it was not at first:
-  two time services steered the host clock against each other, its rate moved by up
-  to 2 % within seconds, and the guest, which sets the rate of its own clock from a
-  virtual timer when it boots, inherited the error. That is a property of the virtual
-  test bed. `python -m spoton.clockcheck` measures both clocks before every flight
-  (limits in `config/spoton.yaml`, section `clockcheck`), the result is stored with
-  the run, and a flight that fails the check is not flown.
+- **Test bed clocks.** SpotOn maps the autopilot's time stamps onto the scheduler's
+  clock and relies on both clocks running evenly, as two crystal oscillators do. A
+  virtual test bed has to be built so that this holds. On our development PC (WSL2)
+  two time services steered the host's clock against each other, by up to 3 % for
+  seconds at a time, and at first both the simulated autopilot and the guest followed
+  it, which made every early flight useless. The test bed no longer uses that clock:
+  - the simulated autopilot is paced against the host's `CLOCK_MONOTONIC_RAW`, which
+    no time service adjusts (`third_party/px4/sih_realtime_pacing.patch`);
+  - the guest is started with an invariant TSC (`-cpu host,+invtsc`), so that QEMU
+    tells it the frequency of the counter its clock is built on; otherwise a guest
+    has to measure that frequency at boot against an emulated timer, which follows
+    the host's steered clock;
+  - the recorder stamps arrivals with `CLOCK_MONOTONIC_RAW` (`host/spoton/hostclock.py`).
+
+  Two checks guard this (limits in `config/spoton.yaml`, section `clockcheck`). Before
+  a flight, `python -m spoton.clockcheck` measures the rate of the guest's clock
+  against the host's raw clock, and a flight outside 200 ppm is not flown. After a
+  flight, the evaluator measures the rate of the autopilot's simulated clock and how
+  far it strayed from a straight line (a simulator that stalls shows there); runs
+  outside 200 ppm or 2 ms are listed in the summary. These are properties of the
+  virtual test bed, not of the guest system.
 - **The target is a virtual machine.** Its virtual CPUs are threads of the host, which
   can pause them for milliseconds. SpotOn's executor counts ticks that start late
   (`overruns`); on this test bed that counter also contains such pauses. It is

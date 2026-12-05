@@ -66,10 +66,13 @@ its own, and spraying continues.
   kept the watchdog quiet, and did not know about the valves its predecessor had
   opened. The driver now closes the valves the moment its client's connection closes,
   and a new scheduler starts by closing everything.
-- The virtual test bed itself. Two time services were steering the host clock against
-  each other, so the simulated vehicle and the guest disagreed about time by tens of
-  milliseconds. We added a clock check that runs before every flight and refuses to
-  fly when the clocks are not steady.
+- The virtual test bed itself. Two time services were steering the host's clock
+  against each other by up to 3 %, the simulated vehicle and the guest both followed
+  it, and they disagreed about time by tens of milliseconds, so no early flight was
+  usable. We took the test bed off that clock: the simulator is paced on the raw
+  monotonic clock, the guest is told the frequency of its time stamp counter, and a
+  check before and after every flight measures both clocks. After that the two agreed
+  within half a millisecond.
 
 ## Accomplishments that we're proud of
 
