@@ -232,8 +232,10 @@ recording.
 Before every flight on the guest the runner measures the guest's clock against the
 host's (`python -m spoton.clockcheck`) and refuses to fly when the two differ by more
 than a pair of crystal oscillators would. After the flight the evaluator checks, in
-the recording, that the simulated autopilot's clock ran evenly. Both results are kept
-in `metrics.json` (`timing.clock_check`, `timing.clocks`); see *Test bed clocks* below.
+the recording, that the simulated autopilot's clock ran evenly and that the camera and
+the evaluation worked in one ground-truth frame. The results are kept in
+`metrics.json` (`timing.clock_check`, `timing.clocks`, `truth_frame`); see *One
+ground-truth frame* and *Test bed clocks* below.
 
 On the guest, while a flight is running:
 
@@ -283,6 +285,21 @@ restarted.
 - **Ground truth.** The evaluator uses the simulator's true state
   (`HIL_STATE_QUATERNION`) to place the spray strips. The scheduler only sees the
   PX4 estimate.
+- **One ground-truth frame.** The true state arrives as latitude and longitude. Two
+  host processes turn it into local coordinates: perception, to render the camera
+  frame at the true pose, and the recorder, for the evaluation. Both take the
+  estimator's own origin for this (`GPS_GLOBAL_ORIGIN`, asked for until it arrives;
+  `host/spoton/mavio.py`). At first each took the first `HOME_POSITION` it saw, and
+  PX4's first home is a raw GPS fix from before the estimator has an origin: the two
+  frames ended up as much as 4.4 cm apart, differently in every flight, so the camera
+  showed the weeds a few centimetres away from where the evaluation looked for them.
+  A check now measures this in every recording (`truth_frame` in `metrics.json`,
+  limit 1.5 cm; `host/spoton/evaluator.py`), and a flight that fails it is set aside
+  and flown again, like one that fails the clock check below.
+- **Swath overlap.** Lanes are 1.9 m apart under a boom that sprays 2.0 m, so
+  neighbouring passes overlap by 10 cm. The position estimate wanders a few
+  centimetres sideways between two passes, and without overlap a strip between them
+  can stay dry. Weeds in the overlap are sprayed twice.
 - **PX4 patches.** `third_party/px4/` holds three patches: a time stamp in the true
   state message, lower noise on the simulated GPS and IMU (to stand in for an RTK
   receiver and a vibration-isolated IMU), and even pacing of the simulator loop
