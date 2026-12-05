@@ -5,8 +5,8 @@
 - Bonus: Best use of QNX-specific Technologies (see the README section "QNX evidence")
 - Built with: qnx, qemu, px4, mavlink, c, python, opencv, rerun
 
-Fields marked `<...>` are filled from `experiments/summary/summary.md` after the runs on
-the QNX guest. Do not submit with a placeholder left in.
+The numbers are those of the README's *Results* section (54 flights on the QNX guest,
+commit `49fb382`). Add the links to the repository and to the video before submitting.
 
 ## Inspiration
 
@@ -53,32 +53,63 @@ its own, and spraying continues.
 
 ## Challenges we ran into
 
-- Clock alignment between the simulator and the guest. Our first estimate of the
-  clock offset was biased by tens of milliseconds, and the evaluator hid the bias
-  because it used the same offset. We replaced the estimator and made the evaluator
-  independent of it.
-- The simulator loop ran about 2 % slower than wall-clock time, which looked like a
-  speed error. We patched its pacing.
-- Deciding what not to correct. The position estimate lags the true position by a
-  few milliseconds, but detections are placed with the same estimate, so the error
-  cancels and a correction would have made things worse.
-- Our own fault injection found a hole in our fail-safe. Once SLM restarted only the
-  killed scheduler, the new one was back before the driver's 50 ms watchdog expired,
-  kept the watchdog quiet, and did not know about the valves its predecessor had
-  opened. The driver now closes the valves the moment its client's connection closes,
-  and a new scheduler starts by closing everything.
-- The virtual test bed itself. Two time services were steering the host's clock
-  against each other by up to 3 %, the simulated vehicle and the guest both followed
-  it, and they disagreed about time by tens of milliseconds, so no early flight was
-  usable. We took the test bed off that clock: the simulator is paced on the raw
+Most of the hard problems were in the test bed and in our own code, and we found them
+by measuring.
+
+- **The clocks of a virtual test bed.** Two time services were steering the host's
+  clock against each other by up to 3 %. The simulated vehicle and the guest both
+  followed it and disagreed about time by tens of milliseconds, so no early flight
+  was usable. We took the test bed off that clock: the simulator is paced on the raw
   monotonic clock, the guest is told the frequency of its time stamp counter, and a
-  check before and after every flight measures both clocks. After that the two agreed
-  within half a millisecond.
+  check before and after every flight measures both clocks.
+- **Stale time stamps.** The simulated autopilot often sent a position sample that
+  was one 4 ms step old, with a stamp to match, and our clock alignment followed it
+  for most of one flight. The bridge now aligns the clocks on `TIMESYNC` messages,
+  which are stamped at the moment they are sent.
+- **Two ground-truth frames.** The camera renderer and the evaluator each took their
+  local origin from the first home position they received. The two differed by up to
+  4.4 cm, differently in every flight, so the evaluator looked for the weeds a few
+  centimetres away from where the camera had shown them. Both now use the
+  estimator's own origin, and a check measures the difference in every recording.
+- **Reading every missed weed.** We traced each weed that the first full set of
+  flights missed and found three defects of our own: a finished spray window of the
+  first lane swallowed weeds of the third, the safety margin did not reach sideways
+  to the neighbouring nozzle, and neighbouring passes did not overlap. We fixed them
+  and flew everything again from one clean commit. The first set is not part of the
+  results.
+- **A hole in our fail-safe**, found by our own fault injection. Once SLM restarted
+  only the killed scheduler, the new one was back before the driver's 50 ms watchdog
+  expired, kept the watchdog quiet, and did not know about the valves its
+  predecessor had opened. The driver now closes the valves the moment its client's
+  connection closes, and a new scheduler starts by closing everything.
+- **Deciding what not to correct.** The position estimate lags the true position by
+  a few milliseconds, but detections are placed with the same estimate, so the error
+  cancels and a correction would have made things worse.
 
 ## Accomplishments that we're proud of
 
-`<fill from the QNX runs: hit rate of the full mode per profile, spray saved versus
-blanket spraying, behaviour in the fault experiments>`
+- **It runs on QNX 8.0 from end to end.** 54 recorded flights from one commit, with
+  the scheduler, the valve driver and the bridge on the QNX guest, flown and evaluated
+  by one script.
+- **The timing holds while the speed changes.** In 18 flights over six speed profiles
+  the full mode hit 1,104 of 1,116 weeds (98.9 %). In the same flights our timer
+  baseline hit 78.7 % and our fixed-distance baseline 24.7 %. All three used about
+  97 % less spray than blanket spraying.
+- **The scheduler's own share of the error is under a centimetre.** Between each valve
+  command and the plan the p95 was 0.17 to 0.92 cm, and at most 1.29 cm in 2,870
+  commands.
+- **Faults end with closed valves.** We killed the valve driver, the scheduler and the
+  detector in mid-spray, froze the scheduler and cut the telemetry, 36 flights in all.
+  A valve that the driver had to close on its own sprayed at most 30 ms outside its
+  window, and the safety invariant (no valve open on stale telemetry) was never
+  violated. With a CPU load on every core below the executor's priority, all 186
+  weeds were still hit.
+- **We report what did not work.** One of our seven targets was missed: the edge error
+  (p95 7 to 10 cm against 5 cm), mostly from the valve jitter we assume and from the
+  error of the position estimate. The detection-flood experiment showed no difference
+  between our sporadic-budget design and a plain FIFO receiver, so we claim none. A
+  killed scheduler loses the windows it had planned (4 of 69 weeds in those flights),
+  and the blanket fallback sprays beyond the ends of the field.
 
 ## What we learned
 
@@ -90,7 +121,10 @@ blanket spraying, behaviour in the fault experiments>`
 ## What's next
 
 - Measure a real valve and nozzle and replace the assumed lag and drift values.
-- Wind, and a camera model with blur and lighting.
+- An acceleration term in the landing prediction, and a margin that follows the
+  measured valve jitter.
+- Wind, and a camera model with a lens and changing light.
+- Tell the scheduler where the field ends, so that the blanket fallback stops there.
 - Run on an embedded QNX target on a real airframe.
 
 ## Honesty notes (keep in the description)
