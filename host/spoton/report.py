@@ -85,6 +85,10 @@ def summarise(runs: list[dict[str, Any]]) -> list[dict[str, Any]]:
             }
         selfs = [m.get("self", {}) for m in ms]
         timing = [m.get("timing", {}) for m in ms]
+        # runs on the guest whose pre-flight clock check (spoton.clockcheck) did not pass
+        g["clock_check_failed"] = [
+            m["_name"] for m, t in zip(ms, timing, strict=True)
+            if m.get("target") == "qnx" and not (t.get("clock_check") or {}).get("ok", False)]
         fs: dict[str, list[float]] = defaultdict(list)
         for s in selfs:
             for name, value in (s.get("failsafe_ms") or {}).items():
@@ -128,6 +132,11 @@ def markdown(groups: list[dict[str, Any]], e9: dict[str, Any] | None) -> str:
     else:
         lines += ["All runs: spray scheduler, valve driver and bridge on the QNX 8.0 guest; "
                   "PX4 SIH vehicle and simulated field on the host. Simulation results.", ""]
+    unsteady = [name for g in groups for name in g.get("clock_check_failed", [])]
+    if unsteady:
+        lines += [f"> **Clocks not steady in {len(unsteady)} run(s).** The pre-flight check of the "
+                  "test bed's clocks failed or was skipped, so their timing is not trustworthy: "
+                  f"{', '.join(unsteady)}.", ""]
     lines += ["Values are the mean over the runs of a row, with (min-max) when they differ.", "",
               "## Trigger modes (E1-E3)", "",
               "| exp | profile | runs | mode | hit rate | strip centre p95 (cm) |"

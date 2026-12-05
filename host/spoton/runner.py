@@ -9,6 +9,7 @@ Usage: python -m spoton.runner --profile const5 [--target refsched] [--seed 1]
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import signal
 import subprocess
@@ -17,6 +18,7 @@ import time
 from pathlib import Path
 from typing import Any
 
+from . import clockcheck
 from .config import REPO_ROOT, load_config
 from .evaluator import evaluate_run, summary_line
 from .field import ensure_field
@@ -65,6 +67,18 @@ def px4(action: str, log_dir: Path) -> None:
     subprocess.run(["bash", str(REPO_ROOT / "scripts" / "px4_sih.sh"), action], check=True, env=env)
 
 
+def check_clocks(cfg: dict[str, Any], run_dir: Path, mode: str) -> None:
+    """Pre-flight check of the test bed's clocks (spoton.clockcheck), kept with the run."""
+    ok, result, lines = clockcheck.check(cfg, guest=True)
+    result["mode"] = mode
+    for line in lines:
+        print(line, flush=True)
+    (run_dir / "clock_check.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
+    if not ok and mode == "enforce":
+        raise RuntimeError("the clocks of the test bed are not steady, see above "
+                           "(--clock-check warn flies anyway and marks the run)")
+
+
 def run_once(args: argparse.Namespace) -> dict[str, Any]:
     cfg = load_config(args.config)
     seed = args.seed if args.seed is not None else int(cfg["run"]["seed"])
@@ -104,6 +118,8 @@ def run_once(args: argparse.Namespace) -> dict[str, Any]:
     print(f"run {name}: profile {profile}, field {field_name}, seed {seed}, target {args.target}",
           flush=True)
     metrics: dict[str, Any] = {}
+    if args.target == "qnx" and args.clock_check != "skip":
+        check_clocks(cfg, run_dir, args.clock_check)
     try:
         px4("start", log_dir)
         procs.start("relay", "spoton.mav_relay", *relay_args)
@@ -184,6 +200,8 @@ def add_run_args(ap: argparse.ArgumentParser) -> None:
     ap.add_argument("--delay-ms", type=float, default=0.0, help="relay delay to the guest")
     ap.add_argument("--no-dedup", action="store_true")
     ap.add_argument("--timeout", type=float, default=600.0)
+    ap.add_argument("--clock-check", choices=("enforce", "warn", "skip"), default="enforce",
+                    help="pre-flight check of the host and guest clocks (target qnx)")
 
 
 def main() -> None:

@@ -150,6 +150,8 @@ def main() -> None:
     ap.add_argument("--out", default=str(ROOT / "experiments" / "summary"))
     ap.add_argument("--force", action="store_true", help="repeat runs that already have metrics")
     ap.add_argument("--pause", type=float, default=3.0, help="seconds between runs")
+    ap.add_argument("--clock-check", choices=("enforce", "warn", "skip"), default="enforce",
+                    help="passed to every flight (scripts/run_demo.sh)")
     ap.add_argument("--list", action="store_true")
     args = ap.parse_args()
 
@@ -185,7 +187,8 @@ def main() -> None:
                     cmd = ["bash", str(ROOT / "scripts" / "run_demo.sh"), "--profile", profile,
                            "--seed", str(seed), "--target", args.target, "--name", name,
                            "--runs-dir", str(runs_dir), "--tag", f"exp={exp.id}",
-                           "--tag", f"variant={exp.variant or 'base'}", "--tag", f"rep={rep}"]
+                           "--tag", f"variant={exp.variant or 'base'}", "--tag", f"rep={rep}",
+                           "--clock-check", args.clock_check]
                     for hook in exp.hooks:
                         cmd += ["--hook", hook]
                     if exp.fallback:

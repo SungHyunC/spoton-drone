@@ -383,6 +383,9 @@ class Evaluator:
         timing["watchdog_trips"] = len({e["qnx_ns"] for e in edges
                                         if int(e["cause"]) == proto.CAUSE_WATCHDOG})
         timing["watchdog_silence_ms_max"] = round(max(wd), 2) if wd else None
+        check = self.run_dir / "clock_check.json"    # pre-flight result (spoton.clockcheck)
+        if check.exists():
+            timing["clock_check"] = json.loads(check.read_text(encoding="utf-8"))
         ivs = build_intervals(edges, self.traj.t1)
         rng = np.random.default_rng(int(self.run.get("seed", 0)) + 1000)
         jitter = float(self.plant["jitter_s"])

@@ -214,6 +214,10 @@ python -m spoton.report                      # tables and charts in experiments/
 | E5 | flood of detection messages: receiver with a sporadic budget (design) and plain FIFO above telemetry (ablation) |
 | E6 | valve driver killed in the middle of a lane |
 | E7 | detector killed: fallback `stop` and fallback `blanket` |
+Before every flight on the guest the runner checks the clocks of the test bed
+(`python -m spoton.clockcheck`, see *Assumptions and limitations*) and refuses to fly
+when they are not steady.
+
 | E8 | scheduler killed in the middle of a lane |
 | E9 | calibration error: true valve lag and drift differ from the configured values |
 | E10 | telemetry cut for 300 ms |
