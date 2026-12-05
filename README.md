@@ -34,9 +34,11 @@ the window at the current speed.
 
   | bank | mode | when the valve opens |
   |---|---|---|
-  | 0 | `full` (SpotOn) | when the predicted landing point reaches the window; the prediction uses valve lag, droplet drift and the current speed |
-  | 1 | `distance` | when the nozzle is above the window (no lag or drift correction) |
-  | 2 | `time` | at a fixed delay after the detection, computed for the nominal speed |
+  | 0 | `full` (SpotOn) | when the predicted landing point reaches the window. The prediction carries the last reported position forward to the present and uses the valve lag, the droplet drift and the current speed |
+  | 1 | `distance` | when the last reported position is a fixed distance before the window. That lead is the lag and drift correction for the nominal speed (5 m/s), and the position is used as reported, not carried forward |
+  | 2 | `time` | at a time that is computed once, when the detection arrives, from the speed at that moment (with the same lag and drift correction) |
+
+  The two baselines are our own simplifications of the trigger, not other products.
 
 - **Failsafes.** All valves close when telemetry stops. When the detector stops (no
   heartbeat, or no new camera frames), the scheduler either finishes the windows it
@@ -59,27 +61,9 @@ weed detector run on the host PC. The spray control runs on QNX.
 
 ## Architecture
 
-```
- host PC (Linux)                                   QNX 8.0 guest (QEMU/KVM, x86_64)
- ------------------------------------------        ---------------------------------------
- PX4 SIH quadrotor                                 bridge
-   | MAVLink                                         tel_rx  MAVLink -> position, velocity,
- mav_relay.py ---- MAVLink UDP 14550 ------------>          clock offset
-   |                                                 det_rx  SPOT detections, commands
- camera.py -> detector -> perception.py                 |  MsgSend (name "spoton/sched")
-   '------------ SPOT DET UDP 15100 -------------->     v
-                                                   spraysched
- recorder.py <---- SPOT EDGE/STATUS UDP 15000 ----   rx      message channel
- evaluator.py  (spray strips vs. weed positions)     exec    1 ms pulse timer -> plan -> devctl
- viz.py        (Rerun)                                  |  devctl (set, keep-alive, all off)
-                                                        v
-                                                   boom  (resource manager, /dev/boom)
-                                                     /dev/boom/ctl      devctl interface
-                                                     /dev/boom/0..7     one file per nozzle
-                                                     /dev/boom/events   blocking edge stream
-                                                     shared memory "valve registers"
-                                                     watchdog (pulse timer)
-```
+![Processes on the host and on the QNX guest, and what flows between them](docs/media/architecture.png)
+
+Drawn by `scripts/draw_architecture.py`.
 
 Processes and threads on QNX (priorities from `config/spoton.yaml`, section `sched`):
 
@@ -87,7 +71,7 @@ Processes and threads on QNX (priorities from `config/spoton.yaml`, section `sch
 |---|---|---|---|
 | `spraysched` | exec | FIFO 60 | every 1 ms: read telemetry, update the plan, drive the valves |
 | `boom` | resource manager | the client's priority while serving it; watchdog pulse at 55 | apply valve commands, log edges, close all valves if the scheduler is silent or gone |
-| `bridge` | tel_rx | FIFO 50 | parse MAVLink, estimate the clock offset, send telemetry to the scheduler |
+| `bridge` | tel_rx | FIFO 50 | parse MAVLink, keep the offset between the autopilot's clock and the guest's, send telemetry to the scheduler |
 | `spraysched` | rx | inherits the sender's priority | receive messages, hand them to exec through lock-free buffers |
 | `bridge` | det_rx | sporadic 30, low 10, 2 ms per 20 ms | receive detections; a flood of detections cannot starve telemetry |
 | `bridge` | out_tx, status | FIFO 20 | forward valve edges and status to the host |
@@ -99,6 +83,31 @@ threads sit at 20.
 
 The planning code (`qnx/spraysched/plan.c`, `core.c`) has no QNX dependency, so the
 same source is compiled on the host for the unit tests.
+
+### Two clocks
+
+The autopilot stamps its data with its own boot time; the scheduler plans on the
+guest's `CLOCK_MONOTONIC`. At 7 m/s one millisecond between the two is 7 mm on the
+ground, so the bridge keeps their offset (`qnx/common/clocksync.c`, unit test
+`tests/test_clocksync.c`):
+
+- Every stamped message gives one observation, receive time minus stamp. That is the
+  offset plus the transport delay plus the age the stamp already had when the message
+  left. Delay and age are never negative, so the offset is the floor under the
+  observations.
+- The observations are MAVLink `TIMESYNC` messages, which PX4 stamps at the moment it
+  sends them; the bridge asks for 20 per second. The stamp of a position message is the
+  time of the sample in it, and that sample can be old when the message leaves. In our
+  recordings the simulated PX4 often sent a sample that was one 4 ms step old: between
+  5 % and 91 % of the ground-truth messages of a flight, depending on the launch. An
+  earlier version of the bridge used the stamps of the position messages and was 4 ms
+  off for most of one flight.
+- Two clocks drift apart at a steady rate, so the floor is a line. The estimator keeps
+  the least-delayed observation of each second for 64 s, fits the drift rate to the
+  ones that reached the floor, and reports the lowest of them carried forward at that
+  rate. The long memory keeps the floor in place while the link is slow for a while.
+- Without `TIMESYNC` for 2 s the bridge falls back to the stamps of the position
+  samples and says so in its log.
 
 ## QNX evidence
 
@@ -268,8 +277,9 @@ restarted.
 - **Everything is simulated.** The vehicle is PX4 SIH. The valves are a shared memory
   object. No real sprayer was used.
 - **The camera is 2.5D.** It crops a generated top-down image of the field at the
-  vehicle's position and attitude. There is no lens model, motion blur or lighting
-  change. The weeds are drawn so that a colour threshold detector finds them.
+  vehicle's position and heading. There is no lens model and no lighting change;
+  motion blur is a box filter along the track (speed times a 2 ms exposure). The
+  weeds are drawn so that a colour threshold detector finds them.
 - **Ground truth.** The evaluator uses the simulator's true state
   (`HIL_STATE_QUATERNION`) to place the spray strips. The scheduler only sees the
   PX4 estimate.
@@ -296,9 +306,16 @@ restarted.
   a flight, `python -m spoton.clockcheck` measures the rate of the guest's clock
   against the host's raw clock, and a flight outside 200 ppm is not flown. After a
   flight, the evaluator measures the rate of the autopilot's simulated clock and how
-  far it strayed from a straight line (a simulator that stalls shows there); runs
-  outside 200 ppm or 2 ms are listed in the summary. These are properties of the
-  virtual test bed, not of the guest system.
+  far it strayed from a straight line (a simulator that stalls shows there), and
+  whether PX4's `TIMESYNC` messages were arriving; runs outside 200 ppm or 2 ms, or
+  with fewer than 2 such messages per second, are listed in the summary. These are
+  properties of the virtual test bed, not of the guest system.
+
+  The evaluator does not take the scheduler's word for the time of a valve edge. It
+  maps the scheduler's clock to the recorder's and the recorder's to the autopilot's
+  from the arrival times of their datagrams (`host/spoton/evaluator.py`:
+  `retime_edges`), and reports how far the scheduler's own estimate was from that
+  (`timing.sched_clock_est_err_ms`).
 - **The target is a virtual machine.** Its virtual CPUs are threads of the host, which
   can pause them for milliseconds. SpotOn's executor counts ticks that start late
   (`overruns`); on this test bed that counter also contains such pauses. It is
@@ -308,7 +325,7 @@ restarted.
 
 ```
 config/spoton.yaml     all parameters
-qnx/common/            protocol, IPC and driver headers, clock offset, config parser
+qnx/common/            protocol, IPC and driver headers, clock alignment, config parser
 qnx/bridge/            UDP to QNX messages (MAVLink and SPOT parsing)
 qnx/spraysched/        plan.c and core.c (plain C), main.c (QNX executor)
 qnx/boom/              /dev/boom resource manager

@@ -23,9 +23,10 @@ the valve lag, the droplet drift and the current speed, and opens each nozzle at
 moment that puts the spray on the window.
 
 Three trigger modes run side by side on three valve banks, in the same flight: a
-fixed delay after detection, opening when the nozzle is above the weed, and the full
-SpotOn prediction. An evaluator on the host computes where each spray strip landed
-and how many weeds each mode hit.
+timer that is set once when the weed is detected, from the speed at that moment; a
+fixed lead distance that is right for one speed; and the full SpotOn prediction. The
+first two are our own simplified baselines. An evaluator on the host computes where
+each spray strip landed and how many weeds each mode hit.
 
 The scheduler closes the valves when telemetry or the detector stops. The valve
 driver closes them by itself at once when the scheduler process dies, and after 50 ms
