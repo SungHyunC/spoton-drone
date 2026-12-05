@@ -5,12 +5,13 @@ edge by distance along the flight path and executes it on a 1 ms tick.**
 
 Entry for the QNX Global Hackathon 2026, category *Robotics & Medical*.
 
-> **Project status (2026-12-05).** The host side (simulated vehicle, field, camera,
-> detector, recorder, evaluator, experiment runner) runs end to end. The QNX side
-> (bridge, scheduler, valve driver, tools, SLM configuration) is written, and its
-> planning and parsing code is unit-tested on the host, but **it has not yet been
-> built with `qcc` or run on the QNX guest**. The Results section is therefore
-> empty. Nothing in this README is a measurement taken on QNX yet.
+> **Project status (2026-12-06).** Everything builds with `qcc` and runs on the QNX 8.0
+> guest: bridge, scheduler and valve driver start under SLM, and complete flights have
+> been flown against them, including every fault experiment as a procedure check.
+> **The Results section is still empty.** The first flights showed that the clocks of
+> our virtual test bed were not steady (see *Assumptions and limitations*), so no
+> number from them is published; the experiments will be flown again once the
+> pre-flight clock check passes.
 
 ## Why
 
@@ -40,11 +41,15 @@ the window at the current speed.
 - **Failsafes.** All valves close when telemetry stops. When the detector stops (no
   heartbeat, or no new camera frames), the scheduler either finishes the windows it
   already has and then stays closed, or switches to blanket spraying; this is a
-  configuration choice. When the scheduler itself stops, a watchdog in the valve
-  driver closes everything after 50 ms without a keep-alive.
-- **Restart.** The valve state lives in a shared memory object, so a restarted driver
-  finds valves that were left open and closes them. The scheduler reopens the driver
-  and continues with the windows that are still ahead.
+  configuration choice. When the scheduler process dies, the valve driver sees its
+  connection close and shuts every valve at once. When the scheduler is alive but
+  silent, a watchdog in the driver closes everything after 50 ms without a keep-alive.
+- **Restart.** SLM restarts the process that died, and only that one. The valve state
+  lives in a shared memory object, so a restarted driver finds valves that were left
+  open and closes them; the scheduler reopens the driver and continues with the
+  windows that are still ahead. A restarted scheduler begins by closing all valves,
+  and the bridge repeats the run to it; windows it had planned but not yet sprayed
+  are lost.
 - **Experiments.** A script flies the same field repeatedly with different speed
   profiles and injected faults and writes tables and charts
   (`scripts/run_experiments.py`).
@@ -81,7 +86,7 @@ Processes and threads on QNX (priorities from `config/spoton.yaml`, section `sch
 | process | thread | policy, priority | job |
 |---|---|---|---|
 | `spraysched` | exec | FIFO 60 | every 1 ms: read telemetry, update the plan, drive the valves |
-| `boom` | resource manager | the client's priority while serving it; watchdog pulse at 55 | apply valve commands, log edges, close all valves if the scheduler is silent |
+| `boom` | resource manager | the client's priority while serving it; watchdog pulse at 55 | apply valve commands, log edges, close all valves if the scheduler is silent or gone |
 | `bridge` | tel_rx | FIFO 50 | parse MAVLink, estimate the clock offset, send telemetry to the scheduler |
 | `spraysched` | rx | inherits the sender's priority | receive messages, hand them to exec through lock-free buffers |
 | `bridge` | det_rx | sporadic 30, low 10, 2 ms per 20 ms | receive detections; a flood of detections cannot starve telemetry |
@@ -104,7 +109,8 @@ Where the code uses QNX-specific features.
 | Resource manager (`dispatch_create`, `iofunc_func_init`, `iofunc_attr_init`, `resmgr_attach`, `dispatch_block`, `dispatch_handler`) | `qnx/boom/boom.c`: `main`, `attach_path` | the valves are files: `echo 1 > /dev/boom/2` |
 | Custom `devctl` commands | `qnx/common/boom_api.h`; `qnx/boom/boom.c`: `io_devctl` | set several nozzles of a bank at once with a tag (window, planned position), keep-alive, all off, read state |
 | Blocking read with a deferred reply (`_RESMGR_NOREPLY`, later `MsgReply`), unblock handling (`MsgInfo`, `_NTO_MI_UNBLOCK_REQ`) | `qnx/boom/boom.c`: `io_read`, `serve_waiters`, `io_unblock`, `io_close_ocb` | `/dev/boom/events` streams valve edges to readers |
-| Extended OCB (`iofunc_funcs_t` with `ocb_calloc`/`ocb_free`) | `qnx/boom/boom.c`: `boom_ocb_calloc`, `boom_ocb_free` | every reader has its own position in the edge log |
+| Extended OCB (`iofunc_funcs_t` with `ocb_calloc`/`ocb_free`) | `qnx/boom/boom.c`: `boom_ocb_calloc`, `boom_ocb_free` | every reader has its own position in the edge log; the driver knows which client drives the valves |
+| Close of a client's connection, also when the client is killed (`close_ocb` handler) | `qnx/boom/boom.c`: `io_close_ocb` | the driver closes every valve the moment the scheduler process is gone, without waiting for a timeout |
 | Synchronous message passing (`name_attach`, `MsgReceive`, `MsgReply`, `MsgError`; `name_open`, `MsgSend`) | `qnx/spraysched/main.c`: `rx_loop`; `qnx/bridge/bridge.c`: `sched_send` | bridge to scheduler IPC with priority inheritance |
 | Pulses and timers (`ChannelCreate`, `ConnectAttach`, `SIGEV_PULSE_INIT`, `timer_create`, `MsgReceivePulse`) | `qnx/spraysched/main.c`: `exec_thread` | the 1 ms executor tick |
 | Pulse handler in the dispatch loop (`pulse_attach`, `message_connect`, `timer_create`) | `qnx/boom/boom.c`: `start_watchdog`, `watchdog_pulse` | dead-man watchdog of the valve driver |
@@ -114,7 +120,7 @@ Where the code uses QNX-specific features.
 | `procmgr_ability` and dropping root (`setgid`, `setuid`) | `qnx/common/qutil.c`: `drop_privileges`; called from `main` in `boom.c`, `spraysched/main.c`, `bridge.c` | all three processes run as non-root users |
 | Path permissions (uid, gid, mode in `iofunc_attr_t`) | `qnx/boom/boom.c`: `attach_path`, `main` | only group `spray` may drive valves; the bridge (group `spraylog`) may only read the edge stream |
 | Shared memory object (`shm_open`, `mmap`) | `qnx/boom/boom.c`: `map_hardware` | virtual valve registers that survive a restart of the driver |
-| System Launch and Monitor | `qnx/slm/spoton-slm.xml` | ordered start (boom, spraysched, bridge) and restart on exit |
+| System Launch and Monitor | `qnx/slm/spoton-slm.xml` | ordered start (boom, spraysched, bridge); restart of the process that died, and only that one (`stateless` dependencies) |
 | UDP sockets (io-sock, `-lsocket`) | `qnx/bridge/bridge.c`: `udp_socket`, `tel_rx_thread`, `det_rx_thread`, `out_tx_thread` | MAVLink and SPOT traffic |
 
 `qnx/tools/spotsup.c` is a small supervisor of our own (`posix_spawn`, `waitpid`) with
@@ -147,13 +153,33 @@ All results are simulation results. See *Assumptions and limitations*.
 | part | version |
 |---|---|
 | QNX | QNX SDP 8.0 |
-| Target | QEMU/KVM x86_64 guest. Image: the SDP's *Quick Start Target Image for QEMU* (QNX Software Center package `com.qnx.qnx800.quickstart.qemu`), unpacked with its `unpack_qemu_image.sh` and started with `mkqnximage --run`. Network: libvirt bridge `virbr0`. |
+| Target | QEMU/KVM x86_64 guest, 4 virtual CPUs, 4 GB. Image: the SDP's *Quick Start Target Image for QEMU* (QNX Software Center package `com.qnx.qnx800.quickstart.qemu`, version 0.5.0), unpacked with its `unpack_qemu_image.sh` and used unmodified. `scripts/run_qnx_vm.sh` starts it with the QEMU arguments of the SDP's own launcher (`mkqnximage --run`), without the display device. Network: libvirt bridge `virbr0`. |
 | Toolchain | SDP 8.0 `qcc -Vgcc_ntox86_64` (GCC 12.2), `-std=gnu11 -Wall -Wextra -Werror` |
 | Host | Ubuntu 24.04 (developed in WSL2 with KVM), Python 3.12 |
 | Vehicle | PX4 v1.18.0, SIH quadrotor (`make px4_sitl_sih`), with three small patches in `third_party/px4/` |
 
-No QNX software is part of this repository. You need your own QNX SDP 8.0 licence and
-installation in `~/qnx800`.
+No QNX software is part of this repository. You need your own myQNX account and QNX
+SDP 8.0 licence (we used the free non-commercial licence).
+
+### QNX SDP and target image
+
+Install QNX Software Center, the SDP and the target image in the usual way, or with
+`scripts/qnx_sdp_install.sh`, which drives QNX Software Center's command line tool as
+described in QNX's guide for unattended installation:
+
+```sh
+scripts/qnx_sdp_install.sh qsc qnx-setup-lin.run --accept-eula   # QNX Software Center (installer from qnx.com)
+scripts/qnx_sdp_install.sh login      # asks for the myQNX login, keeps it in ~/.qnx/myqnx.opts (mode 600)
+scripts/qnx_sdp_install.sh license    # activates the licence keys of the account
+scripts/qnx_sdp_install.sh mirror     # package lists
+scripts/qnx_sdp_install.sh sdp        # SDP 8.0 into ~/qnx800
+scripts/qnx_sdp_install.sh image      # QEMU target image into ~/qnx800/images/qemu/qemu (about 51 GB unpacked)
+scripts/qnx_sdp_install.sh logout     # deletes the stored login
+```
+
+The guest uses bridged networking. Once, as root: add `allow virbr0` to
+`/etc/qemu/bridge.conf` and make `/usr/lib/qemu/qemu-bridge-helper` setuid root, the
+standard setup for unprivileged QEMU bridges.
 
 ### Host
 
@@ -170,12 +196,18 @@ PYTHONPATH=host pytest -q tests
 ```sh
 source ~/qnx800/qnxsdp-env.sh
 make -C qnx                    # qcc -Vgcc_ntox86_64, output in qnx/build/
-scripts/run_qnx_vm.sh start    # mkqnximage --run, stores the guest address in .guest_ip
+scripts/run_qnx_vm.sh start    # boots the guest, stores its address in .guest_ip
+scripts/m0_gate.sh             # optional: toolchain, network and a hello program on the guest
 scripts/deploy_qnx.sh          # copies binaries, spoton.conf and the SLM file to /data/spoton
 scripts/qnx_ctl.sh start       # starts boom, spraysched and bridge under SLM
-scripts/qnx_ctl.sh status      # /dev/boom, process list
+scripts/qnx_ctl.sh status      # /dev/boom, process list, SLM view
 scripts/qnx_ctl.sh threads     # thread priorities and policies (pidin)
 ```
+
+The scripts log in as the image's normal user (`qnxuser`) and use `sudo` for the steps
+that need root; the image is not modified. SpotOn's files live in `/data/spoton`. The
+three processes start as root only to obtain the abilities they need and then run as
+users 801 to 803 (`qnx/common/qutil.c`: `drop_privileges`).
 
 ### One flight
 
@@ -187,6 +219,10 @@ This starts PX4, flies three lanes over the generated field at 5 m/s, and writes
 directory in `experiments/runs/` with the logs and `metrics.json`. Other profiles:
 `const3`, `const7`, `step7to3`, `step3to7`, `ramp3to7`. Add `--rerun save` for a Rerun
 recording.
+
+Before every flight on the guest the runner checks the clocks of the test bed
+(`python -m spoton.clockcheck`, see *Assumptions and limitations*) and refuses to fly
+when they are not steady.
 
 On the guest, while a flight is running:
 
@@ -212,13 +248,9 @@ python -m spoton.report                      # tables and charts in experiments/
 | E3 | speed ramp 3 to 7 m/s |
 | E4 | CPU load on the guest (`cpuhog`): executor above the load (design) and below it (ablation) |
 | E5 | flood of detection messages: receiver with a sporadic budget (design) and plain FIFO above telemetry (ablation) |
-| E6 | valve driver killed in the middle of a lane |
+| E6 | valve driver killed at a moment when two nozzles are open |
 | E7 | detector killed: fallback `stop` and fallback `blanket` |
-Before every flight on the guest the runner checks the clocks of the test bed
-(`python -m spoton.clockcheck`, see *Assumptions and limitations*) and refuses to fly
-when they are not steady.
-
-| E8 | scheduler killed in the middle of a lane |
+| E8 | scheduler killed (`kill`), and scheduler frozen for 300 ms (`hang`), at a moment when two nozzles are open |
 | E9 | calibration error: true valve lag and drift differ from the configured values |
 | E10 | telemetry cut for 300 ms |
 
@@ -243,6 +275,19 @@ restarted.
   state message, lower noise on the simulated GPS (to stand in for an RTK receiver),
   and wall-clock pacing of the simulator loop.
 - **No wind.**
+- **Test bed clocks.** The vehicle simulator runs on the host's clock and the spray
+  scheduler on the guest's. SpotOn relies on the offset between the two being steady,
+  as it is between two real clocks. On our development PC (WSL2) it was not at first:
+  two time services steered the host clock against each other, its rate moved by up
+  to 2 % within seconds, and the guest, which sets the rate of its own clock from a
+  virtual timer when it boots, inherited the error. That is a property of the virtual
+  test bed. `python -m spoton.clockcheck` measures both clocks before every flight
+  (limits in `config/spoton.yaml`, section `clockcheck`), the result is stored with
+  the run, and a flight that fails the check is not flown.
+- **The target is a virtual machine.** Its virtual CPUs are threads of the host, which
+  can pause them for milliseconds. SpotOn's executor counts ticks that start late
+  (`overruns`); on this test bed that counter also contains such pauses. It is
+  reported as SpotOn's self-diagnostic, not as a property of the operating system.
 
 ## Repository layout
 

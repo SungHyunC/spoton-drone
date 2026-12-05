@@ -52,14 +52,22 @@
 - **PC:** Windows 11 위의 **WSL2 Ubuntu 24.04**(배포판 이름 `Ubuntu-24.04`, systemd 켜짐, `/dev/kvm` 있음). AMD Ryzen 7 7800X3D, NVIDIA RTX 4070 Ti Super(16 GB)
   - 저장소는 Windows 쪽(`/mnt/c/Users/.../spoton-kit/spoton-kit`)에 있고, 빌드와 실행은 모두 WSL 안에서 한다.
   - `qemu-system-x86`, `libvirt`(`virbr0` 192.168.122.1), `sshpass`, `bridge-utils`가 설치돼 있다. 사용자는 `kvm`, `libvirt` 그룹에 속한다.
-- **QNX SDP 8.0:** WSL 안의 `~/qnx800`에 설치한다(사용자가 직접). 셸에서 `source ~/qnx800/qnxsdp-env.sh` 후 `qcc -Vgcc_ntox86_64`로 빌드한다.
+- **QNX SDP 8.0:** WSL 안의 `~/qnx800`에 설치돼 있다. 셸에서 `source ~/qnx800/qnxsdp-env.sh` 후 `qcc -Vgcc_ntox86_64`로 빌드한다.
+  - 2026-12-06에 사용자가 요청해서 에이전트가 설치했다(위 "사용자가 직접 할 일" 규칙의 일회성 예외). 절차는 `scripts/qnx_sdp_install.sh`와 `docs/progress/M0.md`에 있다.
+  - QNX Software Center는 `~/qnx/qnxsoftwarecenter`, 라이선스는 `~/.qnx/license`(비상업용)에 있다. 둘 다 저장소 밖이다.
   - QNX 전용 함수의 선언이 보이지 않으면 `-std=gnu11` 또는 `-D_QNX_SOURCE`를 쓴다.
-  - **2026-12-05 현재 아직 설치되지 않았다.** QNX 쪽 코드는 호스트 스텁 헤더로 문법 검사만 했다.
 - **QNX 타깃:**
-  - QEMU/KVM 위 x86_64 게스트(SPEC §4.0)다. QSTI QEMU 패키지를 `~/qnx800/images/qemu/qemu`에 풀고 `mkqnximage --run`으로 띄운다(`scripts/run_qnx_vm.sh start`).
-  - 네트워크는 libvirt 기본 브리지(`virbr0`)를 쓴다. `/etc/qemu/bridge.conf`에 `allow virbr0`이 필요하다.
-  - 호스트 IP는 `192.168.122.1`이고, 게스트 IP는 `mkqnximage --getip`로 얻어 `.guest_ip`에 저장한다.
-  - 계정은 root/root, qnxuser/qnxuser다. 배포 스크립트는 기본으로 root SSH를 쓴다(`.spoton.env`에서 바꿀 수 있다). 실물 확인은 M0 게이트에서 한다.
+  - QEMU/KVM 위 x86_64 게스트(SPEC §4.0)다. QSTI QEMU 이미지가 `~/qnx800/images/qemu/qemu`에 풀려 있다. 이미지는 고치지 않는다.
+  - `scripts/run_qnx_vm.sh start`가 QEMU를 직접 띄운다. SDP 실행기(`mkqnximage --run`)와 같은 인자에서 화면 장치를 빼고 vCPU를 4개로 한 것이다.
+  - 네트워크는 libvirt 기본 브리지(`virbr0`)를 쓴다. `/etc/qemu/bridge.conf`의 `allow virbr0`과 `qemu-bridge-helper`의 setuid는 설정돼 있다.
+  - 호스트 IP는 `192.168.122.1`이고, 게스트 IP는 libvirt DHCP 임대에서 찾아 `.guest_ip`에 저장한다.
+  - sshd가 root 로그인을 막는다. 스크립트는 `qnxuser`/`qnxuser`로 접속하고 root 작업은 `sudo -n`으로 한다(`scripts/qnx_env.sh`의 `gssh`, `groot`, `gput`).
+  - 작업 디렉터리는 `/data/spoton`이다. 게스트에는 `date`, `ps`, `nice`가 없다. `pidin`, `slay`, `slm`, `slmctl`을 쓴다.
+  - 게스트의 네트워크 스택(`io-sock`)은 우선순위 21에서 돈다. SpotOn이 견뎌야 하는 부하는 그 아래에 둔다(`sched.cpuhog_prio`).
+- **WSL2 주의:**
+  - 배포판이 유휴 종료되면 게스트도 꺼진다. 게스트를 쓰는 동안 WSL 세션을 하나 열어 둔다.
+  - 배포판이 다시 뜨면 `virbr0`이 남아 libvirt 기본 네트워크가 시작되지 않는다. root로 `ip link delete virbr0 type bridge` 뒤 `virsh -c qemu:///system net-start default`를 한다.
+  - 호스트 시계가 흔들리면 비행 결과가 틀어진다. `python -m spoton.clockcheck`로 확인한다(README의 "Assumptions and limitations").
 - **드론 시뮬레이터:** PX4 v1.18.0 SIH 쿼드로터(`~/PX4-Autopilot`). Gazebo는 쓰지 않는다.
   - `scripts/px4_build.sh`가 태그를 받아 `third_party/px4/*.patch` 세 개를 적용하고 빌드한다.
 - **호스트 Python:** 3.12, venv는 `~/.venvs/spoton`이다(`SPOTON_VENV`로 지정. 기본값은 `host/.venv`).
@@ -103,11 +111,13 @@ tests/                      # test_plan.c(호스트 gcc), test_proto.py, 시나�
 ## 자주 쓰는 명령
 - 호스트 테스트: `make -C tests test lib` 와 `PYTHONPATH=host pytest -q tests`, `ruff check host tests scripts` (확인됨)
 - 데모(호스트 기준 스케줄러, 개발용): `scripts/run_demo.sh --profile const5 --target refsched` (확인됨)
-- QNX 빌드: `make -C qnx` (SDP 설치 후 확인 필요)
-- 게스트: `scripts/run_qnx_vm.sh start|stop|ip|status|ssh` (확인 필요)
-- 배포: `scripts/deploy_qnx.sh [guest_ip] [--conf-only]` (확인 필요)
-- 기동과 상태: `scripts/qnx_ctl.sh start [slm|sup] | stop | status | threads | log` (확인 필요)
-- 데모: `scripts/run_demo.sh --profile const5` (확인 필요)
-- 실험: `scripts/run_experiments.py --suite core|faults|all` (`--target refsched`는 개발용, 확인됨)
+- QNX 빌드: `make -C qnx` (확인됨)
+- 게스트: `scripts/run_qnx_vm.sh start|stop|ip|status|console|ssh|root` (확인됨)
+- 게이트: `scripts/m0_gate.sh`, `scripts/m1_gate.py` (확인됨)
+- 배포: `scripts/deploy_qnx.sh [guest_ip] [--conf-only]` (확인됨)
+- 기동과 상태: `scripts/qnx_ctl.sh start [slm|sup] | stop | status | threads | log` (확인됨)
+- 시계 점검: `PYTHONPATH=host python -m spoton.clockcheck [--no-guest]` (확인됨)
+- 데모: `scripts/run_demo.sh --profile const5` (확인됨)
+- 실험: `scripts/run_experiments.py --suite core|faults|all` (`--target refsched`는 개발용)
 - 고장 주입: `scripts/fault.sh slay boom|spraysched`, `cpuhog`, `perception-kill`, `tel-drop <ms>`, `detflood <s>`
 - 호스트 기준 스케줄러(`--target refsched`)의 결과는 개발용이다. README나 영상에 제품 결과로 쓰지 않는다.

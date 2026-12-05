@@ -1,6 +1,6 @@
 # SpotOn Drone: 설계 명세 (SPEC)
 
-- 버전 0.2 (2026-12-03). 이 문서를 고치면 맨 아래 변경 이력에 기록한다.
+- 버전 0.4 (2026-12-06). 이 문서를 고치면 맨 아래 변경 이력에 기록한다.
 - 우선순위 표기:
   - **MUST**: Tier 1. 없으면 출품할 수 없다.
   - **SHOULD**: Tier 2. 점수에 크게 기여한다.
@@ -286,6 +286,11 @@ typedef struct {
 **watchdog (dead-man)**
 - 10 ms 주기 타이머 펄스로 검사한다.
 - 켜진 노즐이 있는데 SET이나 KEEPALIVE가 `watchdog_ms`(50) 동안 없으면 전부 끈다(`cause=WATCHDOG`).
+- 스케줄러가 살아 있지만 말이 없는 경우(멈춤, CPU를 못 받음)를 맡는다.
+
+**제어 프로세스가 사라졌을 때 (0.4에서 추가)**
+- SET이나 KEEPALIVE를 보낸 클라이언트가 `/dev/boom/ctl` 연결을 닫으면(종료, 강제 종료 포함) `io_close_ocb()`에서 바로 전부 끈다(`cause=CTRL_GONE`). 시간 제한을 기다리지 않는다.
+- 이유: 죽은 스케줄러가 `watchdog_ms` 안에 재시작되면 새 스케줄러의 KEEPALIVE가 watchdog을 막는데, 새 스케줄러는 이전에 열린 밸브를 모른다.
 
 **권한 (SHOULD)**
 - root로 시작해 경로를 모두 붙이고 shm을 만든 뒤 non-root로 내린다. `resmgr_attach`에는 `PROCMGR_AID_PATHSPACE`가 필요하다.
@@ -468,7 +473,8 @@ typedef struct {
     uint8_t  bank, nozzle, state, cause;
 } spot_edge_t;
 enum { CAUSE_PLAN = 0, CAUSE_TEL_STALE = 1, CAUSE_DET_STALE = 2, CAUSE_WATCHDOG = 3,
-       CAUSE_MANUAL = 4, CAUSE_RESTART = 5, CAUSE_BLANKET = 6, CAUSE_STOP = 7, CAUSE_SLOW = 8 };
+       CAUSE_MANUAL = 4, CAUSE_RESTART = 5, CAUSE_BLANKET = 6, CAUSE_STOP = 7, CAUSE_SLOW = 8,
+       CAUSE_CTRL_GONE = 9 };
 
 typedef struct {
     uint64_t qnx_ns; int64_t offset_ns;
@@ -617,7 +623,8 @@ QNX 내부 IPC(`qnx/common/spoton_ipc.h`)도 정의한다.
 | 1 | 텔레메트리 끊김 | `tel_age > tel_timeout_ms` | 전 bank 즉시 OFF(`TEL_STALE`), 발사 금지 | 신선한 샘플 3개 연속 | failsafe 시간, 놓친 창 |
 | 2 | 검출기 정지 | `hb_age > hb_timeout_ms` 또는 `frames_done` 정체 | `stop`: 새 창 금지(열린 창은 마무리) / `blanket`: 속도가 충분하면 전부 ON(`BLANKET`) | HB 복귀 | 리터, 놓친 잡초 |
 | 3 | boom 죽음 | devctl 실패 | `boom_down`, 10 ms마다 다시 열기, 성공하면 마스크 재적용 | SLM이 boom 재시작. 시작할 때 전부 OFF(`RESTART`) | `boom_down_ms`, 열린 채 멈춘 시간(엣지로 계산) |
-| 4 | spraysched 죽음 | boom watchdog(KEEPALIVE 50 ms 없음) | 전부 OFF(`WATCHDOG`) | SLM 재시작, bridge 재연결 | 끄기까지 걸린 시간 |
+| 4a | spraysched 죽음 | boom이 제어 연결이 닫힌 것을 안다(`io_close_ocb`) | 바로 전부 OFF(`CTRL_GONE`) | SLM이 spraysched만 재시작. 새 spraysched는 전부 OFF(`RESTART`)부터 보내고, bridge가 run을 다시 보낸다 | 열린 채 멈춘 시간, 놓친 잡초 |
+| 4b | spraysched 멈춤(살아 있지만 말이 없음) | boom watchdog(KEEPALIVE 50 ms 없음) | 전부 OFF(`WATCHDOG`) | 다시 돌면 텔레메트리가 신선해진 뒤 계획을 이어 간다 | 끄기까지 걸린 침묵 시간 |
 | 5 | bridge 죽음 | spraysched가 텔레메트리 끊김으로 감지 | 1번과 같음 | SLM 재시작 | 1번과 같음 |
 | 6 | 검출 폭주 | `det_rx` 예산 소진, 소켓 드롭 | 텔레메트리 경로는 영향 없음(설계) | 자동 | `det_dropped`, 적중률 |
 | 7 | QNX CPU 부하 | (설계로 대응) | executor와 텔레메트리 우선순위가 부하보다 높음 | - | 적중률(E1과 비교) |
@@ -660,9 +667,9 @@ QNX 내부 IPC(`qnx/common/spoton_ipc.h`)도 정의한다.
 | E3 | `ramp3to7` (COULD: `gust`) | 세 bank | 3 |
 | E4 | QNX `cpuhog`(executor보다 낮은 우선순위) vs 설계 비교(executor를 hog보다 낮게) | full | 3 |
 | E5 | 검출 폭주(`detflood.py`, 초당 2만 메시지): `det_rx` sporadic vs 설계 비교(FIFO 높음) | full | 3 |
-| E6 | 패스 중간에 `slay boom` | full | 5 |
+| E6 | 패스 중간, 노즐 두 개가 열린 순간에 `slay boom` | full | 5 |
 | E7 | 패스 중간에 perception kill: fallback `stop` vs `blanket` | full | 각 3 |
-| E8 | 패스 중간에 `slay spraysched` | full | 5 |
+| E8 | 패스 중간, 노즐 두 개가 열린 순간에 `spraysched`를 죽임(`kill`) / 300 ms 동안 멈춤(`hang`) | full | 각 5 |
 | E9 | 보정 오차: plant `drift_tau` ±30%, `lag` ±20 ms | full | 각 1 |
 | E10 | relay에서 텔레메트리 300 ms 끊기 | full | 3 |
 
@@ -683,7 +690,8 @@ QNX 내부 IPC(`qnx/common/spoton_ipc.h`)도 정의한다.
 - E1: `full`의 `hit_rate`가 모든 속도에서 0.95 이상, `|edge_err|` p95가 5 cm 이하
 - E2·E3: `full`의 `hit_rate` 0.90 이상. 비교 모드의 결과는 측정값 그대로 보고한다(기대와 달라도 그대로).
 - E4: `full`의 지표가 E1과 오차 범위 안
-- E8: 마지막 KEEPALIVE부터 전부 끄기까지 `watchdog_ms` + 10 ms 이하(설계값)
+- E8 `hang`: 마지막 KEEPALIVE부터 전부 끄기까지 `watchdog_ms` + 10 ms 이하(설계값)
+- E8 `kill`: 계획 밖 분사 없음(연결이 닫히는 즉시 끈다). 놓친 잡초 수는 사실대로 보고한다.
 - E6: 열린 채 멈춘 시간과 놓친 잡초 수를 측정해 보고한다(목표값 없이 사실 보고).
 - 모든 run에서 §8의 불변식 위반 0건
 
@@ -1026,3 +1034,16 @@ plant:                         # "true" physics, used only by the host evaluator
   - **계정:** boom 801:801(`spray`), events 그룹 802(`spraylog`), spraysched 802:801, bridge 803:802.
   - **설계 비교 옵션:** `spraysched -p <prio>`(E4), `bridge -D fifo:<prio>`(E5).
   - **미확인:** QNX SDP가 아직 없어 §4.1–§4.5의 QNX 코드는 `qcc`로 빌드하지 못했다. M0 게이트 1–3과 M1–M4의 게스트 증거는 비어 있다.
+- 0.4 (2026-12-06): QNX 실물에서 확인하고 바꾼 점이다. 본문이나 0.3과 다르면 이 항목이 우선한다.
+  - **QNX 설치와 타깃(§4.0):** SDP 8.0과 QSTI QEMU 이미지를 `scripts/qnx_sdp_install.sh`(QNX Software Center 명령행 도구)로 설치했다. 이미지는 고치지 않는다. 게스트는 `scripts/run_qnx_vm.sh`가 QEMU를 직접 띄운다. SDP 실행기(`mkqnximage --run`)와 같은 인자에서 화면 장치를 빼고 vCPU를 4개로 했다.
+  - **계정(§4.0):** sshd가 root 로그인을 막는다. `qnxuser`로 접속해 `sudo -n`으로 배포하고 제어한다. 작업 디렉터리는 `/data/spoton`이다.
+  - **SLM(§4.4):** 이미지가 쓰는 `slm`을 건드리지 않도록 같은 실행 파일을 `slm-spoton`이라는 이름으로 복사해 별도 인스턴스(`-n /dev/slm-spoton`)로 띄운다.
+  - **우선순위(§4.5, §14):** 이미지의 네트워크 스택(`io-sock`)이 우선순위 21에서 돈다. 텔레메트리와 검출이 모두 이 스택을 지나므로, SpotOn이 영향을 받지 않는다고 말할 수 있는 부하는 21 미만에서 도는 것뿐이다. E4의 부하는 15(`sched.cpuhog_prio`), 보고 스레드(`out_tx`, `status`)는 20, E4 비교군의 실행기는 12(`sched.ablation_exec_prio`)로 바꿨다.
+  - **SLM 의존 관계(§4.4):** `<SLM:depend>`의 기본 종류(`session`)는 구성요소 하나가 재시작되면 그 뒤의 구성요소도 모두 재시작한다. boom을 죽이면 spraysched와 bridge까지 재시작돼 계획을 잃었다. `state="stateless"`로 바꿔 기동 순서만 정하고, 죽은 것만 재시작하게 했다. `slm`은 `-R 30/min`으로 띄운다.
+  - **스케줄러 재시작(E8):** 브리지가 호스트가 시작한 run(`START_RUN`, `SET_FALLBACK`)을 기억했다가 재시작한 `spraysched`에 다시 보낸다. 재시작 전에 검출됐지만 아직 뿌리지 않은 창은 잃는다.
+  - **E8이 찾은 결함과 수정(§4.3, §8의 4):** spraysched만 재시작되자 50 ms 안에 돌아온 새 스케줄러가 watchdog을 막으면서도 이전 스케줄러가 연 밸브를 몰라, 다음 명령이 올 때까지 열어 둔 채 날았다(점검 비행에서 계획 밖 분사 52 m). 두 군데를 고쳤다. boom은 제어 연결이 닫히면 바로 전부 끈다(`CTRL_GONE`, 값 9). spraysched는 드라이버에 연결할 때마다 전부 OFF(`RESTART`)부터 보낸다. watchdog은 "살아 있지만 말이 없는" 경우를 맡는다.
+  - **고장 주입(§10.1):** E6과 E8은 정해진 지점이 아니라 노즐 두 개가 열린 순간에 죽인다(`boomctl waitopen`, `fault.sh slay-open`). 밸브가 닫힌 순간에 죽이면 열린 채 멈추는 경우를 볼 수 없기 때문이다. E8에 `hang` 변형(`fault.sh hang-open`: SIGSTOP 300 ms)을 추가해 watchdog을 따로 확인한다.
+  - **E5 사전 점검:** 세 프로세스를 CPU 하나에 묶거나 게스트를 vCPU 1개로 띄우고 초당 16만 데이터그램(검출 32개씩)을 보내도, `det_rx`가 sporadic이든 FIFO 55든 텔레메트리는 100 Hz 그대로였다. 수신 경로가 짧고 실행기가 틱마다 받는 검출 수를 64개로 묶어 두기 때문으로 본다. E5는 원래 조건(초당 2만)대로 두 변형을 비행하고, 차이가 없으면 없다고 보고한다.
+  - **자가진단 지표(§10.2):** STATUS의 카운터는 스케줄러가 시작한 뒤의 누적값이다. 평가기는 최댓값이 아니라 기록 구간 안의 증가분을 쓴다. 드라이버가 스스로 밸브를 닫은 횟수(`watchdog_trips`, `ctrl_gone_closes`)를 사건 단위로 센다.
+  - **시험대 시계(§6.4):** PX4는 호스트의 `CLOCK_MONOTONIC`을 쓰고, 게스트는 부팅할 때 가상 타이머를 기준으로 자기 시계의 주파수를 정한다. WSL2에서는 `systemd-timesyncd`와 WSL 자체의 Windows 시계 동기화가 서로 반대 방향으로 커널 시계를 조정해 속도가 약 2 %까지 흔들렸다. 실제 시계 두 개 사이에서는 생기지 않는 일이라 시험대의 결함으로 보고, 비행 전에 `spoton.clockcheck`로 호스트 시계(500 ppm)와 게스트 시계(1000 ppm)를 검사한다. 통과하지 못하면 비행하지 않는다.
+  - **그림:** `spoton.spraymap`이 한 run의 분사 띠를 세 모드별로 밭 사진 위에 그린다.
