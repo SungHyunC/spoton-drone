@@ -156,8 +156,11 @@ def _place_crops(rng: np.random.Generator, fc: dict[str, Any],
     in_row = float(fc["crop_spacing_in_row_m"])
     r0, r1 = (float(v) for v in fc["crop_radius_m"])
     crops: list[dict[str, Any]] = []
-    e = e0 + row_gap / 2.0
-    while e < e1:
+    # as many rows as fit with their plants inside the field, centred on it
+    rows = int((e1 - e0 - 2.0 * r1) / row_gap + 1e-9) + 1
+    first = (e0 + e1) / 2.0 - (rows - 1) / 2.0 * row_gap
+    for k in range(rows):
+        e = first + k * row_gap
         n = n0 + in_row / 2.0
         while n < n1:
             cn = n + rng.normal(0.0, 0.015)
@@ -168,7 +171,6 @@ def _place_crops(rng: np.random.Generator, fc: dict[str, Any],
                 crops.append({"id": len(crops) + 1, "n": round(float(cn), 4),
                               "e": round(float(ce), 4), "r": round(r, 4), "kind": "crop"})
             n += in_row
-        e += row_gap
     return crops
 
 

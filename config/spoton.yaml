@@ -41,7 +41,11 @@ mission:
 
 field:
   n_range_m: [20.0, 100.0]
-  e_range_m: [-3.0, 3.0]
+  # The lanes share this width equally (mission.lanes): 1.9 m apart under a boom that
+  # sprays 2.0 m. Neighbouring passes overlap by 0.10 m and the outer nozzles reach
+  # 0.05 m past the field, which covers what the position estimate wanders sideways
+  # between two passes.
+  e_range_m: [-2.85, 2.85]
   border_m: 8.0
   px_m: 0.005
   crop_row_spacing_m: 0.5

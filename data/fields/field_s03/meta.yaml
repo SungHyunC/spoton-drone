@@ -5,8 +5,8 @@ field:
   - 20.0
   - 100.0
   e_range_m:
-  - -3.0
-  - 3.0
+  - -2.85
+  - 2.85
   border_m: 8.0
   px_m: 0.005
   crop_row_spacing_m: 0.5
@@ -22,5 +22,5 @@ field:
   - 0.04
   - 0.15
   weed_style: easy
-weeds: 58
-crops: 3790
+weeds: 55
+crops: 3787
