@@ -10,7 +10,11 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 QNX_SDP="${QNX_SDP:-$HOME/qnx800}"
 QNX_IMAGE_DIR="${QNX_IMAGE_DIR:-$QNX_SDP/images/qemu/qemu}"
-GUEST_USER="${SPOTON_GUEST_USER:-root}"
+# The quick start image does not allow root logins over SSH. Its normal user (qnxuser,
+# password qnxuser) may use sudo without a password, so the scripts log in as that user
+# and run the root steps (starting the SpotOn processes, which attach their path names
+# as root and then drop to their own IDs) with sudo. The image itself is not changed.
+GUEST_USER="${SPOTON_GUEST_USER:-qnxuser}"
 GUEST_PASS="${SPOTON_GUEST_PASS:-$GUEST_USER}"      # QNX images: password = user name
 GUEST_DIR="${SPOTON_GUEST_DIR:-/data/spoton}"
 HOST_IP="${SPOTON_HOST_IP:-192.168.122.1}"
@@ -24,8 +28,9 @@ guest_ip() {
   fi
 }
 
-# gssh <command...>: run a command on the guest. Uses sshpass when it is installed,
-# otherwise plain ssh (a key installed with mkqnximage --ssh-ident, or a prompt).
+# gssh <command line>: run a command on the guest as $GUEST_USER. Uses sshpass when it
+# is installed, otherwise plain ssh (your own key in the user's authorized_keys, or a
+# prompt).
 gssh() {
   local ip; ip="$(guest_ip)" || return 1
   if command -v sshpass >/dev/null; then
@@ -35,13 +40,16 @@ gssh() {
   fi
 }
 
-# gscp <local...> <guest_dir>
-gscp() {
-  local ip; ip="$(guest_ip)" || return 1
-  local dest="${*: -1}"
-  if command -v sshpass >/dev/null; then
-    sshpass -p "$GUEST_PASS" scp "${SSH_OPTS[@]}" "${@:1:$#-1}" "$GUEST_USER@$ip:$dest"
-  else
-    scp "${SSH_OPTS[@]}" "${@:1:$#-1}" "$GUEST_USER@$ip:$dest"
-  fi
+# groot <command line>: run a shell command line on the guest as root. Standard input
+# is passed through, so "tar ... | groot 'tar -xf - -C DIR'" works.
+groot() { gssh "sudo -n sh -c $(printf '%q' "$*")"; }
+
+# gput <guest_dir> <local_file...>: copy files into a directory on the guest, owned by
+# root.
+gput() {
+  local dest="$1" f args=()
+  shift
+  for f in "$@"; do args+=(-C "$(dirname "$f")" "$(basename "$f")"); done
+  tar -cf - --format=ustar --owner=0 --group=0 --mode=u+rw,go-w "${args[@]}" |
+    groot "mkdir -p $dest && tar -xmf - -C $dest"
 }

@@ -14,11 +14,11 @@ VENV="${SPOTON_VENV:-$ROOT/host/.venv}"
 case "${1:-}" in
   slay)
     case "${2:-}" in boom|spraysched|bridge) ;; *) echo "slay boom|spraysched|bridge" >&2; exit 1 ;; esac
-    gssh "slay -f -s SIGKILL $2"
+    groot "slay -f -s SIGKILL $2; [ \$? -ge 1 ]"     # slay returns the number of processes it hit
     ;;
   cpuhog)
     shift
-    gssh "$GUEST_DIR/bin/cpuhog $*"
+    gssh "$GUEST_DIR/bin/cpuhog $*"       # as the normal user: no ability to raise priority
     ;;
   perception-kill)
     pkill -f 'spoton\.perception' || true

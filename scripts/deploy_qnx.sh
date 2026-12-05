@@ -30,11 +30,11 @@ mkdir -p "$OUT"
 PYTHONPATH="$ROOT/host" "$VENV/bin/python" -m spoton.guestconf --guest-ip "$IP" \
   --host-ip "$HOST_IP" > "$OUT/spoton.conf"
 
-gssh "mkdir -p $GUEST_DIR/bin"
-gscp "$OUT/spoton.conf" "$ROOT/qnx/slm/spoton-slm.xml" "$GUEST_DIR/"
+gput "$GUEST_DIR" "$OUT/spoton.conf" "$ROOT/qnx/slm/spoton-slm.xml"
+groot "chmod 644 $GUEST_DIR/spoton.conf $GUEST_DIR/spoton-slm.xml"
 if [ "$CONF_ONLY" = 0 ]; then
-  gscp "$OUT/boom" "$OUT/spraysched" "$OUT/bridge" "$OUT/boomctl" "$OUT/cpuhog" "$OUT/spotsup" \
-       "$GUEST_DIR/bin/"
-  gssh "chmod 755 $GUEST_DIR/bin/*"
+  gput "$GUEST_DIR/bin" "$OUT/boom" "$OUT/spraysched" "$OUT/bridge" "$OUT/boomctl" \
+       "$OUT/cpuhog" "$OUT/spotsup"
+  groot "chmod 755 $GUEST_DIR/bin/*; sync; ls -l $GUEST_DIR $GUEST_DIR/bin"
 fi
-echo "deployed to $GUEST_USER@$IP:$GUEST_DIR"
+echo "deployed to $IP:$GUEST_DIR"
