@@ -71,11 +71,13 @@ def build_intervals(edges: list[dict[str, float]], t_end_us: float) -> list[Inte
 
 
 class Evaluator:
-    def __init__(self, run_dir: Path) -> None:
+    def __init__(self, run_dir: Path, plant_override: dict[str, float] | None = None) -> None:
         self.run_dir = run_dir
         self.run = yaml.safe_load((run_dir / "run.yaml").read_text(encoding="utf-8"))
         self.cfg: dict[str, Any] = self.run["config"]
-        self.plant = self.cfg["plant"]
+        # plant_override re-evaluates a recorded flight against different "true" physics
+        # (experiment E9: what if the planner's valve and drift calibration is off)
+        self.plant = dict(self.cfg["plant"], **(plant_override or {}))
         self.truth_field = load_truth(self.run["field"])
         truth_csv = run_dir / "truth.csv"
         self.truth_is_estimate = False
@@ -207,7 +209,7 @@ class Evaluator:
         half = self.band / 2.0
         out: list[float] = []
         for iv in ivs:
-            if not iv.closed or iv.cause_on != proto.CAUSE_PLAN or iv.cause_off != proto.CAUSE_PLAN:
+            if not iv.closed or (iv.cause_on, iv.cause_off) != (proto.CAUSE_PLAN, proto.CAUSE_PLAN):
                 continue
             n, e, _, _ = self.landing(np.array([iv.t_on_eff_us, iv.t_off_eff_us]), iv.nozzle)
             u = np.array([n[1] - n[0], e[1] - e[0]])
@@ -217,7 +219,8 @@ class Evaluator:
             u /= length
             along = (wn - n[0]) * u[0] + (we - e[0]) * u[1]
             cross = -(wn - n[0]) * u[1] + (we - e[0]) * u[0]
-            under = (np.abs(cross) < half + wr) & (along + wr > -0.10) & (along - wr < length + 0.10)
+            under = ((np.abs(cross) < half + wr) & (along + wr > -0.10) &
+                     (along - wr < length + 0.10))
             if not under.any():
                 continue
             lo = float((along - wr)[under].min())
@@ -347,8 +350,7 @@ class Evaluator:
             return {"edge_time_source": "scheduler estimate (no clock.csv)"}
         host_px4 = ClockMap(np.array([r["host_rx_ns"] for r in clock]),
                             np.array([r["px4_us"] for r in clock]) * 1000.0, block=0.5e9)
-        pairs = [(r["host_rx_ns"], r["qnx_ns"]) for r in status] +                 [(e["host_rx_ns"], e["qnx_ns"]) for e in edges]
-        arr = np.array(pairs)
+        arr = np.array([(r["host_rx_ns"], r["qnx_ns"]) for r in (*status, *edges)])
         host_sched = ClockMap(arr[:, 0], arr[:, 1], block=2.0e9)
         qnx = np.array([e["qnx_ns"] for e in edges])
         host_ns = qnx + host_sched.offset(np.array([e["host_rx_ns"] for e in edges]))
@@ -367,7 +369,20 @@ class Evaluator:
 
     def evaluate(self) -> dict[str, Any]:
         edges = read_csv_dicts(self.run_dir / "edges.csv")
+        # A restarted bridge reads the driver's edge ring from its start again: keep
+        # one copy of each edge.
+        unique: dict[tuple[float, int, int, int], dict[str, float]] = {}
+        for e in edges:
+            unique.setdefault((e["qnx_ns"], int(e["bank"]), int(e["nozzle"]), int(e["state"])), e)
+        duplicates = len(edges) - len(unique)
+        edges = list(unique.values())
         timing = self.retime_edges(edges)
+        timing["duplicate_edges_dropped"] = duplicates
+        # Watchdog edges carry the scheduler's silence in ms (qnx/common/boom_api.h).
+        wd = [e["planned_s_m"] for e in edges if int(e["cause"]) == proto.CAUSE_WATCHDOG]
+        timing["watchdog_trips"] = len({e["qnx_ns"] for e in edges
+                                        if int(e["cause"]) == proto.CAUSE_WATCHDOG})
+        timing["watchdog_silence_ms_max"] = round(max(wd), 2) if wd else None
         ivs = build_intervals(edges, self.traj.t1)
         rng = np.random.default_rng(int(self.run.get("seed", 0)) + 1000)
         jitter = float(self.plant["jitter_s"])
@@ -411,10 +426,12 @@ class Evaluator:
         }
 
 
-def evaluate_run(run_dir: Path, write: bool = True) -> dict[str, Any]:
-    ev = Evaluator(run_dir)
+def evaluate_run(run_dir: Path, write: bool = True,
+                 plant_override: dict[str, float] | None = None) -> dict[str, Any]:
+    ev = Evaluator(run_dir, plant_override)
     metrics = ev.evaluate()
-    if write:
+    metrics["target"] = ev.run.get("target")
+    if write and not plant_override:
         (run_dir / "metrics.json").write_text(json.dumps(metrics, indent=2), encoding="utf-8")
     return metrics
 
@@ -424,7 +441,8 @@ def summary_line(metrics: dict[str, Any]) -> str:
     for mode, b in metrics["banks"].items():
         on = b["edge_err_on_cm"]
         parts.append(f"{mode}: hit {b['hit_rate']} ({b['hits']}/{b['weeds']}), "
-                     f"on-edge p95 {on['p95_abs']} cm, center p95 {b['center_err_cm']['p95_abs']} cm, "
+                     f"on-edge p95 {on['p95_abs']} cm, "
+                     f"center p95 {b['center_err_cm']['p95_abs']} cm, "
                      f"{b['liters']} L")
     return " | ".join(parts)
 

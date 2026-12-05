@@ -1,0 +1,208 @@
+#!/usr/bin/env python3
+"""Run the SpotOn experiments of docs/SPEC.md section 10 and summarise them.
+
+  run_experiments.py --suite core      E1-E3: speed profiles x seeds, three trigger modes
+  run_experiments.py --suite faults    E4-E10: load, flood, process kills, detector and
+                                       telemetry loss, calibration error
+  run_experiments.py --suite all
+  run_experiments.py --only E6 --reps 2     one experiment, fewer repetitions
+  run_experiments.py --list
+
+Every run is one flight (scripts/run_demo.sh) with its own directory in
+experiments/runs/; a run that already has metrics.json is skipped, so an interrupted
+suite can be resumed. The summary goes to experiments/summary/ (spoton.report).
+
+All comparisons are between SpotOn's own configurations: its three trigger modes, and
+for E4/E5 a design ablation (our priority and scheduling choices switched off). Nothing
+here measures the operating system.
+
+--target refsched runs the host reference scheduler instead of the QNX guest. That is
+for developing this script; published numbers come from --target qnx only.
+"""
+
+from __future__ import annotations
+
+import argparse
+import os
+import subprocess
+import sys
+import time
+from dataclasses import dataclass, field
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "host"))
+
+FAULT = "scripts/fault.sh"
+SEEDS = (1, 2, 3)
+
+
+@dataclass
+class Exp:
+    id: str
+    title: str
+    profiles: tuple[str, ...] = ("const5",)
+    reps: int = 3                       # seeds 1..reps, or repetitions of seed 1
+    vary_seed: bool = True
+    hooks: tuple[str, ...] = ()
+    fallback: str | None = None
+    needs_guest: bool = False           # uses a fault that only exists on the QNX guest
+    guest_env: dict[str, str] = field(default_factory=dict)   # restart the guest with these
+    variant: str = ""                   # distinguishes design and ablation runs
+
+
+# cpuhog runs at most 60 s per call, so one is started at the beginning of every lane.
+HOG = tuple(f"{lane}:0.02:{FAULT} cpuhog -p 40 -d 25" for lane in range(3))
+
+EXPERIMENTS: list[Exp] = [
+    Exp("E1", "constant speed", ("const3", "const5", "const7")),
+    Exp("E2", "speed step", ("step7to3", "step3to7")),
+    Exp("E3", "speed ramp", ("ramp3to7",)),
+    Exp("E4", "CPU load below the executor (design)", hooks=HOG, needs_guest=True,
+        variant="design"),
+    Exp("E4", "CPU load above the executor (ablation)", hooks=HOG, needs_guest=True,
+        guest_env={"SPOTON_SCHED_ARGS": "-p 20"}, variant="ablation"),
+    Exp("E5", "detection flood, det_rx sporadic (design)",
+        hooks=(f"1:0.05:{FAULT} detflood 15",), variant="design"),
+    Exp("E5", "detection flood, det_rx FIFO above telemetry (ablation)",
+        hooks=(f"1:0.05:{FAULT} detflood 15",), needs_guest=True,
+        guest_env={"SPOTON_BRIDGE_ARGS": "-D fifo:55"}, variant="ablation"),
+    Exp("E6", "valve driver killed mid-pass", hooks=(f"1:0.5:{FAULT} slay boom",), reps=5,
+        vary_seed=False, needs_guest=True),
+    Exp("E7", "detector killed, fallback stop", hooks=(f"1:0.4:{FAULT} perception-kill",),
+        fallback="stop", vary_seed=False, variant="stop"),
+    Exp("E7", "detector killed, fallback blanket", hooks=(f"1:0.4:{FAULT} perception-kill",),
+        fallback="blanket", vary_seed=False, variant="blanket"),
+    Exp("E8", "scheduler killed mid-pass", hooks=(f"1:0.5:{FAULT} slay spraysched",), reps=5,
+        vary_seed=False, needs_guest=True),
+    Exp("E10", "telemetry cut for 300 ms", hooks=(f"1:0.5:{FAULT} tel-drop 300",),
+        vary_seed=False),
+]
+CORE = ("E1", "E2", "E3")
+
+# E9 re-evaluates one recorded E1 flight against different "true" valve and drift values.
+E9_BASE = "E1-const5-s1"
+E9_CASES = {
+    "nominal": {},
+    "drift_tau -30%": {"drift_tau_s": 0.7},
+    "drift_tau +30%": {"drift_tau_s": 1.3},
+    "lag -20 ms": {"lag_open_s": -0.020, "lag_close_s": -0.020},
+    "lag +20 ms": {"lag_open_s": 0.020, "lag_close_s": 0.020},
+}
+
+
+def guest(action: str, env_extra: dict[str, str]) -> None:
+    how = "sup" if env_extra else os.environ.get("SPOTON_SUPERVISOR", "slm")
+    subprocess.run(["bash", str(ROOT / "scripts" / "qnx_ctl.sh"), action, how], check=True,
+                   env=dict(os.environ, **env_extra), cwd=ROOT)
+    time.sleep(2.0)
+
+
+def run_name(exp: Exp, profile: str, seed: int, rep: int) -> str:
+    parts = [exp.id]
+    if exp.variant:
+        parts.append(exp.variant)
+    parts += [profile, f"s{seed}"]
+    if not exp.vary_seed:
+        parts.append(f"r{rep}")
+    return "-".join(parts)
+
+
+def run_e9(runs_dir: Path, out_dir: Path) -> None:
+    import json
+
+    from spoton.evaluator import evaluate_run
+
+    base = runs_dir / E9_BASE
+    if not (base / "run.yaml").exists():
+        print(f"E9: base run {E9_BASE} not found (run the core suite first)")
+        return
+    import yaml
+
+    plant = yaml.safe_load((base / "run.yaml").read_text(encoding="utf-8"))["config"]["plant"]
+    rows = {}
+    for label, change in E9_CASES.items():
+        override = {}
+        for key, value in change.items():
+            # drift: factor; lags: offset in seconds
+            override[key] = plant[key] * value if key == "drift_tau_s" else plant[key] + value
+        m = evaluate_run(base, write=False, plant_override=override)
+        b = m["banks"]["full"]
+        rows[label] = {"plant": override, "target": m.get("target"), "hit_rate": b["hit_rate"],
+                       "edge_err_on_cm": b["edge_err_on_cm"], "center_err_cm": b["center_err_cm"]}
+        print(f"E9 {label:16s} hit {b['hit_rate']}  centre p95 {b['center_err_cm']['p95_abs']} cm")
+    out_dir.mkdir(parents=True, exist_ok=True)
+    (out_dir / "e9_calibration.json").write_text(json.dumps(rows, indent=2), encoding="utf-8")
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--suite", choices=("core", "faults", "all"), default="core")
+    ap.add_argument("--only", action="append", default=[], metavar="ID", help="e.g. E6")
+    ap.add_argument("--target", choices=("qnx", "refsched"), default="qnx")
+    ap.add_argument("--reps", type=int, default=0, help="override the repetitions")
+    ap.add_argument("--runs-dir", default=str(ROOT / "experiments" / "runs"))
+    ap.add_argument("--out", default=str(ROOT / "experiments" / "summary"))
+    ap.add_argument("--force", action="store_true", help="repeat runs that already have metrics")
+    ap.add_argument("--pause", type=float, default=3.0, help="seconds between runs")
+    ap.add_argument("--list", action="store_true")
+    args = ap.parse_args()
+
+    wanted = [e for e in EXPERIMENTS
+              if (e.id in args.only if args.only
+                  else args.suite == "all" or (e.id in CORE) == (args.suite == "core"))]
+    do_e9 = "E9" in args.only or (not args.only and args.suite in ("faults", "all"))
+    if args.list:
+        for e in EXPERIMENTS:
+            print(f"{e.id:4s} {e.title:55s} {', '.join(e.profiles)}  x{e.reps}"
+                  f"{'  [guest]' if e.needs_guest else ''}")
+        print(f"E9   calibration error (re-evaluates {E9_BASE})")
+        return
+
+    runs_dir = Path(args.runs_dir).resolve()
+    args.out = str(Path(args.out).resolve())
+    failed: list[str] = []
+    done = skipped = 0
+    for exp in wanted:
+        if exp.needs_guest and args.target != "qnx":
+            print(f"skip {exp.id} {exp.title}: needs the QNX guest")
+            continue
+        if exp.guest_env and args.target == "qnx":
+            guest("restart", exp.guest_env)
+        try:
+            for profile in exp.profiles:
+                for rep in range(1, (args.reps or exp.reps) + 1):
+                    seed = rep if exp.vary_seed else 1
+                    name = run_name(exp, profile, seed, rep)
+                    if (runs_dir / name / "metrics.json").exists() and not args.force:
+                        skipped += 1
+                        continue
+                    cmd = ["bash", str(ROOT / "scripts" / "run_demo.sh"), "--profile", profile,
+                           "--seed", str(seed), "--target", args.target, "--name", name,
+                           "--runs-dir", str(runs_dir), "--tag", f"exp={exp.id}",
+                           "--tag", f"variant={exp.variant or 'base'}", "--tag", f"rep={rep}"]
+                    for hook in exp.hooks:
+                        cmd += ["--hook", hook]
+                    if exp.fallback:
+                        cmd += ["--fallback", exp.fallback]
+                    print(f"=== {name}: {exp.title}", flush=True)
+                    if subprocess.run(cmd, cwd=ROOT).returncode != 0:
+                        failed.append(name)
+                    else:
+                        done += 1
+                    time.sleep(args.pause)
+        finally:
+            if exp.guest_env and args.target == "qnx":
+                guest("restart", {})   # back to the normal configuration
+
+    if do_e9:
+        run_e9(runs_dir, Path(args.out))
+    print(f"runs: {done} done, {skipped} already there, {len(failed)} failed {failed or ''}")
+    subprocess.run([sys.executable, "-m", "spoton.report", "--runs-dir", str(runs_dir),
+                    "--out", args.out], cwd=ROOT,
+                   env=dict(os.environ, PYTHONPATH=str(ROOT / "host")))
+    sys.exit(1 if failed else 0)
+
+
+if __name__ == "__main__":
+    main()
