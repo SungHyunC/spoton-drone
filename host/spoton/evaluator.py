@@ -267,6 +267,64 @@ class Evaluator:
             out.append((length / 2.0 - (lo + hi) / 2.0) * 100.0)
         return out
 
+    def command_agreement(self, ivs: list[Interval]) -> dict[str, Any] | None:
+        """Mode full: did every planned command leave where the plan says it should?
+
+        The planner's rule (qnx/spraysched/plan.c, edge_due) is: command an edge when the
+        spray of a command issued now would land on the planned coordinate, by the
+        planner's own model (calibrated valve lag and drift, the position estimate
+        carried on at its velocity). This repeats that computation offline for every
+        planned edge, with the recorded estimate at the time the valve driver stamped the
+        edge, and returns the distance to the planned coordinate. It contains no plant
+        randomness and no estimator error: what is left is the scheduler's own timing
+        (clock mapping, telemetry extrapolation, the tick). Edges that valve protection
+        moved on purpose (min_on, min_off) are counted apart.
+        """
+        est_csv = self.run_dir / "est.csv"
+        est = Traj.from_csv(est_csv) if est_csv.exists() else Traj(np.zeros((0, 8)))
+        if len(est) < 10:
+            return None
+        pl = self.cfg["planner"]
+        tau = float(pl["drift_tau_s"])
+        slack_us = 2.0 * float(pl["tick_ms"]) * 1000.0
+        min_on_us = float(pl["min_on_s"]) * 1e6 + slack_us
+        min_off_us = float(pl["min_off_s"]) * 1e6 + slack_us
+
+        def landing_s(t_us: float, nozzle: int, u: tuple[float, float], lag_s: float) -> float:
+            p = est.at(np.array([t_us]))
+            c, s = float(np.cos(p["yaw"][0])), float(np.sin(p["yaw"][0]))
+            y = self.offsets[nozzle]
+            n = float(p["n"][0]) + c * self.x_boom - s * y
+            e = float(p["e"][0]) + s * self.x_boom + c * y
+            v_al = float(p["vn"][0]) * u[0] + float(p["ve"][0]) * u[1]
+            return n * u[0] + e * u[1] + v_al * (lag_s + tau)
+
+        err: list[float] = []
+        held = 0
+        last_off: dict[int, float] = {}
+        for iv in sorted(ivs, key=lambda i: (i.nozzle, i.t_on_us)):
+            if iv.cause_on == proto.CAUSE_PLAN and math.isfinite(iv.s_on_plan):
+                if iv.t_on_us - last_off.get(iv.nozzle, -math.inf) < min_off_us:
+                    held += 1       # opened late: the valve was resting after its last close
+                else:
+                    err.append(landing_s(iv.t_on_us, iv.nozzle, iv.u_on,
+                                         float(pl["lag_open_s"])) - iv.s_on_plan)
+            if iv.closed and iv.cause_off == proto.CAUSE_PLAN and math.isfinite(iv.s_off_plan):
+                if iv.t_off_us - iv.t_on_us < min_on_us:
+                    held += 1       # closed late: kept open for the minimum on-time
+                else:
+                    err.append(landing_s(iv.t_off_us, iv.nozzle, iv.u_off,
+                                         float(pl["lag_close_s"])) - iv.s_off_plan)
+            if iv.closed:
+                last_off[iv.nozzle] = iv.t_off_us
+        if not err:
+            return {"count": 0, "held_by_valve_protection": held}
+        a = np.array(err) * 100.0
+        return {"count": len(err), "held_by_valve_protection": held,
+                "median": round(float(np.median(a)), 2),
+                "p95_abs": round(float(np.percentile(np.abs(a), 95)), 2),
+                "max_abs": round(float(np.abs(a).max()), 2)}
+
     def evaluate_bank(self, bank: int, ivs: list[Interval], target: np.ndarray,
                       blanket_l: float) -> dict[str, Any]:
         mask = np.zeros((self.gh, self.gw), np.uint8)
@@ -392,11 +450,29 @@ class Evaluator:
         arr = np.array([(r["host_rx_ns"], r["qnx_ns"]) for r in (*status, *edges)])
         host_sched = ClockMap(arr[:, 0], arr[:, 1], block=SCHED_BLOCK_NS)
         qnx = np.array([e["qnx_ns"] for e in edges])
-        host_ns = qnx + host_sched.offset(np.array([e["host_rx_ns"] for e in edges]))
+        edge_rx = np.array([e["host_rx_ns"] for e in edges])
+        host_ns = qnx + host_sched.offset(edge_rx)
         px4_us = host_px4.to_src(host_ns) / 1000.0
         diff_ms = (np.array([e["px4_us_est"] for e in edges]) - px4_us) / 1000.0
         for e, t in zip(edges, px4_us, strict=True):
             e["px4_us_est"] = float(t)
+        # The test bed's clocks while the valves were being commanded, and for a while
+        # before (the scheduler's clock map looks back over its last blocks).
+        lo, hi = float(edge_rx.min()) - CLOCK_LEAD_NS, float(edge_rx.max())
+        lim = self.cfg.get("clockcheck", {})
+        clocks: dict[str, Any] = {
+            "against": "host CLOCK_MONOTONIC_RAW",
+            "px4": clock_quality(px4[:, 0], px4[:, 1], PX4_BLOCK_NS, lo, hi),
+            "sched": clock_quality(arr[:, 0], arr[:, 1], SCHED_BLOCK_NS, lo, hi),
+        }
+        p = clocks["px4"]
+        # Only the autopilot's simulated clock is judged here. The scheduler's clock
+        # is judged before the flight (clockcheck.py): under the fault experiments its
+        # datagrams are delayed on purpose, which this measure cannot tell from wander.
+        clocks["ok"] = bool(
+            p is not None
+            and abs(p["rate_ppm"]) <= float(lim.get("px4_max_ppm", 200.0))
+            and p["wander_ms"] <= float(lim.get("px4_max_wander_ms", 2.0)))
         return {
             "edge_time_source": "recorder clock map",
             "clocks": clocks,
@@ -434,6 +510,11 @@ class Evaluator:
         if check.exists():
             timing["clock_check"] = json.loads(check.read_text(encoding="utf-8"))
         ivs = build_intervals(edges, self.traj.t1)
+        modes = list(self.cfg["boom"]["banks"])
+        if "full" in modes and timing["edge_time_source"] == "recorder clock map":
+            # commanded edges of SpotOn's own mode against the plan, in cm along the track
+            timing["full_cmd_vs_plan_cm"] = self.command_agreement(
+                [i for i in ivs if i.bank == modes.index("full")])
         rng = np.random.default_rng(int(self.run.get("seed", 0)) + 1000)
         jitter = float(self.plant["jitter_s"])
         # Paired comparison: the same window on the same nozzle gets the same valve
@@ -456,23 +537,6 @@ class Evaluator:
         self.masks: dict[str, np.ndarray] = {}
         for bank, mode in enumerate(self.cfg["boom"]["banks"]):
             banks[mode] = self.evaluate_bank(bank, [i for i in ivs if i.bank == bank], target,
-        # The test bed's clocks while the valves were being commanded, and for a while
-        # before (the scheduler's clock map looks back over its last blocks).
-        lo, hi = float(edge_rx.min()) - CLOCK_LEAD_NS, float(edge_rx.max())
-        lim = self.cfg.get("clockcheck", {})
-        clocks: dict[str, Any] = {
-            "against": "host CLOCK_MONOTONIC_RAW",
-            "px4": clock_quality(px4[:, 0], px4[:, 1], PX4_BLOCK_NS, lo, hi),
-            "sched": clock_quality(arr[:, 0], arr[:, 1], SCHED_BLOCK_NS, lo, hi),
-        }
-        p = clocks["px4"]
-        # Only the autopilot's simulated clock is judged here. The scheduler's clock
-        # is judged before the flight (clockcheck.py): under the fault experiments its
-        # datagrams are delayed on purpose, which this measure cannot tell from wander.
-        clocks["ok"] = bool(
-            p is not None
-            and abs(p["rate_ppm"]) <= float(lim.get("px4_max_ppm", 200.0))
-            and p["wander_ms"] <= float(lim.get("px4_max_wander_ms", 2.0)))
                                              blanket_l)
             self.masks[mode] = self.last_mask
         return {

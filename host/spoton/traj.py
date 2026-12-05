@@ -21,7 +21,7 @@ class Traj:
             raise ValueError("trajectory needs columns " + ",".join(POSE_COLUMNS))
         order = np.argsort(rows[:, 0], kind="stable")
         rows = rows[order]
-        keep = np.concatenate(([True], np.diff(rows[:, 0]) > 0))
+        keep = np.concatenate(([True], np.diff(rows[:, 0]) > 0))[:len(rows)]
         self.rows = rows[keep]
         self.t = self.rows[:, 0]
         self.yaw_unwrapped = np.unwrap(self.rows[:, 7])
