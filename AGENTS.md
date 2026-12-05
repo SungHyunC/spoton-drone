@@ -72,8 +72,10 @@
     - 게스트는 `-cpu host,+invtsc`로 띄워야 시계 속도가 맞는다(`scripts/run_qnx_vm.sh`의 기본값). 게스트의 `pidin info`가 호스트의 TSC 주파수(이 PC는 4199 MHz)를 보여야 한다.
     - 비행 전에 `python -m spoton.clockcheck`가 게스트 시계를 검사하고(200 ppm), 비행 후에 평가기가 PX4 시계를 검사한다(`timing.clocks`).
   - PX4 메시지의 스탬프는 샘플의 시각이라 메시지가 떠날 때 이미 한 스텝(4 ms) 묵었을 수 있다. 시계 맞춤(브리지의 `clocksync`, 평가기의 `ClockMap`)은 보내는 순간에 찍히는 `TIMESYNC`를 쓴다(SPEC §6.4, 변경 이력 0.6). 비행 후 검사는 `TIMESYNC`가 왔는지도 본다.
+- **정답 좌표계:** 정답(위도·경도)을 로컬 좌표로 바꾸는 프로세스(인식, recorder)는 모두 `mavio.TeeLink`를 거쳐 추정기의 원점 `GPS_GLOBAL_ORIGIN`을 쓴다. `HOME_POSITION`에서 원점을 계산하지 않는다(SPEC §6.5, 변경 이력 0.7). 비행 후에 평가기가 두 프로세스의 좌표계가 같았는지 검사한다(`truth_frame`, 한도 1.5 cm).
 - **공개할 수치를 내는 비행:**
   - 한 커밋 위에서, 작업 트리가 깨끗한 상태로 비행한다. recorder는 트리가 깨끗하지 않으면 `run.yaml`의 커밋 해시에 `-dirty`를 붙인다(`experiments/summary/`만 예외).
+  - 시험대 검사 둘(시계, 정답 좌표계) 중 하나라도 실패한 비행은 결과와 상관없이 버리고 다시 비행한다(`scripts/run_experiments.py`).
   - 실험이 도는 동안에는 추적 파일을 고치지 않는다. 문서 작업은 저장소 밖에서 준비했다가 끝난 뒤에 옮긴다.
 - **드론 시뮬레이터:** PX4 v1.18.0 SIH 쿼드로터(`~/PX4-Autopilot`). Gazebo는 쓰지 않는다.
   - `scripts/px4_build.sh`가 태그를 받아 `third_party/px4/*.patch` 세 개를 적용하고 빌드한다.
@@ -127,5 +129,6 @@ tests/                      # test_plan.c(호스트 gcc), test_proto.py, 시나�
 - 데모: `scripts/run_demo.sh --profile const5` (확인됨)
 - 실험: `scripts/run_experiments.py --suite core|faults|all` (`--target refsched`는 개발용)
 - 요약: `PYTHONPATH=host python -m spoton.report` (`experiments/summary/summary.md`: 표, `full`의 오차 분해, SPEC §10.3 목표 판정)
+- 그림: `PYTHONPATH=host python -m spoton.spraymap <run>`(분사 지도), `PYTHONPATH=host python -m spoton.sprayanim <run>`(한 구간의 GIF) (확인됨)
 - 고장 주입: `scripts/fault.sh slay boom|spraysched`, `cpuhog`, `perception-kill`, `tel-drop <ms>`, `detflood <s>`
 - 호스트 기준 스케줄러(`--target refsched`)의 결과는 개발용이다. README나 영상에 제품 결과로 쓰지 않는다.
