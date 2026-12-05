@@ -17,6 +17,8 @@
  *   status  every 100 ms asks spraysched for its status and sends SPOT STATUS.
  *
  * If spraysched or the valve driver disappears the threads reconnect every 100 ms.
+ * det_rx remembers the run the host started and repeats it to a restarted spraysched,
+ * so spraying goes on with the next detections without any action from the host.
  *
  * Usage: bridge [-c spoton.conf] [-U uid:gid] [-D fifo:PRIO]
  *   -D fifo:PRIO  run det_rx as plain SCHED_FIFO at PRIO instead of sporadic
@@ -54,8 +56,9 @@
 #define RATES_NS      5000000000LL
 
 typedef struct {
-    int     coid;
-    int64_t next_try_ns;
+    int      coid;
+    int64_t  next_try_ns;
+    unsigned opens;      /* successful name_open() calls: changes when spraysched came back */
 } sched_conn_t;
 
 /* ---- configuration (read once at start) ------------------------------------ */
@@ -91,7 +94,9 @@ static int sched_send(sched_conn_t *c, const void *msg, size_t len, void *reply,
             c->next_try_ns = now + RETRY_NS;
             return -1;
         }
+        c->opens++;
     }
+    if (msg == NULL) return 0; /* connect only */
     if (MsgSend(c->coid, msg, len, reply, rlen) == -1) {
         /* an error reply to this one message keeps the connection; anything else
          * means the server is gone */
@@ -140,7 +145,7 @@ static void *tel_rx_thread(void *arg)
     tel_sample_t samples[16];
     tel_parser_t parser;
     clocksync_t clock;
-    sched_conn_t conn = { -1, 0 };
+    sched_conn_t conn = { -1, 0, 0 };
     ipc_tel_t tel;
     int64_t next_hb = 0, next_rates = 0;
     int fd, i;
@@ -206,11 +211,40 @@ static void *tel_rx_thread(void *arg)
 
 /* ---- det_rx ---------------------------------------------------------------------- */
 
+/* The run state the host has set, kept so that it can be repeated to a restarted
+ * scheduler (a new spraysched starts with no run and would ignore every detection). */
+typedef struct {
+    ipc_msg_t fallback, start;
+    size_t    fallback_len, start_len; /* 0 = nothing to repeat */
+} run_state_t;
+
+static void run_state_note(run_state_t *rs, const ipc_msg_t *msg, size_t len)
+{
+    switch (msg->cmd.cmd.op) {
+    case CMD_SET_FALLBACK:
+        rs->fallback = *msg;
+        rs->fallback_len = len;
+        break;
+    case CMD_START_RUN:
+        rs->start = *msg;
+        rs->start_len = len;
+        break;
+    case CMD_STOP_RUN:
+    case CMD_ALL_OFF: /* an operator's "all off" must not be undone by a restart */
+        rs->start_len = 0;
+        break;
+    default:
+        break;
+    }
+}
+
 static void *det_rx_thread(void *arg)
 {
     static uint8_t buf[2048];
     static ipc_msg_t msg;
-    sched_conn_t conn = { -1, 0 };
+    static run_state_t rs;
+    sched_conn_t conn = { -1, 0, 0 };
+    unsigned opens_seen = 0;
     int fd;
 
     (void)arg;
@@ -233,6 +267,16 @@ static void *det_rx_thread(void *arg)
         if (kind == IPC_CMD && msg.cmd.cmd.op == CMD_START_RUN)
             atomic_store_explicit(&run_id, msg.cmd.cmd.arg32 ? msg.cmd.cmd.arg32 : msg.hdr.run_id,
                                   memory_order_relaxed);
+        if (sched_send(&conn, NULL, 0, NULL, 0) == 0 && conn.opens != opens_seen) {
+            /* first connection, or spraysched is back after a restart */
+            if (opens_seen != 0 && rs.start_len != 0) {
+                if (rs.fallback_len != 0) sched_send(&conn, &rs.fallback, rs.fallback_len, NULL, 0);
+                sched_send(&conn, &rs.start, rs.start_len, NULL, 0);
+                logmsg(PROG, "det_rx: scheduler is back, run repeated to it");
+            }
+            opens_seen = conn.opens;
+        }
+        if (kind == IPC_CMD) run_state_note(&rs, &msg, len);
         sched_send(&conn, &msg, len, NULL, 0);
     }
     return NULL;
@@ -303,7 +347,7 @@ static void *status_thread(void *arg)
         spot_hdr_t    hdr;
         spot_status_t st;
     } __attribute__((packed)) pkt;
-    sched_conn_t conn = { -1, 0 };
+    sched_conn_t conn = { -1, 0, 0 };
     ipc_get_status_t req;
     struct timespec next;
     uint32_t seq = 0;

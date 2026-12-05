@@ -3,9 +3,15 @@
   SpotOn start-up and recovery with the QNX System Launch and Monitor (slm).
 
   Order: boom (valve driver) -> spraysched (scheduler) -> bridge (network I/O).
-  Each component is restarted when it exits abnormally. All three start as root for
-  the one step that needs it (attaching path names) and then drop to their own
-  user themselves (-U uid:gid):
+  Each component is restarted when it exits abnormally. The dependencies are
+  "stateless": they give the start order, but a restart of one component does not
+  restart the ones after it. Those recover by themselves: spraysched reopens the
+  driver and keeps its plan, and the bridge reconnects to spraysched and repeats the
+  run to it. (With the other kind, "session", SLM restarted all three when the driver
+  was killed, and the rest of the flight went unsprayed.)
+
+  All three start as root for the one step that needs it (attaching path names) and
+  then drop to their own user themselves (-U uid:gid):
 
       boom        uid 801, gid 801 "spray"     owns /dev/boom/ctl and the nozzle files
       spraysched  uid 802, gid 801 "spray"     may drive the valves
@@ -26,7 +32,7 @@
     </SLM:component>
 
     <SLM:component name="spraysched">
-        <SLM:depend>boom</SLM:depend>
+        <SLM:depend state="stateless">boom</SLM:depend>
         <SLM:command>/data/spoton/bin/spraysched</SLM:command>
         <SLM:args>-c /data/spoton/spoton.conf -U 802:801</SLM:args>
         <SLM:waitfor wait="pathname">/dev/name/local/spoton/sched</SLM:waitfor>
@@ -35,7 +41,7 @@
     </SLM:component>
 
     <SLM:component name="bridge">
-        <SLM:depend>spraysched</SLM:depend>
+        <SLM:depend state="stateless">spraysched</SLM:depend>
         <SLM:command>/data/spoton/bin/bridge</SLM:command>
         <SLM:args>-c /data/spoton/spoton.conf -U 803:802</SLM:args>
         <SLM:repair>restart</SLM:repair>
