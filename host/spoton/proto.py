@@ -90,7 +90,7 @@ STATUS_FIELDS = (
     "ticks", "overruns", "tel_rx", "det_rx", "det_bad", "det_dropped",
     "windows_active", "windows_late", "windows_missed", "boom_restarts", "boom_down_ms",
     "tel_age_ms", "hb_age_ms", "v_mps", "lookahead_need_m",
-    "failsafe", "fallback", "advisory", "reserved",
+    "failsafe", "fallback", "advisory", "out0",
 )
 
 

@@ -88,7 +88,7 @@ typedef struct {
     uint8_t  failsafe; /* FAILSAFE_* */
     uint8_t  fallback; /* FALLBACK_* */
     uint8_t  advisory; /* ADVISORY_* bits */
-    uint8_t  reserved;
+    uint8_t  out0;     /* bank 0 output mask (low 8 nozzles), for the safety invariant check */
 } spot_status_t; /* 80 B */
 
 #pragma pack(pop)

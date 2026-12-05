@@ -1,0 +1,371 @@
+"""Score one run: where did the spray land, and did it hit the weeds?
+
+The physics lives only here (docs/SPEC.md section 4.11). The QNX side reports valve
+command edges with timestamps; this module applies the plant model
+(valve lag + jitter, droplet drift) on the true trajectory and rasterises the
+spray bands on a grid. The plant parameters are assumptions, not measurements.
+
+Usage: python -m spoton.evaluator experiments/runs/<run_id>
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import math
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+import cv2
+import numpy as np
+import yaml
+
+from . import proto
+from .config import nozzle_offsets_m
+from .field import load_truth
+from .traj import Traj, read_csv_dicts
+
+OFF_TARGET_TOL_M = 0.10  # spray this far outside a weed window still counts as on target
+SUBPIX_SHIFT = 4
+
+
+@dataclass
+class Interval:
+    bank: int
+    nozzle: int
+    t_on_us: float
+    t_off_us: float
+    cause_on: int
+    cause_off: int
+    s_on_plan: float
+    s_off_plan: float
+    u_on: tuple[float, float]
+    u_off: tuple[float, float]
+    closed: bool = True
+    t_on_eff_us: float = 0.0
+    t_off_eff_us: float = 0.0
+    off_target_s: float = 0.0
+    extra: dict[str, float] = field(default_factory=dict)
+
+
+def build_intervals(edges: list[dict[str, float]], t_end_us: float) -> list[Interval]:
+    """Pair ON and OFF edges per bank and nozzle, in command-time order."""
+    out: list[Interval] = []
+    open_edge: dict[tuple[int, int], dict[str, float]] = {}
+    for e in sorted(edges, key=lambda r: (r["px4_us_est"], r["qnx_ns"])):
+        key = (int(e["bank"]), int(e["nozzle"]))
+        if int(e["state"]) == 1:
+            open_edge.setdefault(key, e)
+        elif key in open_edge:
+            on = open_edge.pop(key)
+            out.append(Interval(key[0], key[1], on["px4_us_est"], e["px4_us_est"],
+                                int(on["cause"]), int(e["cause"]), on["planned_s_m"],
+                                e["planned_s_m"], (on["u_n"], on["u_e"]), (e["u_n"], e["u_e"])))
+    for key, on in open_edge.items():
+        out.append(Interval(key[0], key[1], on["px4_us_est"], t_end_us, int(on["cause"]),
+                            proto.CAUSE_STOP, on["planned_s_m"], float("nan"),
+                            (on["u_n"], on["u_e"]), (0.0, 0.0), closed=False))
+    out.sort(key=lambda i: (i.bank, i.nozzle, i.t_on_us))
+    return out
+
+
+class Evaluator:
+    def __init__(self, run_dir: Path) -> None:
+        self.run_dir = run_dir
+        self.run = yaml.safe_load((run_dir / "run.yaml").read_text(encoding="utf-8"))
+        self.cfg: dict[str, Any] = self.run["config"]
+        self.plant = self.cfg["plant"]
+        self.truth_field = load_truth(self.run["field"])
+        truth_csv = run_dir / "truth.csv"
+        self.truth_is_estimate = False
+        self.traj = Traj.from_csv(truth_csv) if truth_csv.exists() else Traj(np.zeros((0, 8)))
+        if len(self.traj) < 10:
+            # no ground-truth stream: fall back to the estimate and say so in the metrics
+            self.traj = Traj.from_csv(run_dir / "est.csv")
+            self.truth_is_estimate = True
+        self.grid = float(self.plant["grid_m"])
+        self.origin_n = float(self.truth_field["origin"]["n_m"])
+        self.origin_e = float(self.truth_field["origin"]["e_m"])
+        w_px, h_px = self.truth_field["size_px"]
+        px_m = float(self.truth_field["px_m"])
+        self.gw = int(round(w_px * px_m / self.grid))
+        self.gh = int(round(h_px * px_m / self.grid))
+        self.offsets = nozzle_offsets_m(self.cfg)
+        self.band = float(self.cfg["boom"]["band_m"])
+        self.x_boom = float(self.cfg["boom"]["x_boom_m"])
+
+    # -- geometry ---------------------------------------------------------
+    def landing(self, t_us: np.ndarray, nozzle: int) -> tuple[np.ndarray, ...]:
+        """Landing point (n, e) of spray leaving `nozzle` at time t, and the boom axis."""
+        p = self.traj.at(t_us)
+        c, s = np.cos(p["yaw"]), np.sin(p["yaw"])
+        y = self.offsets[nozzle]
+        tau = float(self.plant["drift_tau_s"])
+        n = p["n"] + c * self.x_boom - s * y + p["vn"] * tau
+        e = p["e"] + s * self.x_boom + c * y + p["ve"] * tau
+        return n, e, -s, c  # boom axis (body +y) in NED
+
+    def to_grid(self, n: np.ndarray, e: np.ndarray) -> np.ndarray:
+        pts = np.stack([(e - self.origin_e) / self.grid, (n - self.origin_n) / self.grid], axis=-1)
+        return np.round(pts * (1 << SUBPIX_SHIFT)).astype(np.int32)
+
+    def raster(self, mask: np.ndarray, iv: Interval) -> None:
+        if iv.t_off_eff_us <= iv.t_on_eff_us:
+            return
+        steps = max(2, int(math.ceil((iv.t_off_eff_us - iv.t_on_eff_us) / 1000.0)) + 1)
+        t = np.linspace(iv.t_on_eff_us, iv.t_off_eff_us, steps)
+        n, e, bn, be = self.landing(t, iv.nozzle)
+        half = self.band / 2.0
+        left = self.to_grid(n - bn * half, e - be * half)
+        right = self.to_grid(n + bn * half, e + be * half)
+        poly = np.concatenate([left, right[::-1]])
+        cv2.fillPoly(mask, [poly], 1, lineType=cv2.LINE_8, shift=SUBPIX_SHIFT)
+
+    def disc_coverage(self, mask: np.ndarray, n: float, e: float, r: float) -> float:
+        cx, cy = (e - self.origin_e) / self.grid, (n - self.origin_n) / self.grid
+        rp = r / self.grid
+        x0, x1 = max(0, int(cx - rp) - 1), min(self.gw, int(cx + rp) + 2)
+        y0, y1 = max(0, int(cy - rp) - 1), min(self.gh, int(cy + rp) + 2)
+        if x1 <= x0 or y1 <= y0:
+            return 0.0
+        yy, xx = np.mgrid[y0:y1, x0:x1]
+        disc = (xx + 0.5 - cx) ** 2 + (yy + 0.5 - cy) ** 2 <= rp * rp
+        total = int(disc.sum())
+        return float(mask[y0:y1, x0:x1][disc].sum()) / total if total else 0.0
+
+    def target_mask(self) -> np.ndarray:
+        """Ground that a perfect controller would spray: for each weed, the full width of
+        every nozzle band it touches, over the weed's along-track extent plus margins.
+        Lanes run north-south, so bands are fixed east intervals."""
+        mask = np.zeros((self.gh, self.gw), np.uint8)
+        margin = float(self.cfg["planner"]["margin_m"]) + OFF_TARGET_TOL_M
+        half = self.band / 2.0
+        bands = [lane + off for lane in self.truth_field["lanes_e_m"] for off in self.offsets]
+        for w in self.truth_field["weeds"]:
+            for b in bands:
+                if w["e"] + w["r"] + 0.05 <= b - half or w["e"] - w["r"] - 0.05 >= b + half:
+                    continue
+                x0 = int(round((b - half - 0.05 - self.origin_e) / self.grid))
+                x1 = int(round((b + half + 0.05 - self.origin_e) / self.grid))
+                y0 = int(round((w["n"] - w["r"] - margin - self.origin_n) / self.grid))
+                y1 = int(round((w["n"] + w["r"] + margin - self.origin_n) / self.grid))
+                mask[max(0, y0):max(0, y1), max(0, x0):max(0, x1)] = 1
+        return mask
+
+    # -- metrics ----------------------------------------------------------
+    def blanket_liters(self) -> float:
+        """All nozzles open whenever the vehicle is over the field at spraying speed."""
+        b = self.truth_field["bounds"]
+        t = np.arange(self.traj.t0, self.traj.t1, 10000.0)
+        if len(t) == 0:
+            return 0.0
+        p = self.traj.at(t)
+        speed = np.hypot(p["vn"], p["ve"])
+        inside = ((p["n"] >= b["n_range_m"][0]) & (p["n"] <= b["n_range_m"][1]) &
+                  (p["e"] >= b["e_range_m"][0]) & (p["e"] <= b["e_range_m"][1]) &
+                  (speed >= float(self.cfg["planner"]["v_min_mps"])))
+        seconds = float(inside.sum()) * 0.01
+        return seconds * len(self.offsets) * float(self.plant["flow_lpm"]) / 60.0
+
+    def edge_errors(self, ivs: list[Interval]) -> dict[str, Any]:
+        on_err, off_err = [], []
+        for iv in ivs:
+            if iv.cause_on == proto.CAUSE_PLAN and math.isfinite(iv.s_on_plan):
+                n, e, _, _ = self.landing(np.array([iv.t_on_eff_us]), iv.nozzle)
+                on_err.append(float(n[0] * iv.u_on[0] + e[0] * iv.u_on[1] - iv.s_on_plan) * 100.0)
+            if iv.closed and iv.cause_off == proto.CAUSE_PLAN and math.isfinite(iv.s_off_plan):
+                n, e, _, _ = self.landing(np.array([iv.t_off_eff_us]), iv.nozzle)
+                off_err.append(
+                    float(n[0] * iv.u_off[0] + e[0] * iv.u_off[1] - iv.s_off_plan) * 100.0)
+
+        def stats(v: list[float]) -> dict[str, float | int | None]:
+            if not v:
+                return {"count": 0, "median": None, "p95_abs": None, "mean": None}
+            a = np.array(v)
+            return {"count": len(v), "median": round(float(np.median(a)), 2),
+                    "p95_abs": round(float(np.percentile(np.abs(a), 95)), 2),
+                    "mean": round(float(a.mean()), 2)}
+
+        return {"edge_err_on_cm": stats(on_err), "edge_err_off_cm": stats(off_err)}
+
+    def evaluate_bank(self, bank: int, ivs: list[Interval], target: np.ndarray,
+                      blanket_l: float) -> dict[str, Any]:
+        mask = np.zeros((self.gh, self.gw), np.uint8)
+        seconds = 0.0
+        stuck_ms = 0.0
+        for iv in ivs:
+            self.raster(mask, iv)
+            seconds += max(0.0, iv.t_off_eff_us - iv.t_on_eff_us) / 1e6
+            if iv.cause_off in (proto.CAUSE_WATCHDOG, proto.CAUSE_RESTART):
+                # time this interval kept spraying ground that no weed window asked for
+                one = np.zeros_like(mask)
+                self.raster(one, iv)
+                area = float(((one == 1) & (target == 0)).sum()) * self.grid * self.grid
+                p = self.traj.at(np.array([(iv.t_on_eff_us + iv.t_off_eff_us) / 2.0]))
+                speed = float(np.hypot(p["vn"], p["ve"])[0])
+                if speed > 0.1:
+                    stuck_ms += area / self.band / speed * 1000.0
+
+        weeds = self.truth_field["weeds"]
+        cover = [self.disc_coverage(mask, w["n"], w["e"], w["r"]) for w in weeds]
+        thr = float(self.plant["hit_threshold"])
+        hits = sum(c >= thr for c in cover)
+        crop_thr = float(self.plant["crop_hit_threshold"])
+        crop_hits = sum(self.disc_coverage(mask, c["n"], c["e"], c["r"]) >= crop_thr
+                        for c in self.truth_field["crops"])
+        liters = seconds * float(self.plant["flow_lpm"]) / 60.0
+        off_target_m2 = float(((mask == 1) & (target == 0)).sum()) * self.grid * self.grid
+        out: dict[str, Any] = {
+            "mode": self.cfg["boom"]["banks"][bank],
+            "weeds": len(weeds),
+            "hits": int(hits),
+            "hit_rate": round(hits / len(weeds), 4) if weeds else None,
+            "mean_coverage": round(float(np.mean(cover)), 4) if cover else None,
+            "missed_weed_ids": [w["id"] for w, c in zip(weeds, cover, strict=True) if c < thr],
+            "intervals": len(ivs),
+            "liters": round(liters, 4),
+            "savings_vs_blanket": round(1.0 - liters / blanket_l, 4) if blanket_l > 0 else None,
+            "crop_hits": int(crop_hits),
+            "unplanned_spray_m": round(off_target_m2 / self.band, 3),
+            "stuck_open_ms": round(stuck_ms, 1),
+        }
+        out.update(self.edge_errors(ivs))
+        self.last_mask = mask
+        return out
+
+    def perception_metrics(self) -> dict[str, Any]:
+        dets = read_csv_dicts(self.run_dir / "det.csv")
+        weeds = self.truth_field["weeds"]
+        if not dets or not weeds:
+            return {"detections": len(dets), "det_recall": None, "det_precision": None,
+                    "det_center_err_cm": None}
+        wn = np.array([w["n"] for w in weeds])
+        we = np.array([w["e"] for w in weeds])
+        wr = np.array([w["r"] for w in weeds])
+        seen = np.zeros(len(weeds), bool)
+        errs, matched = [], 0
+        for d in dets:
+            dist = np.hypot(wn - d["n"], we - d["e"])
+            i = int(np.argmin(dist))
+            if dist[i] <= max(float(wr[i]), 0.10):
+                matched += 1
+                seen[i] = True
+                errs.append(float(dist[i]) * 100.0)
+        return {
+            "detections": len(dets),
+            "det_recall": round(float(seen.mean()), 4),
+            "det_precision": round(matched / len(dets), 4),
+            "det_center_err_cm": {"median": round(float(np.median(errs)), 2),
+                                  "p95": round(float(np.percentile(errs, 95)), 2)} if errs else None,
+            "undetected_weed_ids": [w["id"] for w, s in zip(weeds, seen, strict=True) if not s],
+        }
+
+    def self_diagnostics(self) -> dict[str, Any]:
+        """SpotOn's own counters from the STATUS stream, plus the safety invariant."""
+        rows = read_csv_dicts(self.run_dir / "status.csv")
+        if not rows:
+            return {"status_rows": 0}
+        pl = self.cfg["planner"]
+        limit_ms = float(pl["tel_timeout_ms"]) + float(pl["tick_ms"])
+        t = np.array([r["qnx_ns"] for r in rows]) / 1e6
+        dt = np.diff(t, prepend=t[0])
+        dt = np.where((dt < 0) | (dt > 1000.0), 0.0, dt)  # a restart resets nothing but be safe
+        failsafe = np.array([r["failsafe"] for r in rows])
+        advisory = np.array([r["advisory"] for r in rows])
+        # Invariant (SPEC section 8): no valve open while telemetry is stale, unless the
+        # operator chose the blanket fallback.
+        violations = sum(1 for r in rows if int(r["fallback"]) != proto.FALLBACK_BLANKET
+                         and r["tel_age_ms"] > limit_ms and int(r["out0"]) != 0)
+
+        def last_max(key: str) -> int:
+            return int(max(r[key] for r in rows))
+
+        return {
+            "status_rows": len(rows),
+            "overruns": last_max("overruns"),
+            "det_rx": last_max("det_rx"),
+            "det_bad": last_max("det_bad"),
+            "det_dropped": last_max("det_dropped"),
+            "windows_late": last_max("windows_late"),
+            "windows_missed": last_max("windows_missed"),
+            "boom_restarts": last_max("boom_restarts"),
+            "boom_down_ms": last_max("boom_down_ms"),
+            "failsafe_ms": {name: round(float(dt[failsafe == i].sum()), 1)
+                            for i, name in enumerate(proto.FAILSAFE_NAMES) if i > 0},
+            "advisory_ms": round(float(dt[advisory != 0].sum()), 1),
+            "invariant_violations": int(violations),
+        }
+
+    def evaluate(self) -> dict[str, Any]:
+        edges = read_csv_dicts(self.run_dir / "edges.csv")
+        ivs = build_intervals(edges, self.traj.t1)
+        rng = np.random.default_rng(int(self.run.get("seed", 0)) + 1000)
+        jitter = float(self.plant["jitter_s"])
+        # Paired comparison: the same window on the same nozzle gets the same valve
+        # jitter in every bank, so banks differ only by their trigger.
+        draws: dict[tuple[int, int, int], tuple[float, float]] = {}
+        seq: dict[tuple[int, int], int] = {}
+        for iv in ivs:
+            k = seq.get((iv.bank, iv.nozzle), 0)
+            seq[(iv.bank, iv.nozzle)] = k + 1
+            if (iv.nozzle, k, 0) not in draws:
+                draws[(iv.nozzle, k, 0)] = (float(rng.normal(0, jitter)),
+                                            float(rng.normal(0, jitter)))
+            e1, e2 = draws[(iv.nozzle, k, 0)]
+            iv.t_on_eff_us = iv.t_on_us + (float(self.plant["lag_open_s"]) + e1) * 1e6
+            iv.t_off_eff_us = iv.t_off_us + (float(self.plant["lag_close_s"]) + e2) * 1e6
+
+        target = self.target_mask()
+        blanket_l = self.blanket_liters()
+        banks: dict[str, Any] = {}
+        self.masks: dict[str, np.ndarray] = {}
+        for bank, mode in enumerate(self.cfg["boom"]["banks"]):
+            banks[mode] = self.evaluate_bank(bank, [i for i in ivs if i.bank == bank], target,
+                                             blanket_l)
+            self.masks[mode] = self.last_mask
+        return {
+            "run_id": self.run.get("run_id"),
+            "profile": self.run.get("profile"),
+            "field": self.run["field"],
+            "seed": self.run.get("seed"),
+            "tags": self.run.get("tags", {}),
+            "truth_source": "LOCAL_POSITION_NED (estimate)" if self.truth_is_estimate
+            else "HIL_STATE_QUATERNION",
+            "duration_s": round((self.traj.t1 - self.traj.t0) / 1e6, 2),
+            "blanket_liters": round(blanket_l, 4),
+            "banks": banks,
+            "perception": self.perception_metrics(),
+            "self": self.self_diagnostics(),
+            "plant_assumptions": self.plant,
+        }
+
+
+def evaluate_run(run_dir: Path, write: bool = True) -> dict[str, Any]:
+    ev = Evaluator(run_dir)
+    metrics = ev.evaluate()
+    if write:
+        (run_dir / "metrics.json").write_text(json.dumps(metrics, indent=2), encoding="utf-8")
+    return metrics
+
+
+def summary_line(metrics: dict[str, Any]) -> str:
+    parts = []
+    for mode, b in metrics["banks"].items():
+        on = b["edge_err_on_cm"]
+        parts.append(f"{mode}: hit {b['hit_rate']} ({b['hits']}/{b['weeds']}), "
+                     f"on-edge p95 {on['p95_abs']} cm, {b['liters']} L")
+    return " | ".join(parts)
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("run_dir", type=Path)
+    args = ap.parse_args()
+    metrics = evaluate_run(args.run_dir)
+    print(summary_line(metrics))
+    print(f"wrote {args.run_dir / 'metrics.json'}")
+
+
+if __name__ == "__main__":
+    main()

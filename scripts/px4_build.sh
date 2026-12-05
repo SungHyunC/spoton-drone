@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# Build PX4 SITL with the SIH (simulation-in-hardware) quadrotor, headless.
+#
+# Source build of a pinned tag (docs/SPEC.md section 4.0, method A):
+#   https://docs.px4.io/main/en/sim_sih/
+# The Python build requirements go into their own venv, so nothing is installed
+# system-wide. System packages needed: build-essential cmake ninja-build python3-venv git.
+#
+# Usage: scripts/px4_build.sh            # clones to ~/PX4-Autopilot if missing
+#        PX4_DIR=/path PX4_TAG=v1.18.0 scripts/px4_build.sh
+set -euo pipefail
+
+PX4_DIR="${PX4_DIR:-$HOME/PX4-Autopilot}"
+PX4_TAG="${PX4_TAG:-v1.18.0}"
+PX4_VENV="${PX4_VENV:-$HOME/.venvs/px4}"
+
+if [ ! -d "$PX4_DIR/.git" ]; then
+  git clone --depth 1 --branch "$PX4_TAG" --recursive --shallow-submodules -j8 \
+    https://github.com/PX4/PX4-Autopilot.git "$PX4_DIR"
+fi
+
+if [ ! -x "$PX4_VENV/bin/python" ]; then
+  python3 -m venv "$PX4_VENV"
+  "$PX4_VENV/bin/pip" install -q --upgrade pip
+  "$PX4_VENV/bin/pip" install -q -r "$PX4_DIR/Tools/setup/requirements.txt"
+fi
+
+# Keep the build PATH short: on WSL the inherited Windows PATH has spaces and
+# parentheses that break some build steps.
+export PATH="$PX4_VENV/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+
+cd "$PX4_DIR"
+echo "PX4 $(git describe --tags) in $PX4_DIR"
+make px4_sitl_sih
+ls -la build/px4_sitl_sih/bin/px4
