@@ -27,9 +27,10 @@ fixed delay after detection, opening when the nozzle is above the weed, and the 
 SpotOn prediction. An evaluator on the host computes where each spray strip landed
 and how many weeds each mode hit.
 
-The system closes the valves when telemetry or the detector stops, and a watchdog in
-the valve driver closes them if the scheduler stops. A killed driver or scheduler is
-restarted and continues.
+The scheduler closes the valves when telemetry or the detector stops. The valve
+driver closes them by itself at once when the scheduler process dies, and after 50 ms
+when the scheduler is alive but silent. A killed driver or scheduler is restarted on
+its own, and spraying continues.
 
 ## How we built it
 
@@ -39,10 +40,10 @@ restarted and continues.
   - `spraysched`, the scheduler: a message channel for input and an executor thread
     on a 1 ms pulse timer.
   - `bridge`, which receives MAVLink telemetry and detections over UDP and passes
-    them on with QNX messages. The detection thread uses sporadic scheduling so that
-    a flood of detections cannot starve telemetry.
+    them on with QNX messages. The detection thread runs below telemetry with a
+    sporadic-scheduling budget, as a guard against a flood of detections.
   - All three run as non-root users. Path permissions let only the scheduler drive
-    the valves. SLM starts them in order and restarts them.
+    the valves. SLM starts them in order and restarts the one that died.
 - **Host PC.** PX4 SIH simulates the quadrotor. Python tools generate the field,
   render the camera view, detect weeds, record everything, and evaluate the spray
   strips against the true weed positions. Rerun shows the flight.
@@ -60,6 +61,15 @@ restarted and continues.
 - Deciding what not to correct. The position estimate lags the true position by a
   few milliseconds, but detections are placed with the same estimate, so the error
   cancels and a correction would have made things worse.
+- Our own fault injection found a hole in our fail-safe. Once SLM restarted only the
+  killed scheduler, the new one was back before the driver's 50 ms watchdog expired,
+  kept the watchdog quiet, and did not know about the valves its predecessor had
+  opened. The driver now closes the valves the moment its client's connection closes,
+  and a new scheduler starts by closing everything.
+- The virtual test bed itself. Two time services were steering the host clock against
+  each other, so the simulated vehicle and the guest disagreed about time by tens of
+  milliseconds. We added a clock check that runs before every flight and refuses to
+  fly when the clocks are not steady.
 
 ## Accomplishments that we're proud of
 
