@@ -77,6 +77,13 @@ def count_events(edges: list[dict[str, float]], cause: int, gap_ns: float = 5e6)
     return sum(1 for i, t in enumerate(times) if i == 0 or t - times[i - 1] > gap_ns)
 
 
+def counter_gain(values: list[int]) -> int:
+    """What a STATUS counter gained during the recording. The counters run from the start
+    of the scheduler (or of the run): they carry over from earlier flights and begin
+    again at zero when the scheduler is restarted."""
+    return sum(b - a if b >= a else b for a, b in zip(values, values[1:], strict=False))
+
+
 class Evaluator:
     def __init__(self, run_dir: Path, plant_override: dict[str, float] | None = None) -> None:
         self.run_dir = run_dir
@@ -326,11 +333,7 @@ class Evaluator:
                          and r["tel_age_ms"] > limit_ms and int(r["out0"]) != 0)
 
         def counted(key: str) -> int:
-            """What a counter gained during the recording. The counters run from the start
-            of the scheduler (or of the run): they carry over from earlier flights and
-            begin again at zero when the scheduler is restarted."""
-            v = [int(r[key]) for r in rows]
-            return sum(b - a if b >= a else b for a, b in zip(v, v[1:], strict=False))
+            return counter_gain([int(r[key]) for r in rows])
 
         return {
             "status_rows": len(rows),
