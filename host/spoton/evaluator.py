@@ -376,8 +376,15 @@ class Evaluator:
             unique.setdefault((e["qnx_ns"], int(e["bank"]), int(e["nozzle"]), int(e["state"])), e)
         duplicates = len(edges) - len(unique)
         edges = list(unique.values())
+        # It also sends edges of earlier flights that are still in the ring: drop what
+        # happened before this recording started (first STATUS datagram).
+        status = read_csv_dicts(self.run_dir / "status.csv")
+        t_first = min((r["qnx_ns"] for r in status), default=0.0) - 1e9
+        stale = sum(1 for e in edges if e["qnx_ns"] < t_first)
+        edges = [e for e in edges if e["qnx_ns"] >= t_first]
         timing = self.retime_edges(edges)
         timing["duplicate_edges_dropped"] = duplicates
+        timing["stale_edges_dropped"] = stale
         # Watchdog edges carry the scheduler's silence in ms (qnx/common/boom_api.h).
         wd = [e["planned_s_m"] for e in edges if int(e["cause"]) == proto.CAUSE_WATCHDOG]
         timing["watchdog_trips"] = len({e["qnx_ns"] for e in edges
