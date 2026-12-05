@@ -33,8 +33,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "host"))
 
+from spoton.config import load_config  # noqa: E402
+
 FAULT = "scripts/fault.sh"
-SEEDS = (1, 2, 3)
+SCHED = load_config(None)["sched"]
 
 
 @dataclass
@@ -51,8 +53,10 @@ class Exp:
     variant: str = ""                   # distinguishes design and ablation runs
 
 
-# cpuhog runs at most 60 s per call, so one is started at the beginning of every lane.
-HOG = tuple(f"{lane}:0.02:{FAULT} cpuhog -p 40 -d 25" for lane in range(3))
+# E4: spinning threads on every CPU of the guest while the vehicle sprays. cpuhog runs at
+# most 60 s per call, so one is started at the beginning of every lane; it ends in the
+# turn, before the next one is started (the guest's sshd sits below the load).
+HOG = tuple(f"{lane}:0.02:{FAULT} cpuhog -p {SCHED['cpuhog_prio']} -d 25" for lane in range(3))
 
 EXPERIMENTS: list[Exp] = [
     Exp("E1", "constant speed", ("const3", "const5", "const7")),
@@ -61,7 +65,8 @@ EXPERIMENTS: list[Exp] = [
     Exp("E4", "CPU load below the executor (design)", hooks=HOG, needs_guest=True,
         variant="design"),
     Exp("E4", "CPU load above the executor (ablation)", hooks=HOG, needs_guest=True,
-        guest_env={"SPOTON_SCHED_ARGS": "-p 20"}, variant="ablation"),
+        guest_env={"SPOTON_SCHED_ARGS": f"-p {SCHED['ablation_exec_prio']}"},
+        variant="ablation"),
     Exp("E5", "detection flood, det_rx sporadic (design)",
         hooks=(f"1:0.05:{FAULT} detflood 15",), variant="design"),
     Exp("E5", "detection flood, det_rx FIFO above telemetry (ablation)",

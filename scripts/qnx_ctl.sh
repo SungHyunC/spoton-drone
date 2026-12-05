@@ -7,7 +7,7 @@
 #   slm (default)  the QNX System Launch and Monitor with qnx/slm/spoton-slm.xml
 #   sup            qnx/tools/spotsup, our own small supervisor (same order, same
 #                  restart behaviour); also the way to pass experiment options:
-#        SPOTON_SCHED_ARGS="-p 20"       executor priority override (design ablation E4)
+#        SPOTON_SCHED_ARGS="-p 12"       executor priority override (design ablation E4)
 #        SPOTON_BRIDGE_ARGS="-D fifo:55" det_rx as plain FIFO (design ablation E5)
 set -euo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/qnx_env.sh"

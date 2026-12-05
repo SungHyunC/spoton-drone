@@ -956,8 +956,9 @@ sched:                         # QNX priorities: 1-63 need no ability; 64-253 ne
   tel_prio: 50
   boom_wd_prio: 55
   det_sporadic: {prio: 30, low_prio: 10, budget_ms: 2, period_ms: 20, max_repl: 8}
-  out_prio: 12
-  cpuhog_prio: 40              # E4: below exec/tel, above det
+  out_prio: 20                 # edge and status reports; the target image's network stack runs at 21
+  cpuhog_prio: 15              # E4 background load: below everything SpotOn needs, that stack included
+  ablation_exec_prio: 12       # E4 ablation: the executor moved below that load
 
 plant:                         # "true" physics, used only by the host evaluator
   lag_open_s: 0.060

@@ -1,14 +1,14 @@
 /*
  * cpuhog - controlled CPU load for the SpotOn priority experiment (E4).
  *
- * Starts threads that spin at one SCHED_FIFO priority for a limited time. SpotOn's
- * executor and telemetry threads are designed to sit above this load; the
- * experiment checks that SpotOn's own spray metrics do not change. It measures
- * nothing about the operating system.
+ * Starts threads that spin at one SCHED_FIFO priority for a limited time. Every
+ * thread SpotOn needs for spraying, and the network stack that feeds them, is
+ * designed to sit above this load; the experiment checks that SpotOn's own spray
+ * metrics do not change. It measures nothing about the operating system.
  *
  *   cpuhog [-n threads] [-p priority] [-d seconds]
  *     -n  number of spinning threads (default: one per CPU)
- *     -p  SCHED_FIFO priority, 1..63 (default 40)
+ *     -p  SCHED_FIFO priority, 1..63 (default 15, sched.cpuhog_prio in the config)
  *     -d  duration, default 20 s, at most 60 s. The limit is not optional: a
  *         runaway FIFO spinner would make the guest unusable.
  */
@@ -43,7 +43,7 @@ int main(int argc, char *argv[])
     pthread_attr_t attr;
     struct timespec end;
     long ncpu = sysconf(_SC_NPROCESSORS_ONLN);
-    int n = ncpu > 0 ? (int)ncpu : 1, prio = 40, seconds = 20, opt, i, rc;
+    int n = ncpu > 0 ? (int)ncpu : 1, prio = 15, seconds = 20, opt, i, rc;
 
     while ((opt = getopt(argc, argv, "n:p:d:")) != -1) {
         switch (opt) {

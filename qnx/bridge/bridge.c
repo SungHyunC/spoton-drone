@@ -433,7 +433,7 @@ int main(int argc, char *argv[])
     cfg.rate_local_pos_hz = conf_double(&conf, "px4.rates_hz.LOCAL_POSITION_NED", 100.0);
     cfg.rate_attitude_hz = conf_double(&conf, "px4.rates_hz.ATTITUDE", 50.0);
     cfg.tel_prio = (int)conf_long(&conf, "sched.tel_prio", 50);
-    cfg.out_prio = (int)conf_long(&conf, "sched.out_prio", 12);
+    cfg.out_prio = (int)conf_long(&conf, "sched.out_prio", 20);
     cfg.det_prio = (int)conf_long(&conf, "sched.det_sporadic.prio", 30);
     cfg.det_low_prio = (int)conf_long(&conf, "sched.det_sporadic.low_prio", 10);
     cfg.det_budget_ms = conf_double(&conf, "sched.det_sporadic.budget_ms", 2.0);

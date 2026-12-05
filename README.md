@@ -85,7 +85,12 @@ Processes and threads on QNX (priorities from `config/spoton.yaml`, section `sch
 | `bridge` | tel_rx | FIFO 50 | parse MAVLink, estimate the clock offset, send telemetry to the scheduler |
 | `spraysched` | rx | inherits the sender's priority | receive messages, hand them to exec through lock-free buffers |
 | `bridge` | det_rx | sporadic 30, low 10, 2 ms per 20 ms | receive detections; a flood of detections cannot starve telemetry |
-| `bridge` | out_tx, status | FIFO 12 | forward valve edges and status to the host |
+| `bridge` | out_tx, status | FIFO 20 | forward valve edges and status to the host |
+
+The network stack of the target image (`io-sock`) runs at priority 21. Telemetry and
+detections pass through it, so SpotOn can only be independent of work that runs below
+21: that is where experiment E4 puts its CPU load (priority 15), and why the reporting
+threads sit at 20.
 
 The planning code (`qnx/spraysched/plan.c`, `core.c`) has no QNX dependency, so the
 same source is compiled on the host for the unit tests.
