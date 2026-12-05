@@ -6,6 +6,7 @@ opencv-python
 pyyaml
 rerun-sdk
 matplotlib
+pillow
 pytest
 ruff
 # MAVSDK 4.0 switched `pip install mavsdk` to native bindings with a different API

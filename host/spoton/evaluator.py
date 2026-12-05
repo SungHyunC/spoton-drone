@@ -613,6 +613,7 @@ class Evaluator:
             e1, e2 = draws[(iv.nozzle, k, 0)]
             iv.t_on_eff_us = iv.t_on_us + (float(self.plant["lag_open_s"]) + e1) * 1e6
             iv.t_off_eff_us = iv.t_off_us + (float(self.plant["lag_close_s"]) + e2) * 1e6
+        self.intervals = ivs    # with the valve's lag and jitter: what spoton.sprayanim draws
 
         target = self.target_mask()
         blanket_l = self.blanket_liters()
