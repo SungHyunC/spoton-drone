@@ -13,6 +13,11 @@ __pycache__/
 # Build outputs
 *.o
 qnx/**/build/
+qnx/build/
+tests/build/
+*.so
+.pytest_cache/
+.ruff_cache/
 
 # Large or generated data (summaries in experiments/summary/ are committed)
 experiments/runs/
