@@ -1,0 +1,50 @@
+<?xml version="1.0"?>
+<!--
+  SpotOn start-up and recovery with the QNX System Launch and Monitor (slm).
+
+  Order: boom (valve driver) -> spraysched (scheduler) -> bridge (network I/O).
+  Each component is restarted when it exits abnormally. All three start as root for
+  the one step that needs it (attaching path names) and then drop to their own
+  user themselves (-U uid:gid):
+
+      boom        uid 801, gid 801 "spray"     owns /dev/boom/ctl and the nozzle files
+      spraysched  uid 802, gid 801 "spray"     may drive the valves
+      bridge      uid 803, gid 802 "spraylog"  may only read /dev/boom/events
+
+  Start on a running system (as root; slogger2 must be running):
+      slm -V -n /dev/slm-spoton -R 30/min /data/spoton/spoton-slm.xml
+  -R raises the default restart limit (2/min) so that fault-injection runs can kill
+  a component several times in a row.
+-->
+<SLM:system>
+    <SLM:component name="boom">
+        <SLM:command>/data/spoton/bin/boom</SLM:command>
+        <SLM:args>-c /data/spoton/spoton.conf -U 801:801 -g 802</SLM:args>
+        <SLM:waitfor wait="pathname">/dev/boom/ctl</SLM:waitfor>
+        <SLM:repair>restart</SLM:repair>
+        <SLM:stop stop="signal">SIGTERM</SLM:stop>
+    </SLM:component>
+
+    <SLM:component name="spraysched">
+        <SLM:depend>boom</SLM:depend>
+        <SLM:command>/data/spoton/bin/spraysched</SLM:command>
+        <SLM:args>-c /data/spoton/spoton.conf -U 802:801</SLM:args>
+        <SLM:waitfor wait="pathname">/dev/name/local/spoton/sched</SLM:waitfor>
+        <SLM:repair>restart</SLM:repair>
+        <SLM:stop stop="signal">SIGTERM</SLM:stop>
+    </SLM:component>
+
+    <SLM:component name="bridge">
+        <SLM:depend>spraysched</SLM:depend>
+        <SLM:command>/data/spoton/bin/bridge</SLM:command>
+        <SLM:args>-c /data/spoton/spoton.conf -U 803:802</SLM:args>
+        <SLM:repair>restart</SLM:repair>
+        <SLM:stop stop="signal">SIGTERM</SLM:stop>
+    </SLM:component>
+
+    <SLM:module name="spoton">
+        <SLM:member>boom</SLM:member>
+        <SLM:member>spraysched</SLM:member>
+        <SLM:member>bridge</SLM:member>
+    </SLM:module>
+</SLM:system>
