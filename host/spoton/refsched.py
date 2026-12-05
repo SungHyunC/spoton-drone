@@ -27,10 +27,10 @@ from pymavlink.dialects.v20 import common as mav
 
 from . import proto
 from .config import REPO_ROOT, load_config
+from .guestconf import guest_conf
 
 LIB_PATH = REPO_ROOT / "tests" / "build" / "libspotplan.so"
 BANKS, MAX_NOZZLES = 3, 8
-MODES = {"full": 0, "distance": 1, "time": 2}
 
 
 class PlanCfg(C.Structure):
@@ -99,32 +99,14 @@ class SpotStatus(C.Structure):
     ]
 
 
-def core_cfg_from_yaml(cfg: dict[str, Any]) -> CoreCfg:
-    """Same mapping as qnx/spraysched/conf.c applies to the generated spoton.conf."""
-    pl, boom, cam = cfg["planner"], cfg["boom"], cfg["camera"]
+def core_cfg_from_yaml(cfg: dict[str, Any], lib: C.CDLL) -> CoreCfg:
+    """Build the executor configuration exactly as the QNX guest does: flatten the YAML
+    into spoton.conf text (guestconf) and let qnx/spraysched/sched_conf.c map it."""
     cc = CoreCfg()
-    p = cc.plan
-    p.n_nozzles = int(boom["n_nozzles"])
-    p.max_windows_per_nozzle = int(pl["max_windows_per_nozzle"])
-    for i, name in enumerate(boom["banks"]):
-        p.mode[i] = MODES[name]
-    p.spacing_m, p.band_m, p.x_boom_m = boom["spacing_m"], boom["band_m"], boom["x_boom_m"]
-    p.tick_s = pl["tick_ms"] / 1000.0
-    p.lag_open_s, p.lag_close_s = pl["lag_open_s"], pl["lag_close_s"]
-    p.drift_tau_s, p.margin_m, p.gap_merge_m = pl["drift_tau_s"], pl["margin_m"], pl["gap_merge_m"]
-    p.v_nom_mps, p.v_min_mps = pl["v_nom_mps"], pl["v_min_mps"]
-    p.min_on_s, p.min_off_s = pl["min_on_s"], pl["min_off_s"]
-    p.heading_tol_deg = pl["heading_tol_deg"]
-    p.heading_drop_s = pl.get("heading_drop_s", 2.0)
-    p.extrap_max_s = pl["extrap_max_s"]
-    p.conf_min = cfg["detector"]["conf_min"]
-    cc.tel_timeout_s = pl["tel_timeout_ms"] / 1000.0
-    cc.hb_timeout_s = pl["hb_timeout_ms"] / 1000.0
-    cc.frames_stall_s = pl.get("frames_stall_s", 1.0)
-    cc.tel_fresh_needed = int(pl.get("tel_fresh_needed", 3))
-    cc.v_max_mps = pl["v_max_mps"]
-    cc.visible_ahead_m = cam["ahead_m"] + cam["footprint_m"][0] / 2.0
-    cc.fallback = proto.FALLBACK_BLANKET if pl["fallback"] == "blanket" else proto.FALLBACK_STOP
+    err = C.create_string_buffer(128)
+    text = guest_conf(cfg).encode("utf-8")
+    if lib.sched_conf_from_text(text, C.byref(cc), err, C.c_size_t(len(err))) != 0:
+        raise ValueError(f"spoton.conf: {err.value.decode()}")
     return cc
 
 
@@ -158,7 +140,7 @@ class Core:
         self.lib.core_sizeof.restype = C.c_uint32
         self.buf = C.create_string_buffer(self.lib.core_sizeof())
         self.core = C.byref(self.buf)
-        self.cfg = core_cfg_from_yaml(cfg)
+        self.cfg = core_cfg_from_yaml(cfg, self.lib)
         self.lib.core_init(self.core, C.byref(self.cfg))
         self.tel = CoreTel()
         self.out = (PlanOut * BANKS)()

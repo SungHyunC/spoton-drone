@@ -8,7 +8,21 @@
 #define SPOTON_IPC_H
 
 #include <stdint.h>
+
+#ifdef __QNXNTO__
 #include <sys/iomsg.h>
+#include <sys/neutrino.h>
+#else
+/* Host builds (unit tests of the pure C parts) only need the message layouts. */
+#define _IO_MAX 0x1FF
+struct _pulse {
+    uint16_t type, subtype;
+    int8_t   code;
+    uint8_t  zero[3];
+    union { int sival_int; void *sival_ptr; } value;
+    int32_t  scoid;
+};
+#endif
 
 #include "spoton_proto.h"
 

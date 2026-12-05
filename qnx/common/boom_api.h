@@ -41,7 +41,11 @@ typedef struct {
 #define BOOM_DEVCTL_ALL_OFF   __DIOT(_DCMD_MISC, 0x03, uint32_t) /* cause */
 #define BOOM_DEVCTL_GET       __DIOF(_DCMD_MISC, 0x04, boom_state_t)
 
-/* One valve edge. state: 1 = opened, 0 = closed. cause: CAUSE_* in spoton_proto.h. */
+/*
+ * One valve edge. state: 1 = opened, 0 = closed. cause: CAUSE_* in spoton_proto.h.
+ * For edges written by the watchdog (CAUSE_WATCHDOG) planned_s_m is reused: it holds
+ * the time in milliseconds since the last SET or KEEPALIVE.
+ */
 typedef struct {
     uint64_t qnx_ns; /* CLOCK_MONOTONIC right after the register write */
     uint32_t window_id;

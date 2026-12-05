@@ -30,3 +30,14 @@ logs/
 .dupcheck/
 .DS_Store
 data/fields/_test_*/
+
+# Fetched by scripts/fetch_mavlink.sh
+third_party/mavlink/c_library_v2/
+
+# Local guest settings
+.spoton.env
+.guest_ip
+
+# Development runs with the host reference scheduler
+experiments/runs_dev/
+experiments/summary_dev/
