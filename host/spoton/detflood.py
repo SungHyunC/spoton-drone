@@ -16,6 +16,7 @@ import time
 
 from . import proto
 from .config import load_config
+from .hostclock import steady_ns
 
 
 def main() -> None:
@@ -35,9 +36,9 @@ def main() -> None:
     payload = proto.pack_det(0, 0, 0, 0, dets)
 
     batch = max(1, int(args.rate / 1000.0))  # send in 1 ms batches
-    t0 = time.monotonic()
+    t0 = steady_ns() / 1e9
     sent = 0
-    while (now := time.monotonic()) - t0 < args.seconds:
+    while (now := steady_ns() / 1e9) - t0 < args.seconds:
         due = int((now - t0) * args.rate)
         for _ in range(min(due - sent, batch * 20)):
             try:
@@ -46,7 +47,7 @@ def main() -> None:
                 pass
             sent += 1
         time.sleep(0.0005)
-    dt = time.monotonic() - t0
+    dt = steady_ns() / 1e9 - t0
     print(f"detflood: {sent} datagrams in {dt:.1f} s ({sent / dt:.0f}/s) to {guest[0]}:{guest[1]}",
           flush=True)
 

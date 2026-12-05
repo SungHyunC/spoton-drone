@@ -4,8 +4,9 @@
  * Four threads, each with the scheduling its job deserves:
  *
  *   tel_rx  SCHED_FIFO sched.tel_prio. PX4 telemetry (MAVLink v2 over UDP) ->
- *           clock offset estimate -> IPC_TEL to spraysched with MsgSend(). Also
- *           sends the 1 Hz heartbeat and the message-rate requests to PX4.
+ *           clock offset estimate (from PX4's TIMESYNC messages, clocksync.h) ->
+ *           IPC_TEL to spraysched with MsgSend(). Also sends the 1 Hz heartbeat and
+ *           the message-rate requests to PX4.
  *   det_rx  SCHED_SPORADIC (sched.det_sporadic). SPOT datagrams from the host
  *           (detections, heartbeat, commands) are validated and forwarded. A flood
  *           of detections can only use this thread's budget at its normal priority;
@@ -67,7 +68,7 @@ static struct {
     struct sockaddr_in host_spot, host_mav;
     int    guest_mav_port, guest_spot_port;
     int    sysid, compid;
-    double rate_local_pos_hz, rate_attitude_hz;
+    double rate_local_pos_hz, rate_attitude_hz, rate_timesync_hz;
     int    tel_prio, out_prio;
     int    det_prio, det_low_prio, det_max_repl;
     double det_budget_ms, det_period_ms;
@@ -148,7 +149,7 @@ static void *tel_rx_thread(void *arg)
     sched_conn_t conn = { -1, 0, 0 };
     ipc_tel_t tel;
     int64_t next_hb = 0, next_rates = 0;
-    int fd, i;
+    int fd, i, synced = -1;
 
     (void)arg;
     pthread_setname_np(pthread_self(), "tel_rx");
@@ -157,7 +158,7 @@ static void *tel_rx_thread(void *arg)
         exit(EXIT_FAILURE);
     }
     tel_parser_init(&parser);
-    clocksync_init(&clock, 500000000LL);
+    clocksync_init(&clock, 0);
 
     for (;;) {
         ssize_t n = recv(fd, buf, sizeof(buf), 0);
@@ -166,9 +167,18 @@ static void *tel_rx_thread(void *arg)
         if (n > 0) {
             int k = tel_parser_feed(&parser, buf, (size_t)n, samples, 16);
 
+            /* PX4 stamps a TIMESYNC message as it sends it: these carry the clock. */
+            for (i = 0; i < parser.n_clock; i++) {
+                int64_t off = clocksync_observe(&clock, now, parser.clock_ns[i], CLOCKSYNC_SENT);
+
+                atomic_store_explicit(&offset_ns, off, memory_order_relaxed);
+            }
             for (i = 0; i < k; i++) {
                 const tel_sample_t *s = &samples[i];
-                int64_t off = clocksync_update(&clock, now, (int64_t)s->time_boot_ms * 1000000LL);
+                /* A position sample's stamp is the sample's own time; it only serves as
+                 * a clock observation while there is no TIMESYNC (clocksync.h). */
+                int64_t off = clocksync_observe(&clock, now, (int64_t)s->time_boot_ms * 1000000LL,
+                                                CLOCKSYNC_SAMPLE);
 
                 atomic_store_explicit(&offset_ns, off, memory_order_relaxed);
                 memset(&tel, 0, sizeof(tel));
@@ -184,6 +194,11 @@ static void *tel_rx_thread(void *arg)
                 tel.vd = s->vd;
                 tel.yaw = s->yaw;
                 sched_send(&conn, &tel, sizeof(tel), NULL, 0);
+            }
+            if (clock.valid && clock.synced != synced) {
+                synced = clock.synced;
+                logmsg(PROG, "clock: %s", synced ? "aligned with PX4's TIMESYNC messages"
+                       : "no TIMESYNC messages, aligned with the stamps of the position samples");
             }
         }
         if (now >= next_hb) {
@@ -202,6 +217,9 @@ static void *tel_rx_thread(void *arg)
             sendto(fd, tx, len, 0, (struct sockaddr *)&cfg.host_mav, sizeof(cfg.host_mav));
             len = tel_pack_rate_request(tx, (uint8_t)cfg.sysid, (uint8_t)cfg.compid,
                                         parser.px4_sysid, TEL_MSG_ATTITUDE, cfg.rate_attitude_hz);
+            sendto(fd, tx, len, 0, (struct sockaddr *)&cfg.host_mav, sizeof(cfg.host_mav));
+            len = tel_pack_rate_request(tx, (uint8_t)cfg.sysid, (uint8_t)cfg.compid,
+                                        parser.px4_sysid, TEL_MSG_TIMESYNC, cfg.rate_timesync_hz);
             sendto(fd, tx, len, 0, (struct sockaddr *)&cfg.host_mav, sizeof(cfg.host_mav));
             next_rates = now + RATES_NS;
         }
@@ -476,6 +494,7 @@ int main(int argc, char *argv[])
     cfg.compid = (int)conf_long(&conf, "network.mav_compid", 191);
     cfg.rate_local_pos_hz = conf_double(&conf, "px4.rates_hz.LOCAL_POSITION_NED", 100.0);
     cfg.rate_attitude_hz = conf_double(&conf, "px4.rates_hz.ATTITUDE", 50.0);
+    cfg.rate_timesync_hz = conf_double(&conf, "px4.rates_hz.TIMESYNC", 20.0);
     cfg.tel_prio = (int)conf_long(&conf, "sched.tel_prio", 50);
     cfg.out_prio = (int)conf_long(&conf, "sched.out_prio", 20);
     cfg.det_prio = (int)conf_long(&conf, "sched.det_sporadic.prio", 30);

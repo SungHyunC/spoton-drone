@@ -14,6 +14,8 @@ Fault injection (affects only the copies sent to the guest):
   --drop-to-guest-at S --drop-ms MS   one outage, S seconds after the first PX4 datagram
   --delay-ms MS                       constant extra delay
   control port (default 127.0.0.1:14599): send b"drop <ms>" or b"delay <ms>" at run time
+These times are counted on the host's raw clock (hostclock.py), like everything else
+the test bed measures.
 
 Usage: python -m spoton.mav_relay [--guest-ip IP]
 """
@@ -24,9 +26,9 @@ import argparse
 import collections
 import select
 import socket
-import time
 
 from .config import load_config
+from .hostclock import steady_ns
 
 CONTROL_PORT = 14599
 
@@ -52,17 +54,17 @@ def run(args: argparse.Namespace) -> None:
     delayed: collections.deque[tuple[float, bytes]] = collections.deque()
     t_first = 0.0
     n_px4 = n_back = n_dropped = 0
-    t_report = time.monotonic()
+    t_report = steady_ns() / 1e9
     print(f"mav_relay: :{net['relay_port']} <-> px4 127.0.0.1:{px4_port}, guest {guest[0]}:"
           f"{guest[1]}, tees {tees[0][1]}/{tees[1][1]}", flush=True)
 
     while True:
         timeout = 0.5
-        now = time.monotonic()
+        now = steady_ns() / 1e9
         if delayed:
             timeout = max(0.0, min(timeout, delayed[0][0] - now))
         ready, _, _ = select.select([sock, ctl], [], [], timeout)
-        now = time.monotonic()
+        now = steady_ns() / 1e9
 
         while delayed and delayed[0][0] <= now:
             sock.sendto(delayed.popleft()[1], guest)

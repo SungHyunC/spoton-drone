@@ -143,7 +143,8 @@ class TelSample(C.Structure):
 class TelParser(C.Structure):
     _fields_ = [("yaw", C.c_float), ("have_yaw", C.c_int), ("px4_sysid", C.c_uint8),
                 ("n_heartbeat", C.c_uint32), ("n_attitude", C.c_uint32),
-                ("n_local_pos", C.c_uint32), ("n_other", C.c_uint32)]
+                ("n_local_pos", C.c_uint32), ("n_other", C.c_uint32),
+                ("n_timesync", C.c_uint32), ("n_clock", C.c_int), ("clock_ns", C.c_int64 * 4)]
 
 
 def test_tel_parser_reads_px4_stream() -> None:
@@ -177,6 +178,18 @@ def test_tel_parser_reads_px4_stream() -> None:
     corrupt[12] ^= 0xFF                         # payload byte: CRC must reject it
     assert feed(bytes(corrupt)) == 0
     assert feed(lp2) == 1                       # and the parser recovers
+
+    # TIMESYNC: only the autopilot's own send stamp (tc1 == 0) is a clock reading
+    stamp = px4.timesync_encode(0, 123_456_000_000).pack(px4)
+    answer = px4.timesync_encode(5, 123_460_000_000).pack(px4)   # a reply to somebody's request
+    gcs = mav.MAVLink(None, srcSystem=255, srcComponent=190)
+    foreign = gcs.timesync_encode(0, 99_000_000).pack(gcs)       # not from the autopilot
+    assert feed(stamp + answer + foreign + lp2) == 1
+    assert parser.n_clock == 1 and parser.clock_ns[0] == 123_456_000_000
+    assert parser.n_timesync == 1
+    assert feed(lp2) == 1 and parser.n_clock == 0                # the stamps of one datagram
+    assert feed(stamp * 6) == 0 and parser.n_clock == 4          # no more than the array holds
+    assert parser.n_timesync == 7
 
 
 def test_tel_messages_built_for_px4() -> None:

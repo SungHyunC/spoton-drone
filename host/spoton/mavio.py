@@ -22,6 +22,7 @@ MSG_ID = {
     "LOCAL_POSITION_NED": mav.MAVLINK_MSG_ID_LOCAL_POSITION_NED,
     "HIL_STATE_QUATERNION": mav.MAVLINK_MSG_ID_HIL_STATE_QUATERNION,
     "GPS_GLOBAL_ORIGIN": mav.MAVLINK_MSG_ID_GPS_GLOBAL_ORIGIN,
+    "TIMESYNC": mav.MAVLINK_MSG_ID_TIMESYNC,
 }
 
 
@@ -66,9 +67,12 @@ class TeeLink:
         self.est_hist: collections.deque[Sample] = collections.deque(maxlen=400)
         self._truth_raw: list[tuple] = []  # truth samples that arrived before the origin
         self.counts: collections.Counter[str] = collections.Counter()
-        # (host ns at receive on the steady clock, PX4 time us) pairs, drained by the recorder
-        # so the evaluator can map clocks without trusting the scheduler's own estimate
-        self.clock_pairs: list[tuple[int, int]] = []
+        # (host ns at receive on the steady clock, PX4 time us, sent) pairs, drained by the
+        # recorder so the evaluator can map clocks without trusting the scheduler's own
+        # estimate. sent = 1: PX4 wrote the stamp as it sent the message (TIMESYNC).
+        # sent = 0: the stamp of the true state in the message, which can be one
+        # simulation step old by the time the message leaves.
+        self.clock_pairs: list[tuple[int, int, int]] = []
 
     def fileno(self) -> int:
         return self.sock.fileno()
@@ -113,7 +117,7 @@ class TeeLink:
                     new_est.append(s)
                 elif kind == "HIL_STATE_QUATERNION":
                     q = m.attitude_quaternion
-                    self.clock_pairs.append((rx_ns, m.time_usec))
+                    self.clock_pairs.append((rx_ns, m.time_usec, 0))
                     raw = (m.time_usec, m.lat / 1e7, m.lon / 1e7, m.alt / 1000.0,
                            m.vx / 100.0, m.vy / 100.0, m.vz / 100.0,
                            quat_to_yaw(q[0], q[1], q[2], q[3]))
@@ -122,6 +126,10 @@ class TeeLink:
                     else:
                         self.truth = self._truth_sample(raw)
                         new_truth.append(self.truth)
+                elif kind == "TIMESYNC":
+                    # tc1 == 0: the autopilot's own stamp, not an answer to a request
+                    if m.tc1 == 0 and m.ts1 > 0 and m.get_srcComponent() == 1:
+                        self.clock_pairs.append((rx_ns, m.ts1 // 1000, 1))
                 elif kind in ("GPS_GLOBAL_ORIGIN", "HOME_POSITION") and self.origin is None:
                     if kind == "GPS_GLOBAL_ORIGIN":
                         self.origin = (m.latitude / 1e7, m.longitude / 1e7, m.altitude / 1000.0)

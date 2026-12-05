@@ -4,7 +4,7 @@
  *
  * Uses the MAVLink C library v2 (common dialect, header only, MIT licensed
  * generated code; fetched by scripts/fetch_mavlink.sh). No OS calls, so it is
- * unit-tested on the host against pymavlink (tests/test_bridge_parse.py).
+ * unit-tested on the host against pymavlink (tests/test_guest_c.py).
  */
 #ifndef SPOTON_TEL_PARSE_H
 #define SPOTON_TEL_PARSE_H
@@ -14,7 +14,9 @@
 
 #define TEL_MSG_ATTITUDE           30
 #define TEL_MSG_LOCAL_POSITION_NED 32
+#define TEL_MSG_TIMESYNC           111
 #define TEL_TX_MAX                 64 /* enough for any message built here */
+#define TEL_CLOCK_MAX              4  /* TIMESYNC stamps kept from one datagram */
 
 typedef struct {
     uint32_t time_boot_ms;
@@ -26,14 +28,19 @@ typedef struct {
     float    yaw;
     int      have_yaw;
     uint8_t  px4_sysid;      /* learned from the autopilot heartbeat, default 1 */
-    uint32_t n_heartbeat, n_attitude, n_local_pos, n_other;
+    uint32_t n_heartbeat, n_attitude, n_local_pos, n_other, n_timesync;
+    /* The autopilot's clock (ns since its boot) in the TIMESYNC messages of the last
+     * datagram fed: it writes that stamp as it sends the message. */
+    int      n_clock;
+    int64_t  clock_ns[TEL_CLOCK_MAX];
 } tel_parser_t;
 
 void tel_parser_init(tel_parser_t *p);
 
 /*
  * Feed one datagram. LOCAL_POSITION_NED messages (once a yaw is known) are written
- * to out[]; returns how many (at most max_out).
+ * to out[]; returns how many (at most max_out). p->clock_ns[0 .. p->n_clock) holds the
+ * TIMESYNC stamps of this datagram.
  */
 int tel_parser_feed(tel_parser_t *p, const uint8_t *buf, size_t len, tel_sample_t *out, int max_out);
 

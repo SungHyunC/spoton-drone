@@ -23,7 +23,8 @@ px4:
   version: v1.18.0             # pin the tag you actually build; record it in the README
   model: sihsim_quadx
   speed_factor: 1              # must stay 1
-  rates_hz: {LOCAL_POSITION_NED: 100, ATTITUDE: 50, HIL_STATE_QUATERNION: 50}
+  # TIMESYNC is what the clocks are aligned with: PX4 stamps it as it sends it
+  rates_hz: {LOCAL_POSITION_NED: 100, ATTITUDE: 50, HIL_STATE_QUATERNION: 50, TIMESYNC: 20}
 
 mission:
   alt_m: 3.0
@@ -107,6 +108,7 @@ clockcheck:                    # the test bed's clocks, all against the host's C
   guest_max_ppm: 200           # pre-flight: rate of the scheduler's clock (two crystals: 100 ppm each)
   px4_max_ppm: 200             # after the flight: rate of the autopilot's simulated clock (evaluator.py)
   px4_max_wander_ms: 2.0       # after the flight: how far that clock strays from a straight line
+  px4_min_time_sync_hz: 2      # after the flight: PX4's TIMESYNC messages must have been arriving
 
 plant:                         # "true" physics, used only by the host evaluator
   lag_open_s: 0.060

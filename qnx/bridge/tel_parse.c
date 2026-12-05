@@ -27,6 +27,7 @@ int tel_parser_feed(tel_parser_t *p, const uint8_t *buf, size_t len, tel_sample_
     int n = 0;
     size_t i;
 
+    p->n_clock = 0;
     for (i = 0; i < len; i++) {
         if (!mavlink_parse_char(MAVLINK_COMM_0, buf[i], &msg, &status)) continue;
         switch (msg.msgid) {
@@ -54,6 +55,19 @@ int tel_parser_feed(tel_parser_t *p, const uint8_t *buf, size_t len, tel_sample_
                 out[n].vd = lp.vz;
                 out[n].yaw = p->yaw;
                 n++;
+            }
+            break;
+        case MAVLINK_MSG_ID_TIMESYNC:
+            if (msg.compid == MAV_COMP_ID_AUTOPILOT1) {
+                mavlink_timesync_t ts;
+
+                /* tc1 == 0: the autopilot's own stamp (ts1), not its answer to
+                 * somebody else's request */
+                mavlink_msg_timesync_decode(&msg, &ts);
+                if (ts.tc1 == 0 && ts.ts1 > 0) {
+                    p->n_timesync++;
+                    if (p->n_clock < TEL_CLOCK_MAX) p->clock_ns[p->n_clock++] = ts.ts1;
+                }
             }
             break;
         default:

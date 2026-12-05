@@ -113,18 +113,21 @@ def core_cfg_from_yaml(cfg: dict[str, Any], lib: C.CDLL) -> CoreCfg:
 class ClockSync:
     """ctypes wrapper around qnx/common/clocksync.c (the QNX bridge uses the same code)."""
 
-    def __init__(self, lib: C.CDLL, block_ns: int = 500_000_000) -> None:
+    SAMPLE, SENT = 0, 1   # CLOCKSYNC_SAMPLE, CLOCKSYNC_SENT
+
+    def __init__(self, lib: C.CDLL, block_ns: int = 0) -> None:
         self.lib = lib
-        self.buf = C.create_string_buffer(512)  # larger than clocksync_t
+        lib.clocksync_sizeof.restype = C.c_size_t
+        self.buf = C.create_string_buffer(int(lib.clocksync_sizeof()))
         lib.clocksync_init.argtypes = [C.c_void_p, C.c_int64]
-        lib.clocksync_update.argtypes = [C.c_void_p, C.c_int64, C.c_int64]
-        lib.clocksync_update.restype = C.c_int64
+        lib.clocksync_observe.argtypes = [C.c_void_p, C.c_int64, C.c_int64, C.c_int]
+        lib.clocksync_observe.restype = C.c_int64
         lib.clocksync_offset_at.argtypes = [C.c_void_p, C.c_int64]
         lib.clocksync_offset_at.restype = C.c_int64
         lib.clocksync_init(self.buf, block_ns)
 
-    def update(self, t_rx_ns: int, t_src_ns: int) -> int:
-        return int(self.lib.clocksync_update(self.buf, t_rx_ns, t_src_ns))
+    def observe(self, t_rx_ns: int, t_src_ns: int, kind: int) -> int:
+        return int(self.lib.clocksync_observe(self.buf, t_rx_ns, t_src_ns, kind))
 
     def offset_at(self, t_ns: int) -> int:
         return int(self.lib.clocksync_offset_at(self.buf, t_ns))
@@ -239,9 +242,14 @@ def run(args: argparse.Namespace) -> None:
                         kind = m.get_type()
                         if kind == "ATTITUDE":
                             yaw = m.yaw
+                        elif kind == "TIMESYNC":
+                            # as in the QNX bridge: PX4's own send stamps carry the clock
+                            if m.tc1 == 0 and m.ts1 > 0 and m.get_srcComponent() == 1:
+                                offset_ns = clock.observe(now, m.ts1, ClockSync.SENT)
                         elif kind == "LOCAL_POSITION_NED":
                             tel_rx += 1
-                            offset_ns = clock.update(now, m.time_boot_ms * 1_000_000)
+                            offset_ns = clock.observe(now, m.time_boot_ms * 1_000_000,
+                                                      ClockSync.SAMPLE)
                             # A constant lag of the PX4 estimate is not compensated on
                             # purpose: detections are georeferenced with the same estimate,
                             # so the lag cancels between seeing a weed and spraying it.

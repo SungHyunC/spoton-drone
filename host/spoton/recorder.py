@@ -47,10 +47,16 @@ VIZ_DT_S = 0.2
 
 
 def git_commit() -> str:
+    """The commit a run was flown from, with "-dirty" when the working tree differs from it.
+
+    experiments/summary/ is left out of that comparison: it is what the report writes from
+    finished runs, and a suite writes it between its flights.
+    """
     try:
         out = subprocess.run(["git", "-C", str(REPO_ROOT), "rev-parse", "--short", "HEAD"],
                              capture_output=True, text=True, check=True).stdout.strip()
-        dirty = subprocess.run(["git", "-C", str(REPO_ROOT), "status", "--porcelain"],
+        dirty = subprocess.run(["git", "-C", str(REPO_ROOT), "status", "--porcelain", "--", ".",
+                                ":(exclude)experiments/summary"],
                                capture_output=True, text=True, check=True).stdout.strip()
         return out + ("-dirty" if dirty else "")
     except (OSError, subprocess.CalledProcessError):
@@ -134,7 +140,7 @@ def run(args: argparse.Namespace) -> None:
     est_log = CsvLog(run_dir / "est.csv", POSE_COLUMNS)
     edge_log = CsvLog(run_dir / "edges.csv", EDGE_COLUMNS)
     status_log = CsvLog(run_dir / "status.csv", ("host_rx_ns", *proto.STATUS_FIELDS))
-    clock_log = CsvLog(run_dir / "clock.csv", ("host_rx_ns", "px4_us"))
+    clock_log = CsvLog(run_dir / "clock.csv", ("host_rx_ns", "px4_us", "sent"))
 
     field: Field | None = None
     cam: Camera | None = None
