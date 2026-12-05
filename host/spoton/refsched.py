@@ -19,7 +19,6 @@ import argparse
 import ctypes as C
 import select
 import socket
-import time
 from pathlib import Path
 from typing import Any
 
@@ -28,6 +27,7 @@ from pymavlink.dialects.v20 import common as mav
 from . import proto
 from .config import REPO_ROOT, load_config
 from .guestconf import guest_conf
+from .hostclock import steady_ns
 
 LIB_PATH = REPO_ROOT / "tests" / "build" / "libspotplan.so"
 BANKS, MAX_NOZZLES = 3, 8
@@ -214,13 +214,13 @@ def run(args: argparse.Namespace) -> None:
     offset_ns = 0
     seq = run_id = 0
     tel_rx = det_rx = det_bad = overruns = 0
-    next_tick = time.monotonic_ns() + tick_ns
+    next_tick = steady_ns() + tick_ns
     next_status = next_tick
     print(f"refsched (host reference, not the QNX target): mav :{args.mav_port}, "
           f"spot :{net['guest_spot_port']} -> :{net['host_spot_port']}", flush=True)
 
     while True:
-        now = time.monotonic_ns()
+        now = steady_ns()
         if now < next_tick:
             select.select([mav_sock, spot_sock], [], [], (next_tick - now) / 1e9)
         for sock in (mav_sock, spot_sock):
@@ -229,7 +229,7 @@ def run(args: argparse.Namespace) -> None:
                     data = sock.recv(65535, socket.MSG_DONTWAIT)
                 except BlockingIOError:
                     break
-                now = time.monotonic_ns()
+                now = steady_ns()
                 if sock is mav_sock:
                     try:
                         msgs = parser.parse_buffer(data) or []
@@ -270,7 +270,7 @@ def run(args: argparse.Namespace) -> None:
                 else:
                     det_bad += 1
 
-        now = time.monotonic_ns()
+        now = steady_ns()
         if now < next_tick:
             continue
         if now - next_tick > tick_ns:

@@ -28,6 +28,9 @@ from .traj import ClockMap, Traj, read_csv_dicts
 
 OFF_TARGET_TOL_M = 0.10  # spray this far outside a weed window still counts as on target
 SUBPIX_SHIFT = 4
+PX4_BLOCK_NS = 0.5e9     # clock maps: one least-delayed arrival per block of this length
+SCHED_BLOCK_NS = 2.0e9
+CLOCK_LEAD_NS = 10e9     # the clocks are judged from this long before the first edge
 
 
 @dataclass
@@ -75,6 +78,28 @@ def count_events(edges: list[dict[str, float]], cause: int, gap_ns: float = 5e6)
     several edges, bank after bank, a few microseconds apart."""
     times = sorted(e["qnx_ns"] for e in edges if int(e["cause"]) == cause)
     return sum(1 for i, t in enumerate(times) if i == 0 or t - times[i - 1] > gap_ns)
+
+
+def clock_quality(t_local_ns: np.ndarray, t_src_ns: np.ndarray, block_ns: float,
+                  lo_ns: float, hi_ns: float) -> dict[str, float] | None:
+    """How evenly a remote clock ran against the host's raw clock, between two host times.
+
+    From (host receive time, remote timestamp) pairs of a datagram stream:
+      rate_ppm   the remote clock's rate, in ppm away from the host's
+      wander_ms  how far the remote clock strayed from a straight line: the spread of
+                 the least-delayed arrival of every block around that line. A clock
+                 that stops and goes on (a simulated autopilot that stalled) shows here.
+    None when the stream is too short to tell.
+    """
+    t_local_ns = np.asarray(t_local_ns, dtype=np.float64)
+    t_src_ns = np.asarray(t_src_ns, dtype=np.float64)
+    keep = (t_local_ns >= lo_ns) & (t_local_ns <= hi_ns)
+    t_local_ns, t_src_ns = t_local_ns[keep], t_src_ns[keep]
+    if len(t_local_ns) < 10 or t_local_ns.max() - t_local_ns.min() < 4 * block_ns:
+        return None
+    m = ClockMap(t_local_ns, t_src_ns, block=block_ns)
+    return {"rate_ppm": round(-m.slope * 1e6, 1),
+            "wander_ms": round(float(m.o.max() - m.o.min()) / 1e6, 3)}
 
 
 def counter_gain(values: list[int]) -> int:
@@ -362,10 +387,10 @@ class Evaluator:
         status = read_csv_dicts(self.run_dir / "status.csv")
         if len(clock) < 100 or not edges:
             return {"edge_time_source": "scheduler estimate (no clock.csv)"}
-        host_px4 = ClockMap(np.array([r["host_rx_ns"] for r in clock]),
-                            np.array([r["px4_us"] for r in clock]) * 1000.0, block=0.5e9)
+        px4 = np.array([(r["host_rx_ns"], r["px4_us"] * 1000.0) for r in clock])
+        host_px4 = ClockMap(px4[:, 0], px4[:, 1], block=PX4_BLOCK_NS)
         arr = np.array([(r["host_rx_ns"], r["qnx_ns"]) for r in (*status, *edges)])
-        host_sched = ClockMap(arr[:, 0], arr[:, 1], block=2.0e9)
+        host_sched = ClockMap(arr[:, 0], arr[:, 1], block=SCHED_BLOCK_NS)
         qnx = np.array([e["qnx_ns"] for e in edges])
         host_ns = qnx + host_sched.offset(np.array([e["host_rx_ns"] for e in edges]))
         px4_us = host_px4.to_src(host_ns) / 1000.0
@@ -374,7 +399,7 @@ class Evaluator:
             e["px4_us_est"] = float(t)
         return {
             "edge_time_source": "recorder clock map",
-            "px4_clock_rate_vs_host": round(1.0 - host_px4.slope, 5),
+            "clocks": clocks,
             "sched_clock_est_err_ms": {
                 "median": round(float(np.median(diff_ms)), 3),
                 "p95_abs": round(float(np.percentile(np.abs(diff_ms), 95)), 3),
@@ -431,6 +456,23 @@ class Evaluator:
         self.masks: dict[str, np.ndarray] = {}
         for bank, mode in enumerate(self.cfg["boom"]["banks"]):
             banks[mode] = self.evaluate_bank(bank, [i for i in ivs if i.bank == bank], target,
+        # The test bed's clocks while the valves were being commanded, and for a while
+        # before (the scheduler's clock map looks back over its last blocks).
+        lo, hi = float(edge_rx.min()) - CLOCK_LEAD_NS, float(edge_rx.max())
+        lim = self.cfg.get("clockcheck", {})
+        clocks: dict[str, Any] = {
+            "against": "host CLOCK_MONOTONIC_RAW",
+            "px4": clock_quality(px4[:, 0], px4[:, 1], PX4_BLOCK_NS, lo, hi),
+            "sched": clock_quality(arr[:, 0], arr[:, 1], SCHED_BLOCK_NS, lo, hi),
+        }
+        p = clocks["px4"]
+        # Only the autopilot's simulated clock is judged here. The scheduler's clock
+        # is judged before the flight (clockcheck.py): under the fault experiments its
+        # datagrams are delayed on purpose, which this measure cannot tell from wander.
+        clocks["ok"] = bool(
+            p is not None
+            and abs(p["rate_ppm"]) <= float(lim.get("px4_max_ppm", 200.0))
+            and p["wander_ms"] <= float(lim.get("px4_max_wander_ms", 2.0)))
                                              blanket_l)
             self.masks[mode] = self.last_mask
         return {

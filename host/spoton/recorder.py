@@ -37,6 +37,7 @@ from . import proto, viz
 from .camera import Camera, Pose
 from .config import REPO_ROOT, load_config, nozzle_offsets_m
 from .field import Field, load_field, load_truth
+from .hostclock import steady_ns
 from .mavio import Sample, TeeLink
 from .traj import POSE_COLUMNS, CsvLog
 
@@ -206,7 +207,7 @@ def run(args: argparse.Namespace) -> None:
                     data = spot.recv(65535, socket.MSG_DONTWAIT)
                 except BlockingIOError:
                     break
-                rx_ns = time.monotonic_ns()
+                rx_ns = steady_ns()
                 hdr = proto.parse_hdr(data)
                 if hdr is None:
                     n_bad += 1

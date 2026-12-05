@@ -102,10 +102,11 @@ sched:                         # QNX priorities: 1-63 need no ability; 64-253 ne
   cpuhog_prio: 15              # E4 background load: below everything SpotOn needs, that stack included
   ablation_exec_prio: 12       # E4 ablation: the executor moved below that load
 
-clockcheck:                    # pre-flight check of the test bed's clocks (host/spoton/clockcheck.py)
-  seconds: 4
-  host_max_ppm: 500            # CLOCK_MONOTONIC against CLOCK_MONOTONIC_RAW on the host
-  guest_max_ppm: 1000          # scheduler clock against the host clock
+clockcheck:                    # the test bed's clocks, all against the host's CLOCK_MONOTONIC_RAW
+  seconds: 6                   # pre-flight measurement (host/spoton/clockcheck.py)
+  guest_max_ppm: 200           # pre-flight: rate of the scheduler's clock (two crystals: 100 ppm each)
+  px4_max_ppm: 200             # after the flight: rate of the autopilot's simulated clock (evaluator.py)
+  px4_max_wander_ms: 2.0       # after the flight: how far that clock strays from a straight line
 
 plant:                         # "true" physics, used only by the host evaluator
   lag_open_s: 0.060

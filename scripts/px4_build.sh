@@ -36,14 +36,22 @@ echo "PX4 $(git describe --tags) in $PX4_DIR"
 # SpotOn patches (each file explains itself in its header):
 #   hil_state_time_usec.patch      one-line backport from PX4 main: timestamp the ground truth
 #   sih_rtk_grade_sensors.patch    assumption: RTK-grade GNSS and a vibration-isolated IMU
-#   sih_realtime_pacing.patch      keep the simulated clock in step with the wall clock
-for p in hil_state_time_usec sih_rtk_grade_sensors sih_realtime_pacing; do
-  PATCH="$ROOT/third_party/px4/$p.patch"
-  if patch -p1 -R --dry-run -s < "$PATCH" > /dev/null 2>&1; then
-    echo "patch $p: already applied"
-  else
-    patch -p1 < "$PATCH"
-  fi
-done
+#   sih_realtime_pacing.patch      keep the simulated clock in step with real time
+PATCHES="hil_state_time_usec sih_rtk_grade_sensors sih_realtime_pacing"
+applied() { patch -p1 -R --dry-run -s < "$ROOT/third_party/px4/$1.patch" > /dev/null 2>&1; }
+all_applied=1
+for p in $PATCHES; do applied "$p" || all_applied=0; done
+if [ "$all_applied" = 1 ]; then
+  echo "SpotOn patches: already applied"
+else
+  # Start again from the tag's files, so that a patch that has changed replaces its
+  # older version.
+  for p in $PATCHES; do sed -n 's|^+++ b/||p' "$ROOT/third_party/px4/$p.patch"; done |
+    sort -u | xargs git checkout -q --
+  for p in $PATCHES; do
+    patch -p1 -s < "$ROOT/third_party/px4/$p.patch"
+    echo "patch $p: applied"
+  done
+fi
 make px4_sitl_sih
 ls -la build/px4_sitl_sih/bin/px4

@@ -1,17 +1,39 @@
-SpotOn: keep the SIH simulated clock in step with the wall clock.
+SpotOn: keep the SIH simulated clock in step with real time.
 
 SpotOn connects the simulated vehicle to a controller that runs in real time on
-another machine (the QNX guest), so simulated time has to advance at the same
-rate as real time. The stock v1.18.0 lockstep loop sleeps a relative interval
-every step; the overshoot of each sleep accumulates and the simulated clock was
-measured running about 2.4 % slower than the wall clock, unevenly. This patch
-paces the loop against an absolute wall-clock deadline instead.
+another machine (the QNX guest), so simulated time has to advance as evenly as
+that machine's clock does. Two changes to the v1.18.0 lockstep loop:
+
+1. The loop sleeps a relative interval every step. The overshoot of each sleep
+   accumulates, and the simulated clock was measured running about 2.4 % slow,
+   unevenly. It now paces against an absolute deadline.
+
+2. The loop reads the wall clock (gettimeofday), which time services steer. On
+   the WSL2 development host two of them corrected it against each other, by up
+   to 2 % for seconds at a time, and simulated time sped up and slowed down with
+   it. It now reads CLOCK_MONOTONIC_RAW, which no time service adjusts.
 
 Simulation pacing only. Vehicle dynamics, estimator and controllers are stock.
 
 --- a/src/modules/simulation/simulator_sih/sih.cpp
 +++ b/src/modules/simulation/simulator_sih/sih.cpp
-@@ -124,6 +124,7 @@
+@@ -95,9 +95,12 @@
+ // Get current timestamp in microseconds
+ static uint64_t micros()
+ {
+-	struct timeval t;
+-	gettimeofday(&t, nullptr);
+-	return t.tv_sec * ((uint64_t)1000000) + t.tv_usec;
++	// SpotOn: the pace comes from CLOCK_MONOTONIC_RAW. Time services steer the wall
++	// clock and CLOCK_MONOTONIC, on some hosts by whole percent; this clock they
++	// leave alone.
++	struct timespec t;
++	system_clock_gettime(CLOCK_MONOTONIC_RAW, &t);
++	return t.tv_sec * ((uint64_t)1000000) + t.tv_nsec / 1000;
+ }
+ 
+ void Sih::lockstep_loop()
+@@ -124,6 +127,7 @@
  	PX4_INFO("Simulation loop with %d Hz (%d us sim time interval)", rate, sim_interval_us);
  	PX4_INFO("Simulation with %.1fx speedup. Loop with (%d us wall time interval)", (double)speed_factor, rt_interval_us);
  	uint64_t pre_compute_wall_time_us;
@@ -19,15 +41,15 @@ Simulation pacing only. Vehicle dynamics, estimator and controllers are stock.
  
  	while (!should_exit()) {
  		pre_compute_wall_time_us = micros();
-@@ -155,7 +156,23 @@
+@@ -155,7 +159,22 @@
  
  		_achieved_speedup = 0.99f * _achieved_speedup + 0.01f * ((float)sim_interval_us / (float)(
  					    current_wall_time_us - pre_compute_wall_time_us + sleep_time));
 -		usleep(sleep_time);
 +
-+		// Pace against an absolute wall-clock deadline. Sleeping a relative time every
++		// SpotOn: pace against an absolute deadline. Sleeping a relative time every
 +		// step lets the overshoot of each sleep accumulate, and the simulated clock
-+		// then runs a few percent slower than the wall clock.
++		// then runs a few percent slow.
 +		if (_last_actuator_output_time <= 0 || next_wall_time_us == 0
 +		    || current_wall_time_us > next_wall_time_us + 50000) {
 +			next_wall_time_us = current_wall_time_us + sleep_time; // start-up or stall: resync
@@ -36,10 +58,9 @@ Simulation pacing only. Vehicle dynamics, estimator and controllers are stock.
 +			next_wall_time_us += rt_interval_us;
 +		}
 +
-+		const uint64_t wall_now_us = micros();
-+
-+		if (next_wall_time_us > wall_now_us) {
-+			usleep(next_wall_time_us - wall_now_us);
++		// usleep() counts on the steered clock, so it can return a little early
++		for (uint64_t now_us = micros(); now_us < next_wall_time_us; now_us = micros()) {
++			usleep(next_wall_time_us - now_us);
 +		}
  	}
  }

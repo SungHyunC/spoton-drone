@@ -85,10 +85,22 @@ def summarise(runs: list[dict[str, Any]]) -> list[dict[str, Any]]:
             }
         selfs = [m.get("self", {}) for m in ms]
         timing = [m.get("timing", {}) for m in ms]
-        # runs on the guest whose pre-flight clock check (spoton.clockcheck) did not pass
+        # Runs on the guest in which the test bed's clocks were not what it promises: the
+        # check before the flight (spoton.clockcheck, the scheduler's clock) or the check
+        # of the recording (evaluator.clock_quality, the autopilot's clock) did not pass.
         g["clock_check_failed"] = [
             m["_name"] for m, t in zip(ms, timing, strict=True)
-            if m.get("target") == "qnx" and not (t.get("clock_check") or {}).get("ok", False)]
+            if m.get("target") == "qnx" and not (
+                (t.get("clock_check") or {}).get("ok", False)
+                and (t.get("clocks") or {}).get("ok", False))]
+        g["clocks"] = {
+            "guest_preflight_ppm": [
+                ((t.get("clock_check") or {}).get("guest") or {}).get("rate_ppm") for t in timing],
+            "px4_rate_ppm": [((t.get("clocks") or {}).get("px4") or {}).get("rate_ppm")
+                             for t in timing],
+            "px4_wander_ms": [((t.get("clocks") or {}).get("px4") or {}).get("wander_ms")
+                              for t in timing],
+        }
         fs: dict[str, list[float]] = defaultdict(list)
         for s in selfs:
             for name, value in (s.get("failsafe_ms") or {}).items():
@@ -126,6 +138,21 @@ def fmt(s: dict[str, Any] | None, digits: int = 2, pct: bool = False) -> str:
     return f"{s['mean'] * k:.{digits}f}{unit} ({s['min'] * k:.{digits}f}-{s['max'] * k:.{digits}f})"
 
 
+def clock_lines(groups: list[dict[str, Any]]) -> str:
+    """One sentence on the test bed's clocks over all runs (empty without the data)."""
+    def span(key: str) -> tuple[float, float] | None:
+        v = [x for g in groups for x in (g.get("clocks") or {}).get(key, []) if x is not None]
+        return (min(v), max(v)) if v else None
+
+    guest, rate, wander = span("guest_preflight_ppm"), span("px4_rate_ppm"), span("px4_wander_ms")
+    if guest is None or rate is None or wander is None:
+        return ""
+    return ("Test bed clocks, against the host's raw clock: the scheduler's clock ran "
+            f"{guest[0]:+.0f} to {guest[1]:+.0f} ppm (measured before each flight), the "
+            f"autopilot's simulated clock {rate[0]:+.0f} to {rate[1]:+.0f} ppm and strayed "
+            f"at most {wander[1]:.2f} ms from a straight line (measured in each recording).")
+
+
 def markdown(groups: list[dict[str, Any]], e9: dict[str, Any] | None) -> str:
     targets = sorted({t for g in groups for t in g["targets"]})
     lines = ["# SpotOn experiment summary", ""]
@@ -137,9 +164,13 @@ def markdown(groups: list[dict[str, Any]], e9: dict[str, Any] | None) -> str:
                   "PX4 SIH vehicle and simulated field on the host. Simulation results.", ""]
     unsteady = [name for g in groups for name in g.get("clock_check_failed", [])]
     if unsteady:
-        lines += [f"> **Clocks not steady in {len(unsteady)} run(s).** The pre-flight check of the "
-                  "test bed's clocks failed or was skipped, so their timing is not trustworthy: "
-                  f"{', '.join(unsteady)}.", ""]
+        lines += [f"> **Test bed clocks not good in {len(unsteady)} run(s).** The check of the "
+                  "scheduler's clock before the flight, or of the autopilot's simulated clock "
+                  "in the recording, failed or was skipped, so their timing is not "
+                  f"trustworthy: {', '.join(unsteady)}.", ""]
+    clocks = clock_lines(groups)
+    if clocks:
+        lines += [clocks, ""]
     lines += ["Values are the mean over the runs of a row, with (min-max) when they differ.", "",
               "## Trigger modes (E1-E3)", "",
               "| exp | profile | runs | mode | hit rate | strip centre p95 (cm) |"

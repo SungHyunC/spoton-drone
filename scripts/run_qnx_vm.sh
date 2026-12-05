@@ -7,12 +7,21 @@
 # both). No QNX file is part of this repository.
 #
 # "start" runs QEMU with the arguments that the SDP's own launcher uses for this image
-# (mkqnximage --run, see $QNX_SDP/host/common/mkqnximage/qemu/runimage), with two
-# differences: the guest gets no display device (SpotOn needs none; the image default
-# is an SDL window with OpenGL), and the number of virtual CPUs is SPOTON_GUEST_CPUS
-# (default 4; the image default is 8). The guest's serial console is written to
-# $QNX_IMAGE_DIR/output/qemu.out. "start --desktop" calls "mkqnximage --run" unchanged
-# instead.
+# (mkqnximage --run, see $QNX_SDP/host/common/mkqnximage/qemu/runimage), with three
+# differences:
+#   - The guest gets no display device (SpotOn needs none; the image default is an SDL
+#     window with OpenGL).
+#   - The number of virtual CPUs is SPOTON_GUEST_CPUS (default 4; the image default is 8).
+#   - The CPU model is "host,+invtsc" (SPOTON_GUEST_CPU; the launcher uses "host"). With
+#     an invariant TSC, QEMU tells the guest the frequency of the time stamp counter,
+#     which is what the guest's clock counts. Without it the guest measures that
+#     frequency at boot against an emulated timer that follows the host's steered
+#     clock, and its clock is then off by a fixed amount (0.6 % was seen on a WSL2
+#     host). "pidin info" shows the frequency the guest uses, and
+#     "python -m spoton.clockcheck" measures the result. On a host without the feature
+#     QEMU prints a warning and starts anyway.
+# The guest's serial console is written to $QNX_IMAGE_DIR/output/qemu.out.
+# "start --desktop" calls "mkqnximage --run" unchanged instead.
 #
 # Usage: scripts/run_qnx_vm.sh start [--desktop] | stop | ip | status | console [lines]
 #        scripts/run_qnx_vm.sh ssh [command line]      as the image's normal user
@@ -22,6 +31,7 @@ set -euo pipefail
 
 BRIDGE="${SPOTON_BRIDGE:-virbr0}"
 GUEST_CPUS="${SPOTON_GUEST_CPUS:-4}"
+GUEST_CPU="${SPOTON_GUEST_CPU:-host,+invtsc}"
 
 die() { echo "run_qnx_vm: $*" >&2; exit 1; }
 
@@ -78,7 +88,7 @@ case "${1:-}" in
     else
       rm -f output/qemu.out
       qemu-system-x86_64 \
-        -smp "$GUEST_CPUS" --enable-kvm --cpu host -m "${SPOTON_GUEST_RAM:-$OPT_RAM}" \
+        -smp "$GUEST_CPUS" --enable-kvm --cpu "$GUEST_CPU" -m "${SPOTON_GUEST_RAM:-$OPT_RAM}" \
         -drive file=output/disk-qemu.vmdk,if=ide,id=drv0 \
         -netdev "bridge,br=$BRIDGE,id=net0" \
         -device "virtio-net-pci,netdev=net0,mac=$OPT_MACADDR" \

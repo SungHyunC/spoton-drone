@@ -10,11 +10,11 @@ from __future__ import annotations
 import collections
 import math
 import socket
-import time
 from dataclasses import dataclass
 
 from pymavlink.dialects.v20 import common as mav
 
+from .hostclock import steady_ns
 from .traj import EARTH_RADIUS_M, latlon_to_ne, quat_to_yaw
 
 MSG_ID = {
@@ -66,8 +66,8 @@ class TeeLink:
         self.est_hist: collections.deque[Sample] = collections.deque(maxlen=400)
         self._truth_raw: list[tuple] = []  # truth samples that arrived before the origin
         self.counts: collections.Counter[str] = collections.Counter()
-        # (host monotonic ns at receive, PX4 time us) pairs, drained by the recorder so the
-        # evaluator can map clocks without trusting the scheduler's own estimate
+        # (host ns at receive on the steady clock, PX4 time us) pairs, drained by the recorder
+        # so the evaluator can map clocks without trusting the scheduler's own estimate
         self.clock_pairs: list[tuple[int, int]] = []
 
     def fileno(self) -> int:
@@ -95,7 +95,7 @@ class TeeLink:
                 data = self.sock.recv(65535, socket.MSG_DONTWAIT)
             except (BlockingIOError, ConnectionError):
                 break
-            rx_ns = time.monotonic_ns()
+            rx_ns = steady_ns()
             try:
                 msgs = self.parser.parse_buffer(data) or []
             except mav.MAVError:
