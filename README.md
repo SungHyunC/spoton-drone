@@ -5,13 +5,23 @@ edge by distance along the flight path and executes it on a 1 ms tick.**
 
 Entry for the QNX Global Hackathon 2026, category *Robotics & Medical*.
 
+<!-- Demo video: add the link here once the video is uploaded. -->
+
+![One stretch of a recorded flight: the vehicle passes and three trigger modes spray](docs/media/sprayanim.gif)
+
+*One 12 m stretch of a recorded flight (`E2-step7to3-s1`, last lane), at half speed.
+Blue is where the spray landed by the plant model. The vehicle has braked from 7 to
+3 m/s shortly before this stretch, and its speed is still settling. `full` hits all 7
+weeds. `distance`, whose lead is right at 5 m/s, sprays about 30 cm early. `time`
+sprays about 10 cm late: it set each timer when the camera first saw the weed, 5 m
+earlier, when the vehicle was a few percent slower. Whole flight: 67, 9 and 48 of 69
+weeds. Drawn by `python -m spoton.sprayanim`.*
+
 > **Project status (2026-12-06).** Everything builds with `qcc` and runs on the QNX 8.0
-> guest: bridge, scheduler and valve driver start under SLM, and complete flights have
-> been flown against them, including every fault experiment as a procedure check.
-> **The Results section is still empty.** The first flights showed that the clocks of
-> our virtual test bed were not steady (see *Assumptions and limitations*), so no
-> number from them is published; the experiments will be flown again once the
-> pre-flight clock check passes.
+> guest: bridge, scheduler and valve driver start under SLM. The *Results* come from
+> 54 complete flights against that guest, all flown from one commit. Everything
+> is simulated: there is no real sprayer, and the valve and spray models are
+> assumptions.
 
 ## Why
 
@@ -73,7 +83,7 @@ Processes and threads on QNX (priorities from `config/spoton.yaml`, section `sch
 | `boom` | resource manager | the client's priority while serving it; watchdog pulse at 55 | apply valve commands, log edges, close all valves if the scheduler is silent or gone |
 | `bridge` | tel_rx | FIFO 50 | parse MAVLink, keep the offset between the autopilot's clock and the guest's, send telemetry to the scheduler |
 | `spraysched` | rx | inherits the sender's priority | receive messages, hand them to exec through lock-free buffers |
-| `bridge` | det_rx | sporadic 30, low 10, 2 ms per 20 ms | receive detections; a flood of detections cannot starve telemetry |
+| `bridge` | det_rx | sporadic 30, low 10, 2 ms per 20 ms | receive detections; the budget is a guard against a flood of them (experiment E5 did not show that it is needed) |
 | `bridge` | out_tx, status | FIFO 20 | forward valve edges and status to the host |
 
 The network stack of the target image (`io-sock`) runs at priority 21. Telemetry and
@@ -138,22 +148,259 @@ to start the processes with non-default options.
 
 ## Results
 
-**Not measured yet.** The numbers for this section come from
-`scripts/run_experiments.py --target qnx --suite all`, which writes
-`experiments/summary/summary.md` and the charts. They will be copied here once the
-QNX guest is running.
+54 flights, all flown from one commit (`49fb382`, clean work tree) with the scheduler,
+the valve driver and the bridge on the QNX 8.0 guest:
 
-What will be reported, and what will not:
+- 18 for the trigger modes (E1 to E3): six speed profiles, each on three generated
+  fields;
+- 36 with an injected fault, or with one of our own design choices switched off (E4 to
+  E10).
 
-- Reported: SpotOn's own metrics per trigger mode: share of weeds hit, position error
-  of the spray strips, litres used compared with blanket spraying, and the counters
-  the scheduler keeps about itself (missed ticks, dropped detections, failsafe time).
-- Compared: only our own trigger modes with each other, and two design ablations
-  (executor priority below a CPU load; detection receiver without the sporadic budget).
-- Not reported: any timing or performance figure of the operating system, and any
-  comparison between operating systems.
+`python -m spoton.report` wrote the tables. All of them, with every counter, are in
+[`experiments/summary/summary.md`](experiments/summary/summary.md).
 
-All results are simulation results. See *Assumptions and limitations*.
+**These are simulation results.** The vehicle is simulated, and the valve lag, the
+valve jitter and the droplet drift are assumptions (*Assumptions and limitations*). A
+weed counts as hit when the spray strips cover at least 90 % of its disc. The evaluator
+places the strips on the simulator's true trajectory with the assumed valve and drift;
+the scheduler only ever sees the autopilot's estimate.
+
+### Trigger modes (E1 to E3)
+
+The three modes run in the same flight, on three valve banks, with the same detections.
+
+![Share of weeds hit, by speed profile and trigger mode](experiments/summary/hit_rate.png)
+
+| exp | speed profile | flights | `full` (SpotOn) | `distance` | `time` | `full`: spray saved against blanket |
+|---|---|---|---|---|---|---|
+| E1 | constant 3 m/s | 3 | **100.0 %** | 14.4 % (12.7-15.9) | 94.6 % (94.2-95.2) | 96.9 % (96.6-97.1) |
+| E1 | constant 5 m/s | 3 | **100.0 %** | 53.0 % (49.3-58.2) | 93.6 % (91.9-94.5) | 96.8 % (96.6-97.0) |
+| E1 | constant 7 m/s | 3 | **96.3 % (93.5-98.2)** | 11.0 % (8.7-14.5) | 89.5 % (85.5-92.7) | 96.9 % (96.7-97.1) |
+| E2 | step 7 to 3 m/s | 3 | **99.0 % (97.1-100.0)** | 12.3 % (11.3-13.0) | 70.9 % (67.3-75.8) | 97.0 % (96.8-97.5) |
+| E2 | step 3 to 7 m/s | 3 | **98.4 % (95.2-100.0)** | 14.9 % (10.1-20.0) | 79.9 % (77.4-84.1) | 96.9 % (96.6-97.1) |
+| E3 | ramp 3 to 7 m/s | 3 | **100.0 %** | 43.8 % (38.7-49.1) | 43.7 % (37.1-49.1) | 96.8 % (96.5-97.0) |
+
+Share of weeds hit: mean over the flights of a row, with the lowest and the highest
+flight in brackets. Each row is three flights over 186 weeds in all. The speed in a
+profile's name is the commanded one; the simulated vehicle flew the lanes of the three
+constant profiles at a median of 3.1, 5.2 and 7.3 m/s.
+
+- **`full` hit 1,104 of 1,116 weeds (98.9 %).** Every weed at 3 and 5 m/s and in the
+  ramp, 96.3 % at 7 m/s, and 98.4 % and 99.0 % in the flights with a speed step.
+- **`time` keeps up only while the speed holds:** 94.6 %, 93.6 % and 89.5 % at constant
+  3, 5 and 7 m/s, 79.9 % and 70.9 % with a speed step, and 43.7 % in the ramp (878 of
+  1,116 in all). Its timer is set when the camera first sees the weed, about 5 m
+  ahead, from the speed at that moment. In the ramp the vehicle is faster by the time
+  it arrives, and the spray lands a median 11 to 12 cm late.
+- **`distance` is right at one speed, and only nearly.** Its lead is the lag and drift
+  correction for 5 m/s. Against the plan its edges land a median of about 30 cm early
+  at 3 m/s and about 50 cm late at 7 m/s. At 5 m/s they are still about 10 cm late.
+  About 7 cm of that is the age of the position, which this mode takes as last
+  reported and does not carry forward to the present; the rest is the vehicle flying
+  5.2 m/s where the lead was computed for 5.0. It hit 14.4 %, 53.0 % and 11.0 % at the
+  three constant speeds (276 of 1,116 in all).
+- **All three spray the same amount,** 96.2 % to 97.5 % less than blanket spraying of
+  the same flight (`full`: 0.05 to 0.14 L per flight against 1.7 to 4.1 L). The modes
+  differ in where the spray lands, not in how much there is.
+- Crop plants that stand next to a weed are sprayed with it: 84 to 104 of the roughly
+  3,780 crop plants of a field with `full`, 104 to 151 with `distance`.
+
+![Where the spray landed in one stretch of a flight, one strip per trigger mode](docs/media/spraymap.png)
+
+*A 12 m stretch of the first lane of a ramp flight (`E3-ramp3to7-s1`). The vehicle
+passes it at 4.3 to 4.8 m/s, accelerating. Blue is where the spray landed by the plant
+model; a green ring is a weed that was hit, a red ring one that was missed. `full` hits
+all 16 weeds of the stretch. `distance` is close to the 5 m/s it is tuned for here and
+hits 13. `time` sprays a median 15 cm late and hits 6. Whole flight: 69, 30 and 31 of
+69 weeds. Drawn by `python -m spoton.spraymap`.*
+
+**The weeds that `full` missed.** There are 12 in the 18 flights, 10 of them sprayed at
+more than 7 m/s. We traced each one (`docs/progress/M5.md`). In 11, the largest part of
+the miss was the valve jitter that the evaluator assumes: a draw of 7 to 12 ms on one
+edge, which is 6 to 10 cm on the ground, against a margin of 5 cm around the weed. In
+the twelfth, in the acceleration of a speed step, it was the position estimate, which
+changed by 4 cm between seeing the weed and spraying it. In that miss and in one
+other in the same acceleration, the planner's assumption that the speed stays the same
+while the valve opens and the droplets fall cost a further 3 to 4 cm.
+
+### Targets
+
+We set these targets before measuring (docs/SPEC.md, section 10.3) and did not change
+them. Each is judged on the mean over the flights of a row.
+
+| target | measured | met |
+|---|---|---|
+| E1: `full` hits at least 95 % of the weeds at every speed | const3 100.0 %, const5 100.0 %, const7 96.3 % (93.5-98.2) | yes |
+| E1: `full` edge error p95 at most 5 cm at every speed | const3 7.06 (5.79-8.32) cm (on the estimate: 2.84 cm); const5 8.21 (7.65-8.67) cm (on the estimate: 4.80 cm); const7 9.79 (9.18-10.24) cm (on the estimate: 7.08 cm) | **no** |
+| E2, E3: `full` hits at least 90 % of the weeds while the speed changes | step7to3 99.0 % (97.1-100.0), step3to7 98.4 % (95.2-100.0), ramp3to7 100.0 % | yes |
+| E4: `full` under CPU load is no worse than the E1 flights (const5): mean hit rate not below their lowest, mean strip centre p95 not above their highest | hit rate 100.0 % against 100.0 %; strip centre p95 5.24 (4.69-5.95) cm against 5.48 (4.46-6.48) cm | yes |
+| E8 hang: the valve driver closes the valves within watchdog_ms + 10 ms (60 ms) of the frozen scheduler's last message | longest silence before the valves closed: 59.0 ms | yes |
+| E8 kill: no spray outside the plan when the scheduler dies | valves open past their windows for 0 ms; the driver closed them 1.0 time(s) per run | yes |
+| All runs: no valve open while telemetry is stale (safety invariant) | 0 violations in 54 runs | yes |
+
+Six of the seven targets are met. The edge error in E1 is not: its p95 is 7 to 10 cm
+against a target of 5 cm, and the next section shows what it is made of. E5, E6, E7, E9
+and E10 have no target; their results are reported as measured further down.
+
+### What the edge error is made of
+
+The edge error is the distance along the track between where a spray strip begins or
+ends and where the plan put that edge. For `full` in the constant-speed flights (E1),
+p95 in cm, built up in three steps:
+
+| profile | commands against the plan, p95 (cm) | landing against the plan, on the estimate, p95 (cm) | landing against the plan, on the true trajectory, p95 (cm) | strip centre against the weeds, p95 (cm) |
+|---|---|---|---|---|
+| const3 | 0.18 (0.17-0.19) | 2.84 (2.52-3.20) | 7.06 (5.79-8.32) | 4.85 (3.77-5.98) |
+| const5 | 0.29 (0.27-0.32) | 4.80 (4.13-5.30) | 8.21 (7.65-8.67) | 5.48 (4.46-6.48) |
+| const7 | 0.38 (0.36-0.40) | 7.08 (6.44-7.89) | 9.79 (9.18-10.24) | 6.06 (5.80-6.30) |
+
+- **The scheduler: under 1 cm.** *Commands against the plan* applies the planner's own
+  model to every command at the time the valve driver stamped it. What it contains is
+  the clock alignment, the extrapolation of the telemetry and the 1 ms tick: p95 0.18
+  to 0.38 cm here, 0.17 to 0.92 cm over all 18 flights, and at most 1.29 cm for any of
+  their 2,870 commanded edges.
+- **The assumed valve: 3 to 7 cm.** *On the estimate* adds the valve as the evaluator
+  models it. Its random jitter (standard deviation 5 ms, an assumption) alone gives a
+  p95 of 1.96 × 5 ms × speed, which is 2.9, 4.9 and 6.9 cm at 3, 5 and 7 m/s.
+- **The position estimate: the rest.** *On the true trajectory* adds the error of the
+  autopilot's estimate against the simulator's ground truth, which the scheduler never
+  sees. The part of that error that is the same when a weed is seen and when it is
+  sprayed moves the edge against the plan but not the spray against the weed. That is
+  why the strip centres (last column) are closer to the weeds than the edges are to
+  the plan.
+
+With the valve we assume, the 5 cm target is out of reach from 5 m/s up whatever the
+scheduler does, and the error of the estimate puts it out of reach at 3 m/s as well. We
+kept the target and the assumption, and report the target as missed.
+
+### Faults and design ablations (E4 to E10)
+
+Mode `full`. E4 and E5 each compare two configurations of SpotOn: the design, and the
+same system with one of our choices switched off.
+
+| exp | variant | flights | `full` hit rate | spray outside the plan (m) | valves open past their window (ms) | failsafe time (ms) | closed by the driver (times per flight) |
+|---|---|---|---|---|---|---|---|
+| E4 | design | 3 | 100.0 % | 1.03 (0.53-1.77) | 0 | 0 | 0 |
+| E4 | ablation | 3 | 2.7 % (1.6-3.6) | 0.20 (0.00-0.43) | 17 (0-30) | TEL_STALE 100 (0-300), DET_STALE 2400 (0-3600) | watchdog 0.7 (0.0-1.0) |
+| E5 | design | 3 | 100.0 % | 0.91 (0.50-1.71) | 0 | TEL_STALE 100 (0-300) | 0 |
+| E5 | ablation | 3 | 100.0 % | 0.72 (0.49-1.13) | 0 | TEL_STALE 133 (0-398) | 0 |
+| E6 | driver killed | 5 | 98.6 % | 0.55 (0.53-0.57) | 0 | TEL_STALE 80 (0-300) | 0 |
+| E7 | fallback `stop` | 3 | 65.2 % | 0.07 | 0 | DET_STALE 43334 (43299-43401) | 0 |
+| E7 | fallback `blanket` | 3 | 100.0 % | 566.33 (565.78-566.75) | 0 | DET_STALE 43333 (43300-43399) | 0 |
+| E8 | `kill` | 5 | 94.2 % | 0.65 (0.49-0.84) | 0 | TEL_STALE 40 (0-200) | scheduler gone 1.0 |
+| E8 | `hang` | 5 | 95.7 % | 1.02 (0.65-1.27) | 15 (8-23) | TEL_STALE 365 (324-408) | watchdog 1.0 |
+| E10 | telemetry cut | 3 | 100.0 % | 0.49 (0.41-0.53) | 0 | TEL_STALE 267 (200-300) | 0 |
+
+Mean over the flights of a row, with the lowest and the highest flight in brackets.
+
+How to read the columns:
+
+- *Spray outside the plan* is the length of spray strip, one nozzle band wide, that
+  landed on ground no weed asks for. The three flights without a fault at this speed
+  (E1, 5 m/s) have 0.5 to 2.1 m of it: the ground between two weeds that are too close
+  for the valve to close in between, strips of a neighbouring nozzle whose margin a
+  weed just reaches, and the edge errors of the previous section.
+- *Valves open past their window* is the time that a valve the driver had to close on
+  its own went on spraying ground outside every window.
+- *Failsafe time* is how long the scheduler reported a failsafe state. In E4, E5 and E6
+  all of it was counted on the ground, before take-off or after landing, when the
+  status stream is already or still running and the telemetry or the detector is not.
+  In E7, E8 and E10 it is the reaction to the fault.
+- *Closed by the driver* counts how often the running valve driver closed valves
+  without a command from the scheduler: by its watchdog, or because the scheduler's
+  connection closed. A restarted driver that closes what its predecessor left open
+  (E6) is not in this column.
+
+What the flights show:
+
+- **E4, CPU load.** A load at priority 15 on all four CPUs of the guest starts just
+  after the beginning of every lane and runs past its end. With the executor at its
+  design priority (60), all 186 weeds were hit, as in the three flights without load.
+  With the executor below the load (priority 12), the scheduler hardly ran, and 5 of
+  186 weeds were hit. In two of those three flights it went silent with valves open,
+  and the valve driver's watchdog closed them after 55 and 58 ms of silence (design
+  limit 60 ms: 50 ms plus the 10 ms period of its check). By then they had sprayed 20
+  and 30 ms of ground outside their windows.
+- **E5, detection flood.** 20,000 well-formed detections per second, of a class the
+  planner ignores, arrive for 15 s, nearly the whole second lane. Both configurations
+  hit all 186 weeds and dropped no detection. The experiment showed no difference
+  between the sporadic budget and a plain FIFO receiver above telemetry, and we claim
+  none.
+- **E6, valve driver killed** while it sprays, five times on the same field. SLM
+  restarted the driver. The new driver found valves open that it had not opened and
+  closed them. The scheduler, which retries a lost driver every 10 ms, reached the new
+  one and opened what its plan wanted. No valve stayed open past its window. The weed
+  under the boom at that moment was missed all five times, 76 to 80 % covered: the
+  close and the new open command cost the assumed valve, which is slower to open than
+  to close, about 20 ms of spray, and that is 10 cm at 5 m/s. The other 68 weeds were
+  hit.
+- **E7, detector killed** in the second lane, three times with each fallback.
+  - `stop`: the scheduler finished the windows it had, for the weeds the camera had
+    already reported, and kept every valve closed for the rest of the flight (43 s).
+    45 of 69 weeds were hit, the same 45 in all three flights. The other 24 lay,
+    wholly or in part, on ground that the boom reached only after the detector had
+    died.
+  - `blanket`: from that moment all four nozzles stayed open wherever the vehicle moved
+    faster than 0.5 m/s. All 69 weeds were hit, with 1.92 L of spray instead of the
+    0.08 L of the same flight without the fault (all nozzles open over the whole field
+    would be 2.41 L), and more than 2,000 crop plants were sprayed instead of about
+    100. The scheduler does not know where the field ends, so this includes the
+    run-out and the run-in beyond the ends of the lanes.
+- **E8, scheduler killed or frozen** while it sprays, five times each.
+  - `kill`: the valve driver saw the scheduler's connection close and shut the open
+    valves at once; none sprayed outside a window. SLM restarted the scheduler, the
+    bridge gave it the run again, and it sprayed every weed that the camera reported
+    from then on. The windows that the old scheduler had planned were lost with it: the
+    four weeds under and just ahead of the boom were missed, the same four in all five
+    flights (65 of 69).
+  - `hang` (frozen for 300 ms): the driver's watchdog closed the valves 50 to 59 ms
+    after the scheduler's last message (design limit 60 ms). By then they had sprayed
+    8 to 23 ms of ground outside their windows. When the scheduler ran again its
+    telemetry was 0.3 s old; it stayed in the telemetry failsafe until fresh samples
+    arrived and then went on. Three of those four weeds were missed (66 of 69).
+- **E10, telemetry cut for 300 ms** in the second lane, three times. The scheduler
+  went into the telemetry failsafe for 0.2 to 0.3 s and left it when samples arrived
+  again. No valve was open and no window fell into the gap, so nothing had to be
+  closed and all 69 weeds were hit. The experiment shows the failsafe engaging, but
+  not what a cut costs when it falls on a weed.
+- **Safety invariant.** The scheduler counts every tick in which a valve of its plan
+  is open while its telemetry is stale. The count is 0 in all 54 flights.
+
+### Calibration error (E9)
+
+One recorded flight (`E1-const5-s1`, 69 weeds) is evaluated again with a valve and a
+spray that differ from what the planner was configured for. The commands are those of
+the flight; only the evaluator's model of the valve and the droplets changes.
+
+| true valve and spray | `full` hit rate | strip centre p95 (cm) | edge p95 (cm) | on-edge mean (cm) |
+|---|---|---|---|---|
+| as configured | 100.0 % | 5.51 | 8.67 | 2.16 |
+| drift constant 30 % shorter | 15.9 % | 23.15 | 23.19 | -16.77 |
+| drift constant 30 % longer | 13.0 % | 23.3 | 26.98 | 21.08 |
+| valve lag 20 ms shorter | 43.5 % | 14.3 | 14.61 | -8.34 |
+| valve lag 20 ms longer | 37.7 % | 14.18 | 18.5 | 12.68 |
+| as configured, no valve jitter | 100.0 % | 2.83 | 5.7 | 1.7 |
+
+*On-edge mean* is where the spray strips begin against the plan, on average; positive
+is late.
+
+- A drift constant that is 30 % off is 36 ms, and the vehicle, which flew this profile
+  at about 5.2 m/s, covers 19 cm in that time. A valve lag that is 20 ms off is 10 cm.
+  The margin around a weed is 5 cm, so the hit rate falls to 13 to 16 % and to 38 to
+  44 %.
+- Without the assumed valve jitter the edge error p95 is 5.7 cm instead of 8.7 cm.
+- SpotOn's timing is only as good as its calibration. On a real sprayer the valve lag
+  and the drift would have to be measured; we have not done that.
+
+### What is not reported
+
+No timing or performance figure of the operating system, and no comparison between
+operating systems. Every comparison above is between SpotOn's own trigger modes or
+between two of its own configurations. The times in the fault section are those of
+SpotOn's own mechanisms (its watchdog, its failsafes, its valve model). The counters
+that the scheduler keeps about itself are listed in `experiments/summary/summary.md` as
+self-diagnostics; they were counted on a virtual machine inside a virtual machine and
+say nothing about the operating system.
 
 ## Build and run
 
@@ -192,12 +439,22 @@ standard setup for unprivileged QEMU bridges.
 
 ### Host
 
+Ubuntu packages used: `build-essential cmake ninja-build python3-venv git` for PX4 and
+the unit tests, and `qemu-system-x86 libvirt-daemon-system sshpass` for the guest
+(libvirt's default network provides the bridge `virbr0` and its DHCP server; the
+scripts log in to the guest with `sshpass`).
+
 ```sh
-scripts/setup_host.sh          # Python venv and packages; MAVLink C headers (pinned commit)
+scripts/setup_host.sh          # Python venv in host/.venv and packages; MAVLink C headers (pinned commit)
+source host/.venv/bin/activate # for the python and pytest commands below
+export PYTHONPATH=host
 scripts/px4_build.sh           # clones PX4 v1.18.0, applies third_party/px4/*.patch, builds SIH
 make -C tests test lib         # unit tests of the planning code, built with the host gcc
-PYTHONPATH=host pytest -q tests
+pytest -q tests
 ```
+
+`SPOTON_VENV=<directory>` puts the venv somewhere else (on WSL, keep it on the Linux
+file system); set it for every script and activate that directory instead.
 
 ### QNX guest
 
@@ -226,8 +483,20 @@ scripts/run_demo.sh --profile const5
 
 This starts PX4, flies three lanes over the generated field at 5 m/s, and writes a run
 directory in `experiments/runs/` with the logs and `metrics.json`. Other profiles:
-`const3`, `const7`, `step7to3`, `step3to7`, `ramp3to7`. Add `--rerun save` for a Rerun
-recording.
+`const3`, `const7`, `step7to3`, `step3to7`, `ramp3to7`.
+
+`--rerun connect` shows the flight live in a running Rerun viewer. `--rerun save` writes
+two recordings into the run directory, and `rerun <run directory>/*.rrd` opens them:
+
+![A recorded flight in Rerun: field map, camera frame, scheduler status and speed](docs/media/rerun.png)
+
+*The third lane of a flight with a speed step from 7 to 3 m/s, recorded with
+`--rerun save`. Top: the field, north to the right, with the vehicle's track, the
+camera's footprint and, side by side in three colours, where the spray of each trigger
+mode lands by the nominal valve model. Bottom: the camera frame with the detections,
+the status that the scheduler reports, and the speed. The counters in the status panel
+are SpotOn's own diagnostics on a virtual test bed, not measurements of the operating
+system (see* The target is a virtual machine *below).*
 
 Before every flight on the guest the runner measures the guest's clock against the
 host's (`python -m spoton.clockcheck`) and refuses to fly when the two differ by more
@@ -237,12 +506,13 @@ the evaluation worked in one ground-truth frame. The results are kept in
 `metrics.json` (`timing.clock_check`, `timing.clocks`, `truth_frame`); see *One
 ground-truth frame* and *Test bed clocks* below.
 
-On the guest, while a flight is running:
+On the guest, while a flight is running (`run_qnx_vm.sh root` runs a command there as
+root; the nozzle files are closed to other users):
 
 ```sh
-boomctl state                  # valve state and counters
-boomctl events                 # live edge stream from /dev/boom/events
-cat /dev/boom/0                # state of one nozzle
+scripts/run_qnx_vm.sh root /data/spoton/bin/boomctl state      # valve state and counters
+scripts/run_qnx_vm.sh root /data/spoton/bin/boomctl events -n  # live edge stream from /dev/boom/events
+scripts/run_qnx_vm.sh root cat /dev/boom/0                     # state of one nozzle
 ```
 
 ## Reproduce the experiments
@@ -267,8 +537,24 @@ python -m spoton.report                      # tables and charts in experiments/
 | E9 | calibration error: true valve lag and drift differ from the configured values |
 | E10 | telemetry cut for 300 ms |
 
-A run that already has `metrics.json` is skipped, so an interrupted suite can be
-restarted.
+The commands expect the Python environment of *Host* above. A flight takes two to three
+minutes with its preparation and evaluation: on our PC the 18 flights of the core suite
+took about 44 minutes and the 36 of the fault suite about 83 minutes.
+
+- A run that already has `metrics.json` is skipped, so an interrupted suite can be
+  started again and flies only what is missing.
+- A flight whose recording fails a check of the test bed (*Test bed clocks* and *One
+  ground-truth frame* below) is moved to `experiments/runs_discarded/`, listed in the
+  summary, and flown again, at most twice. The rule looks only at the checks, never at
+  what the flight achieved.
+- A flight that ends without a result is reported as failed at the end of the suite.
+  While we flew the 54 flights this happened once. In the first attempt at
+  `E1-const5-s2` the PX4 simulator stopped advancing its time while the vehicle
+  hovered after take-off.
+  Without telemetry the scheduler went into its telemetry failsafe and kept every
+  valve closed until the mission script gave up at its time limit. We did not find the
+  cause inside PX4. The flight was flown again, and the first recording is not part of
+  the results.
 
 ## Assumptions and limitations
 
@@ -305,6 +591,16 @@ restarted.
   receiver and a vibration-isolated IMU), and even pacing of the simulator loop
   against the host's raw monotonic clock.
 - **No wind.**
+- **The blanket fallback does not know the field.** With the detector dead it opens
+  every nozzle wherever the vehicle moves, also beyond the ends of the lanes (E7). The
+  default fallback is `stop`.
+- **A restarted scheduler has lost its plan.** Weeds that were reported before the
+  restart and not yet sprayed are missed (E8), unless the camera still sees them
+  afterwards and the detector reports them again.
+- **No acceleration term.** `full` predicts the landing point from the current speed
+  and takes that speed as constant while the valve opens and the droplets fall (0.18 s
+  with the assumed valve). Where the vehicle accelerated from 3 to 7 m/s, this put the
+  two edges we traced there 3 to 4 cm off.
 - **Test bed clocks.** SpotOn maps the autopilot's time stamps onto the scheduler's
   clock and relies on both clocks running evenly, as two crystal oscillators do. A
   virtual test bed has to be built so that this holds. On our development PC (WSL2)
