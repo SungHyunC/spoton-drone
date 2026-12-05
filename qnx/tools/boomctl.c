@@ -5,6 +5,10 @@
  *   boomctl alloff           close every valve (cause MANUAL)
  *   boomctl events [-n]      print valve edges as they happen; -n skips the edges
  *                            that are already in the driver's ring
+ *   boomctl waitopen [K [S]] return when K (default 1) nozzles of bank 0 are open at
+ *                            the same time, or fail after S (default 30) seconds.
+ *                            The fault scripts use it to kill a process while spray
+ *                            is flowing.
  */
 #include <devctl.h>
 #include <errno.h>
@@ -92,12 +96,43 @@ static int cmd_events(int new_only)
     return EXIT_FAILURE; /* the stream only ends when the driver goes away */
 }
 
+static int cmd_waitopen(int want, unsigned seconds)
+{
+    static boom_edge_t buf[64];
+    int fd = open(BOOM_PATH_EVENTS, O_RDONLY | O_NONBLOCK);
+    uint32_t open_mask = 0;
+    ssize_t n;
+    size_t i;
+
+    if (fd < 0) {
+        perror(BOOM_PATH_EVENTS);
+        return EXIT_FAILURE;
+    }
+    while (read(fd, buf, sizeof(buf)) > 0) continue; /* start from now */
+    fcntl(fd, F_SETFL, fcntl(fd, F_GETFL) & ~O_NONBLOCK);
+    alarm(seconds); /* the default action of SIGALRM ends the wait */
+    while ((n = read(fd, buf, sizeof(buf))) > 0) {
+        for (i = 0; i < (size_t)n / sizeof(buf[0]); i++) {
+            if (buf[i].bank != 0 || buf[i].nozzle >= 32) continue;
+            if (buf[i].state)
+                open_mask |= 1u << buf[i].nozzle;
+            else
+                open_mask &= ~(1u << buf[i].nozzle);
+            if (__builtin_popcount(open_mask) >= want) return EXIT_SUCCESS;
+        }
+    }
+    return EXIT_FAILURE;
+}
+
 int main(int argc, char *argv[])
 {
     if (argc >= 2 && strcmp(argv[1], "state") == 0) return cmd_state();
     if (argc >= 2 && strcmp(argv[1], "alloff") == 0) return cmd_alloff();
     if (argc >= 2 && strcmp(argv[1], "events") == 0)
         return cmd_events(argc >= 3 && strcmp(argv[2], "-n") == 0);
-    fprintf(stderr, "usage: boomctl state | alloff | events [-n]\n");
+    if (argc >= 2 && strcmp(argv[1], "waitopen") == 0)
+        return cmd_waitopen(argc >= 3 ? atoi(argv[2]) : 1,
+                            argc >= 4 ? (unsigned)atoi(argv[3]) : 30);
+    fprintf(stderr, "usage: boomctl state | alloff | events [-n] | waitopen [K [S]]\n");
     return EXIT_FAILURE;
 }

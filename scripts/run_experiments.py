@@ -58,6 +58,10 @@ class Exp:
 # turn, before the next one is started (the guest's sshd sits below the load).
 HOG = tuple(f"{lane}:0.02:{FAULT} cpuhog -p {SCHED['cpuhog_prio']} -d 25" for lane in range(3))
 
+# E6, E8: armed a third of the way into lane 1, the kill happens when two nozzles are open
+# together (the next cluster of weeds), so there is spray flowing in every repetition.
+KILL = f"1:0.35:{FAULT} slay-open {{}} 2"
+
 EXPERIMENTS: list[Exp] = [
     Exp("E1", "constant speed", ("const3", "const5", "const7")),
     Exp("E2", "speed step", ("step7to3", "step3to7")),
@@ -72,14 +76,16 @@ EXPERIMENTS: list[Exp] = [
     Exp("E5", "detection flood, det_rx FIFO above telemetry (ablation)",
         hooks=(f"1:0.05:{FAULT} detflood 15",), needs_guest=True,
         guest_env={"SPOTON_BRIDGE_ARGS": "-D fifo:55"}, variant="ablation"),
-    Exp("E6", "valve driver killed mid-pass", hooks=(f"1:0.5:{FAULT} slay boom",), reps=5,
+    Exp("E6", "valve driver killed mid-pass", hooks=(KILL.format("boom"),), reps=5,
         vary_seed=False, needs_guest=True),
     Exp("E7", "detector killed, fallback stop", hooks=(f"1:0.4:{FAULT} perception-kill",),
         fallback="stop", vary_seed=False, variant="stop"),
     Exp("E7", "detector killed, fallback blanket", hooks=(f"1:0.4:{FAULT} perception-kill",),
         fallback="blanket", vary_seed=False, variant="blanket"),
-    Exp("E8", "scheduler killed mid-pass", hooks=(f"1:0.5:{FAULT} slay spraysched",), reps=5,
-        vary_seed=False, needs_guest=True),
+    Exp("E8", "scheduler killed mid-pass", hooks=(KILL.format("spraysched"),), reps=5,
+        vary_seed=False, needs_guest=True, variant="kill"),
+    Exp("E8", "scheduler frozen for 300 ms mid-pass", hooks=(f"1:0.35:{FAULT} hang-open 0.3",),
+        reps=5, vary_seed=False, needs_guest=True, variant="hang"),
     Exp("E10", "telemetry cut for 300 ms", hooks=(f"1:0.5:{FAULT} tel-drop 300",),
         vary_seed=False),
 ]
