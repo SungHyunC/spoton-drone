@@ -74,7 +74,7 @@ static int start_child(child_t *c)
     argv[argc++] = c->path;
     argv[argc++] = "-c";
     argv[argc++] = (char *)conf_path;
-    strncpy(extra, c->extra, sizeof(extra) - 1);
+    snprintf(extra, sizeof(extra), "%s", c->extra);   /* strtok() modifies its input */
     for (tok = strtok(extra, " "); tok != NULL && argc < MAX_ARGS - 1; tok = strtok(NULL, " "))
         argv[argc++] = tok;
     argv[argc] = NULL;

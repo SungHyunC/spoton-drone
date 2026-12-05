@@ -27,6 +27,11 @@
 struct boom_ocb;
 #define IOFUNC_OCB_T struct boom_ocb
 
+/* <sys/iofunc.h> must come before <sys/dispatch.h> and <sys/resmgr.h>: it is the header
+ * that turns IOFUNC_OCB_T into the OCB type of the I/O handlers (RESMGR_OCB_T), and
+ * <sys/resmgr.h> on its own defines that type as void. */
+#include <sys/iofunc.h>
+
 #include <devctl.h>
 #include <errno.h>
 #include <fcntl.h>
@@ -37,7 +42,6 @@ struct boom_ocb;
 #include <time.h>
 #include <unistd.h>
 #include <sys/dispatch.h>
-#include <sys/iofunc.h>
 #include <sys/mman.h>
 #include <sys/neutrino.h>
 #include <sys/resmgr.h>
