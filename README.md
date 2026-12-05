@@ -202,6 +202,7 @@ scripts/deploy_qnx.sh          # copies binaries, spoton.conf and the SLM file t
 scripts/qnx_ctl.sh start       # starts boom, spraysched and bridge under SLM
 scripts/qnx_ctl.sh status      # /dev/boom, process list, SLM view
 scripts/qnx_ctl.sh threads     # thread priorities and policies (pidin)
+scripts/qnx_perms_demo.sh      # who may open a valve, read the edge stream, or neither
 ```
 
 The scripts log in as the image's normal user (`qnxuser`) and use `sudo` for the steps
