@@ -1,0 +1,26 @@
+# Never commit QNX SDP files, license files or VM images
+qnx800/
+*.qcow2
+*.img
+*.ifs
+*.vmdk
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Build outputs
+*.o
+qnx/**/build/
+
+# Large or generated data (summaries in experiments/summary/ are committed)
+experiments/runs/
+data/fields/*/ortho.png
+models/*.pt
+logs/
+*.rrd
+
+# Local state
+.dupcheck/
+.DS_Store

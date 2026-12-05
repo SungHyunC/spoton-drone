@@ -1,0 +1,105 @@
+# AGENTS.md: SpotOn Drone 작업 규칙
+
+이 파일은 이 저장소에서 일하는 AI 코딩 에이전트(Codex, Claude Code 등)가 매 세션 따르는 규칙이다.
+- 세부 설계는 `docs/SPEC.md`에 있다. 작업 전에 해당 절을 읽는다.
+- Claude Code는 `CLAUDE.md`를 통해 이 파일을 불러온다.
+
+## 프로젝트 한 줄
+농업용 드론이 **잡초 위에서만** 약을 뿌리도록, 노즐 여닫는 순간을 **QNX 8.0이 거리 기준으로 예약하고 정확히 실행**한다.
+- 드론은 PX4 SIH 시뮬레이션이다.
+- 밭과 카메라, 잡초 검출은 호스트 PC(GPU)에서 돈다.
+- 분사 제어는 QEMU/KVM 위의 QNX 8.0이 맡는다.
+- 출품 대상은 QNX Global Hackathon 2026의 **Robotics & Medical** 카테고리다.
+
+## 절대 규칙 (어기면 실격 또는 감점)
+1. **QNX 8.0에서 동작해야 한다.**
+   - 타깃은 QEMU/KVM 위의 QNX 8.0 x86_64 게스트다. SDP의 `mkqnximage` 이미지나 QSTI 중 하나를 쓴다(SPEC §4.0).
+   - 분사 스케줄러, 밸브 드라이버, 브리지는 반드시 QNX에서 돈다.
+2. **마감:** 2026-12-16 04:00 KST. 실제 목표는 12/15 밤 제출이다.
+3. **라이선스 규칙:** 심사위원이 "QNX 제공 소프트웨어(RTOS, 미들웨어)의 성능·기능 평가나 비교를 넣지 말라"고 요청했다.
+   - 리눅스와 QNX를 비교하지 않는다.
+   - QNX 자체의 지연을 벤치마크하지 않는다.
+   - 비교는 **우리 알고리즘끼리**만 한다(`time`, `distance`, `full`, SPEC §7.3).
+   - 수치는 **SpotOn 자체 지표**로만 보고한다.
+4. **저장소:**
+   - 새 공개 저장소에 오픈소스 라이선스(MIT)를 쓴다.
+   - QNX SDP, 라이선스 파일, VM 이미지(QSTI 포함), `~/qnx800` 아래 어떤 파일도 커밋하지 않는다.
+   - 데이터셋을 쓰면 라이선스를 확인하고 README에 출처를 적는다.
+5. **README(영문)에 반드시 넣을 것:**
+   - QNX 버전(8.0), 타깃(QEMU/KVM x86_64 게스트와 그 이미지를 만든 방법), 툴체인(SDP 8.0 `qcc -Vgcc_ntox86_64`)
+   - 빌드와 실행 방법
+   - "QNX evidence" 절: QNX 기능을 쓰는 파일과 함수 목록
+6. **데모 영상:** 3분 미만, YouTube 공개.
+7. **정직성:**
+   - 밸브 지연과 약 낙하 모델은 가정이다. 출처를 찾아 직접 확인했으면 인용하고, 아니면 README에 "assumption"이라고 쓴다.
+   - 시뮬레이션 결과를 실제 장비 결과처럼 쓰지 않는다.
+   - 목표에 못 미친 수치도 그대로 보고한다.
+
+## 작업 방식
+- **마일스톤 단위로 일한다.** `docs/SPEC.md` §11을 따른다.
+  - 각 마일스톤이 끝나면 멈추고 한국어로 보고한다: 한 일, 증거(명령과 출력), 남은 위험, 다음 단계.
+  - 보고 내용은 `docs/progress/Mx.md`에도 남긴다.
+- **사용자에게 먼저 물을 것:**
+  - `sudo`/`apt` 설치, 드라이버 설치, 네트워크·방화벽 변경, 시스템 설정 변경
+  - 큰 의존성 추가
+- **사용자가 직접 할 일:** QNX 계정 로그인, 라이선스, QNX Software Center 설치. 에이전트는 대신하지 않는다.
+- **커밋:** 작업 단위마다 작은 커밋을 남기고, 메시지는 영어로 쓴다. 게이트를 통과하면 반드시 커밋한다. push는 사용자가 요청할 때만 한다. 비밀값이나 라이선스 파일은 커밋하지 않는다.
+- **언어:** 코드, 주석, README, 커밋은 **영어**로 쓴다(심사위원이 읽는다). 사용자와의 대화는 **한국어**로 한다.
+- **막히면 30분 안에 보고한다.** 같은 방법을 계속 반복하지 말고 `docs/SPEC.md` §12의 대안으로 전환을 제안한다.
+- **중복 확인:** 매일 한 번 `scripts/dupcheck.sh`를 실행하고, 새로 나온 비슷한 프로젝트가 있으면 보고한다.
+
+## 환경
+- **PC:** Ubuntu 22.04 또는 24.04(M0에서 확인해 여기에 적는다), AMD Ryzen 7 7800X3D, NVIDIA RTX 4070 Ti Super(16 GB)
+- **QNX SDP 8.0:** `~/qnx800`에 설치한다. 셸에서 `source ~/qnx800/qnxsdp-env.sh` 후 `qcc -Vgcc_ntox86_64`로 빌드한다.
+  - QNX 전용 함수의 선언이 보이지 않으면 `-std=gnu11` 또는 `-D_QNX_SOURCE`를 쓴다.
+- **QNX 타깃:**
+  - QEMU/KVM 위 x86_64 게스트(SPEC §4.0)다. 처음에는 QSTI QEMU 패키지를 `mkqnximage --run`으로 띄운다.
+  - 네트워크는 libvirt 기본 브리지(`virbr0`)를 쓴다. `/etc/qemu/bridge.conf`에 `allow virbr0`이 필요하다.
+  - 호스트 IP는 보통 `192.168.122.1`이고, 게스트 IP는 QNX 안에서 확인한다.
+  - 콘솔은 root/root다. SSH는 qnxuser/qnxuser로 접속한다(root SSH는 막혀 있음, M0에서 확인).
+- **드론 시뮬레이터:** PX4 SIH 쿼드로터. Gazebo는 쓰지 않는다.
+  - 기본은 소스 빌드다: `make px4_sitl_sih sihsim_quadx`(태그 고정).
+  - `.deb`는 GitHub Releases에 없다. 대안은 SPEC §4.0을 따른다.
+- **호스트 Python:** 3.10 이상, venv는 `host/.venv`다. PyTorch는 CUDA 빌드를 쓴다.
+  - MAVSDK는 `mavsdk<4`로 고정하거나 `mavsdk-grpc`를 쓴다. 4.0부터 API가 다르다.
+  - 연결 URL은 `udpin://0.0.0.0:14540`이다.
+
+## 코드 규칙
+- **QNX 쪽 (`qnx/`)**
+  - C11, `-Wall -Wextra -Werror`를 쓴다.
+  - 실행기(executor) 경로에서는 동적 할당과 블로킹 I/O를 하지 않는다.
+  - 시간은 모두 `CLOCK_MONOTONIC`으로 잰다.
+  - 계획 계산 코어(`qnx/spraysched/plan.c`)는 QNX 의존성 없는 순수 C로 쓴다. 그래야 호스트 gcc로 단위 테스트할 수 있다.
+- **호스트 쪽 (`host/`)**
+  - Python 3.10 이상, 타입 힌트, ruff를 쓴다.
+  - 설정값은 `config/spoton.yaml` 한 곳에 둔다.
+- **프로토콜:**
+  - `qnx/common/spoton_proto.h`와 `host/spoton/proto.py`는 항상 같은 형식을 유지한다.
+  - 둘이 일치하는지 검사하는 테스트를 둔다(`tests/test_proto.py`).
+- 좌표계와 단위는 `docs/SPEC.md` §6을 따른다. 미터, 초, PX4 로컬 NED 좌표계다.
+
+## 디렉터리 구조 (목표)
+```
+AGENTS.md  CLAUDE.md  README.md  LICENSE
+config/spoton.yaml          # 모든 파라미터
+docs/SPEC.md  docs/progress/  docs/media/
+qnx/common/                 # spoton_proto.h
+qnx/bridge/                 # UDP → QNX 메시지
+qnx/spraysched/             # plan.c(순수 C) + executor(펄스 타이머)
+qnx/boom/                   # /dev/boom 리소스 매니저
+qnx/tools/                  # cpuhog, boomctl, (필요하면) spotsup
+qnx/slm/                    # SLM 설정
+host/spoton/                # mav_relay, mission, field, camera, perception, detector_*, recorder, evaluator, report, proto
+third_party/                # mavlink c_library_v2(헤더), 라이선스 파일 포함
+scripts/                    # QNX VM 실행, PX4 실행, 배포, 데모, 실험, 고장 주입, dupcheck
+data/fields/                # 생성한 밭(큰 이미지는 git 제외)
+experiments/                # 실험 설정, 요약 결과(JSON/CSV/PNG). runs/는 git 제외
+tests/                      # test_plan.c(호스트 gcc), test_proto.py, 시나리오
+```
+
+## 자주 쓰는 명령 (확인되면 여기에 채워 넣는다)
+- QNX 빌드: `make -C qnx` (TODO: 확인 후 갱신)
+- 배포: `scripts/deploy_qnx.sh <guest_ip>` (TODO)
+- 데모: `scripts/run_demo.sh --profile const5` (TODO)
+- 실험: `scripts/run_experiments.py --suite core` (TODO)
+- 테스트: `pytest -q` 와 `make -C tests` (TODO)

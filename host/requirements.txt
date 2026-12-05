@@ -1,0 +1,13 @@
+# Host-side Python dependencies (Python >= 3.10). Install into host/.venv:
+#   python3 -m venv host/.venv && host/.venv/bin/pip install -r host/requirements.txt
+pymavlink
+numpy
+opencv-python
+pyyaml
+rerun-sdk
+matplotlib
+pytest
+ruff
+# MAVSDK 4.0 switched `pip install mavsdk` to native bindings with a different API
+# (see docs/SPEC.md section 4.0). Stay on the asyncio API.
+mavsdk<4

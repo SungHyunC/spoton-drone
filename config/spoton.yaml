@@ -1,0 +1,112 @@
+# SpotOn configuration: single source of truth. SI units unless the key says otherwise.
+run:
+  field: demo01                # data/fields/<name>
+  profile: const5
+  seed: 1
+
+network:
+  host_ip: 192.168.122.1
+  guest_ip: 192.168.122.XX     # fill in after M0 (ifconfig on QNX)
+  relay_port: 14550            # host; PX4 SITL GCS link sends here from start-up (source-checked)
+  px4_gcs_local_port: 18570    # PX4 side of the GCS link (18570 + instance)
+  px4_api_port: 14540          # MAVSDK API link (local 14580 on the PX4 side)
+  mavsdk_url: "udpin://0.0.0.0:14540"   # udp:// is deprecated
+  guest_mav_port: 14550
+  tee_recorder_port: 14600
+  tee_perception_port: 14601
+  guest_spot_port: 15100
+  host_spot_port: 15000
+  mav_sysid: 1
+  mav_compid: 191              # onboard computer (check MAV_COMPONENT enum)
+
+px4:
+  version: v1.18.0             # pin the tag you actually build; record it in the README
+  model: sihsim_quadx
+  speed_factor: 1              # must stay 1
+  rates_hz: {LOCAL_POSITION_NED: 100, ATTITUDE: 50, HIL_STATE_QUATERNION: 50}
+
+mission:
+  alt_m: 3.0
+  run_in_m: 10.0
+  lanes: 3
+  setpoint_hz: 50
+  profiles:
+    const3:   {type: const, v: 3.0}
+    const5:   {type: const, v: 5.0}
+    const7:   {type: const, v: 7.0}
+    step7to3: {type: step, v1: 7.0, v2: 3.0, at_frac: 0.5}
+    step3to7: {type: step, v1: 3.0, v2: 7.0, at_frac: 0.5}
+    ramp3to7: {type: ramp, v1: 3.0, v2: 7.0}
+
+field:
+  n_range_m: [20.0, 100.0]
+  e_range_m: [-3.0, 3.0]
+  border_m: 8.0
+  px_m: 0.005
+  crop_row_spacing_m: 0.5
+  crop_spacing_in_row_m: 0.25
+  crop_radius_m: [0.05, 0.10]
+  weed_density_per_100m2: 15
+  weed_cluster: {centers_per_100m2: 3, sigma_m: 0.6}
+  weed_radius_m: [0.04, 0.15]
+  weed_style: easy             # easy (HSV-separable) | hard (needs NN)
+
+camera:
+  fps: 30
+  size_px: [640, 640]
+  footprint_m: [3.2, 3.2]      # along, across
+  ahead_m: 3.5
+  motion_blur: true
+  pose_noise_m: 0.0
+
+detector:
+  kind: hsv                    # hsv | nn
+  conf_min: 0.5
+  hb_hz: 10
+  hsv: {lower: [30, 80, 80], upper: [45, 255, 255], min_area_px: 30}   # tune to the field palette
+  nn: {weights: models/ssdlite_weeds.pt, input: 320}
+
+boom:
+  n_nozzles: 4
+  spacing_m: 0.5
+  band_m: 0.5
+  x_boom_m: 0.0
+  banks: [full, distance, time]  # bank 0 drives /dev/boom/0..3
+  watchdog_ms: 50
+
+planner:
+  tick_ms: 1
+  lag_open_s: 0.060            # assumption until sourced
+  lag_close_s: 0.040           # assumption until sourced
+  drift_tau_s: 0.12            # assumption: k * t_fall
+  margin_m: 0.05
+  v_nom_mps: 5.0
+  v_min_mps: 0.5
+  v_max_mps: 8.0
+  min_on_s: 0.04
+  min_off_s: 0.04
+  gap_merge_m: 0.10
+  heading_tol_deg: 15
+  extrap_max_s: 0.10
+  tel_timeout_ms: 100
+  hb_timeout_ms: 200
+  fallback: stop               # stop | blanket
+  max_windows_per_nozzle: 64
+
+sched:                         # QNX priorities: 1-63 need no ability; 64-253 need PROCMGR_AID_PRIORITY
+  exec_prio: 60
+  tel_prio: 50
+  boom_wd_prio: 55
+  det_sporadic: {prio: 30, low_prio: 10, budget_ms: 2, period_ms: 20, max_repl: 8}
+  out_prio: 12
+  cpuhog_prio: 40              # E4: below exec/tel, above det
+
+plant:                         # "true" physics, used only by the host evaluator
+  lag_open_s: 0.060
+  lag_close_s: 0.040
+  jitter_s: 0.005
+  drift_tau_s: 0.12
+  flow_lpm: 0.8                # per nozzle, assumption
+  hit_threshold: 0.9
+  crop_hit_threshold: 0.1
+  grid_m: 0.01
