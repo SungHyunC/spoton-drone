@@ -11,7 +11,8 @@ afterwards; the flights last longer than their scenes.
 The times and the terminal lines below are from test takes of the scene scripts on our
 PC (two of the faults scene, one of the speed-step scene, without a viewer). Times in a
 flight are minutes and seconds after its command was started; expect them within a few
-seconds.
+seconds. The speed-step scene was flown twice more with the viewer window open: the
+picture arrived as the flight went, and both flights passed the checks of the test bed.
 
 ## Before recording
 
@@ -24,7 +25,7 @@ scripts/run_qnx_vm.sh start      # the guest
 scripts/deploy_qnx.sh            # binaries and configuration
 scripts/qnx_ctl.sh start         # boom, spraysched and bridge under SLM
 python -m spoton.clockcheck      # must end with "clock check: PASS"
-rerun &                          # the viewer, for scenes 3 and 4
+taskset -c 0-3 rerun &           # the viewer, for scenes 3 and 4, on four cores (see below)
 ```
 
 The flights of scenes 3 and 4 go to `experiments/runs_video/`, which is not in git.
@@ -34,6 +35,15 @@ Start the viewer before a flight: the flight sends its picture to a viewer that 
 already running. Without one the flight still runs to its end, but nothing is shown and
 the picture is lost. For a rehearsal without the viewer, add `--rerun save` to the
 scene command; the recordings are then written into the run directory.
+
+On our PC the viewer in WSL has no GPU to draw with. It uses a software rasterizer (it
+says so at the top left) and, left to itself, keeps several CPU cores busy that the
+guest's virtual CPUs then have to wait for. A test take with the viewer running freely
+still passed both checks of the test bed, but the scheduler counted many times more
+late ticks in it than in a flight without a viewer (*executor overruns* in the status
+panel). With the viewer confined to four of the sixteen cores, as above, the picture
+was the same and that count fell to about a twentieth. The counters of the status
+panel count from the start of the guest's processes (`scripts/qnx_ctl.sh start`).
 
 ## Scenes
 
@@ -106,7 +116,7 @@ scene command; the recordings are then written into the run directory.
   | 0:41 | first valve edges, first lane |
   | 0:45 | the scheduler is killed |
   | 1:17 | second lane: the valve driver is killed |
-  | 1:47 | third lane: the detector is stopped |
+  | 1:47 | third lane: the detector is killed |
   | 2:13 | `PX4 stopped`, the hits of the three modes (51, 14 to 19, and 46 to 47 of 69 in the test takes), then the guest's log |
 
 - **Must be readable:**
@@ -119,7 +129,7 @@ scene command; the recordings are then written into the run directory.
     next lines are `OFF` with cause `RESTART` (the new driver closes the valves it
     found open), then `ON` with cause `RESTART` (the scheduler opens again what its
     plan wants), then `PLAN` as before.
-  - clip 3, the detector is stopped: the viewer's status panel shows the failsafe
+  - clip 3, the detector is killed: the viewer's status panel shows the failsafe
     `DET_STALE`, and the edge stream stands still for the rest of the lane.
   - the guest's log at the end of the flight (nine lines in a test take), among them:
 
