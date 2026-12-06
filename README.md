@@ -189,6 +189,13 @@ flight in brackets. Each row is three flights over 186 weeds in all. The speed i
 profile's name is the commanded one; the simulated vehicle flew the lanes of the three
 constant profiles at a median of 3.1, 5.2 and 7.3 m/s.
 
+A flight does not repeat to the weed. It runs in real time, and the autopilot's
+position estimate wanders differently every time. When we flew the three ramp flights
+again while checking this README in a fresh clone, `full` hit 185 of the 186 weeds
+where the flights of the table hit all of them: one weed, whose valve opens 11.8 ms
+late in the evaluator's jitter draw, was covered 88 % where 90 % counts as a hit. The
+repeated flights are not part of the table.
+
 - **`full` hit 1,104 of 1,116 weeds (98.9 %).** Every weed at 3 and 5 m/s and in the
   ramp, 96.3 % at 7 m/s, and 98.4 % and 99.0 % in the flights with a speed step.
 - **`time` keeps up only while the speed holds:** 94.6 %, 93.6 % and 89.5 % at constant
