@@ -45,6 +45,23 @@ panel). With the viewer confined to four of the sixteen cores, as above, the pic
 was the same and that count fell to about a twentieth. The counters of the status
 panel count from the start of the guest's processes (`scripts/qnx_ctl.sh start`).
 
+When a flight starts, the field map of the viewer shows the whole field at once. In a
+viewer window 1600 pixels wide one metre was about 14 pixels, and the strip of one mode,
+0.14 m wide, about two: too small to see whether a green strip lies on a weed. For
+scenes 3 and 4, zoom the map by hand until about 15 m of a lane fill its width (the `?`
+at the top right of the view lists its mouse controls). Do it when the map of the flight
+is on the screen: every flight sends the layout again, and the first lane begins about
+half a minute after PX4 has started. The map does not follow the vehicle. At that zoom
+the vehicle crosses the picture in two to five seconds; the strips it has sprayed stay.
+
+Scenes 3 and 4 can also be made from recordings. Fly with `--rerun save`, open the two
+recordings with `rerun <run directory>/*.rrd`, zoom, and play them back. Capture the
+guest terminal during the flight and lay it beside the replay in the edit. A line of the
+edge stream begins with the guest's time; the time line of the recordings, `px4_time`,
+is the autopilot's. `edges.csv` of the run has both times for every edge (`qnx_ns` and
+`px4_us_est`), which gives the offset between the two clocks. A video made this way is a
+replay, and its picture must say so.
+
 ## Scenes
 
 ### 1. The problem (0:00-0:12, 12 s)
@@ -85,8 +102,8 @@ panel count from the start of the guest's processes (`scripts/qnx_ctl.sh start`)
   | 2:19 | bottom terminal: `PX4 stopped`, then one line with the hits of the three modes |
 
 - **Must be readable:**
-  - in the viewer's field map: the weeds and the three coloured strips, green on the
-    weeds;
+  - in the viewer's field map, zoomed in (see *Before recording*): the weeds and the
+    three coloured strips, green on the weeds;
   - in the speed plot: the step from 7 to 3 m/s;
   - in the top terminal: lines of the edge stream scrolling while the valves switch.
     A line reads `24134.949120 bank 0 nozzle 0 ON  cause PLAN window 1 s 24.716`: the
@@ -97,7 +114,9 @@ panel count from the start of the guest's processes (`scripts/qnx_ctl.sh start`)
   seconds after the braking, about 20 s, and the same part of another lane. The last
   line of the bottom terminal gives the hits of the three modes in this flight (67, 8
   and 45 of 69 in the test take); it may be shown, but the narration uses the README's
-  numbers.
+  numbers. For the zoomed map: the vehicle brakes three fifths of the way into each
+  lane, 48 m of the field's 80 m from the end where it enters. The first and third
+  lanes begin at the south end, on the left of the map, the second at the north end.
 
 ### 4. Faults (1:20-2:05, 45 s: four clips of about 11 s)
 
@@ -149,6 +168,8 @@ panel count from the start of the guest's processes (`scripts/qnx_ctl.sh start`)
     `DENIED` for opening a nozzle and for the all-off command, and three times `DENIED`
     for another user.
 - **Take:** one flight gives clips 1 to 3. Cut each clip around the moment of its fault.
+  For the zoomed map: in one test take the faults came 31, 35 and 28 m into the first,
+  second and third lane.
 
 ### 5. Results (2:05-2:33, 28 s)
 
@@ -171,6 +192,7 @@ panel count from the start of the guest's processes (`scripts/qnx_ctl.sh start`)
 ## After each take
 
 - [ ] The guest terminal is in the picture whenever the system runs (scenes 3, 4, 6).
+- [ ] The field map was zoomed in before the vehicle reached the field (scenes 3, 4).
 - [ ] No counter of the status panel is zoomed in on or read out (see `script.md`).
 - [ ] Nothing private is in the picture: other windows, notifications, the user name in
       a prompt or a path. The flight's terminal prints the full path of its run
