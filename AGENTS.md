@@ -137,4 +137,5 @@ tests/                      # test_plan.c(호스트 gcc), test_proto.py, 시나�
 - 요약: `PYTHONPATH=host python -m spoton.report` (`experiments/summary/summary.md`: 표, `full`의 오차 분해, SPEC §10.3 목표 판정)
 - 그림: `PYTHONPATH=host python -m spoton.spraymap <run>`(분사 지도), `PYTHONPATH=host python -m spoton.sprayanim <run>`(한 구간의 GIF) (확인됨)
 - 고장 주입: `scripts/fault.sh slay boom|spraysched`, `cpuhog`, `perception-kill`, `tel-drop <ms>`, `detflood <s>`
+- 영상 장면(`docs/video/shots.md`): `scripts/demo_scene_run.sh`, `scripts/demo_scene_faults.sh`, 옆 터미널에 `scripts/demo_scene_guest.sh`. 뷰어 없이 돌리려면 `--rerun save`를 붙인다. 기록은 `experiments/runs_video/`에 쌓이고 결과가 아니다. (확인됨)
 - 호스트 기준 스케줄러(`--target refsched`)의 결과는 개발용이다. README나 영상에 제품 결과로 쓰지 않는다.

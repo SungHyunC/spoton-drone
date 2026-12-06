@@ -1,6 +1,6 @@
 # SpotOn Drone: 설계 명세 (SPEC)
 
-- 버전 0.9 (2026-12-06). 이 문서를 고치면 맨 아래 변경 이력에 기록한다.
+- 버전 0.10 (2026-12-06). 이 문서를 고치면 맨 아래 변경 이력에 기록한다.
 - 우선순위 표기:
   - **MUST**: Tier 1. 없으면 출품할 수 없다.
   - **SHOULD**: Tier 2. 점수에 크게 기여한다.
@@ -1047,7 +1047,7 @@ plant:                         # "true" physics, used only by the host evaluator
   - **STATUS(§5):** `out0`(bank 0 출력 비트) 필드를 추가했다.
   - **boom(§4.3):** watchdog이 닫은 엣지는 `planned_s_m` 자리에 침묵 시간(ms)을 싣는다. watchdog 검사 주기는 10 ms다. 노즐 수는 설정에서 읽는다.
   - **MAVLink 헤더:** 저장소에 넣지 않고 `scripts/fetch_mavlink.sh`로 고정 커밋을 받는다.
-  - **감독자(§4.4):** SLM이 기본이고, 실험에서 옵션을 바꿔 띄울 때는 `qnx/tools/spotsup`을 쓴다.
+  - **감독자(§4.4):** SLM이 기본이고, 실험에서 옵션을 바꿔 띄울 때는 `qnx/tools/spotsup.c`의 감독자를 쓴다.
   - **계정:** boom 801:801(`spray`), events 그룹 802(`spraylog`), spraysched 802:801, bridge 803:802.
   - **설계 비교 옵션:** `spraysched -p <prio>`(E4), `bridge -D fifo:<prio>`(E5).
   - **미확인:** QNX SDP가 아직 없어 §4.1–§4.5의 QNX 코드는 `qcc`로 빌드하지 못했다. M0 게이트 1–3과 M1–M4의 게스트 증거는 비어 있다.
@@ -1153,7 +1153,7 @@ plant:                         # "true" physics, used only by the host evaluator
     - 인식 프로세스는 `det.csv`를 15프레임마다 내려쓴다. 강제 종료된 비행에서는 마지막 0.5 s의 검출이 파일에 없을 수 있다(스케줄러는 받았다).
   - **자가진단 값 `overruns`(§10.2, §10.4):** 시험대의 게스트는 호스트가 가상 CPU를 멈출 수 있는 가상 머신이라, 이 값에는 그 멈춤이 섞인다. `summary.md`의 범례에 "운영체제의 측정값이 아니다"라고 적었다. README의 본문에서는 이 값을 쓰지 않는다.
   - **run 하나에 걸리는 시간(§10.1):** 준비와 평가를 합쳐 2–3분이다(core 18회 약 44분, 고장 36회 약 83분).
-  - **문서:** README의 Results를 이 재비행의 `summary.md`에서 옮겼다. `docs/video_script.md`와 `docs/devpost.md`의 수치도 같은 출처다.
+  - **문서:** README의 Results를 이 재비행의 `summary.md`에서 옮겼다. 영상 대본(`docs/video/script.md`)과 `docs/devpost.md`의 수치도 같은 출처다.
 - 0.9 (2026-12-06): README대로 새로 복제해서 따라 해 본 점검이 찾은 것이다. 0.3–0.8과 다르면 이 항목이 우선한다.
   - **README 경로의 결함 둘(커밋 `3038135`):**
     - `scripts/px4_build.sh`를 저장소의 venv가 켜진 셸에서 돌리면 CMake가 그 venv의 Python을 골랐다. 거기에는 PX4 빌드 패키지가 없어 설정이 실패했고, PX4의 Makefile이 빌드 디렉터리를 지웠다. 스크립트가 `VIRTUAL_ENV`를 PX4 전용 venv로 바꾸고 `CONDA_PREFIX`, `PYTHONPATH`, `PYTHONHOME`을 지운다.
@@ -1174,3 +1174,16 @@ plant:                         # "true" physics, used only by the host evaluator
     - `timing.clocks` 밖의 값은 54회에서 하나도 달라지지 않았다. `summary.md`에서 바뀐 것은 시계 문장 한 줄이다.
     - 바뀐 페이싱 분기(50 ms 넘게 밀린 경우)는 54회의 판정 구간에서 실행되지 않았다. 실행됐다면 46 ms 이상의 계단이 남는다.
   - **남는 한계:** recorder는 relay보다 조금 늦게 뜬다. 브리지가 첫 `TIMESYNC`를 받은 뒤 recorder가 뜨기 전에 생긴 계단은 기록에 없어서 검사가 보지 못한다. 그런 경우는 `timing.sched_clock_est_err_ms`(스케줄러의 추정과 recorder의 시계 지도의 차이)에 나타난다.
+- 0.10 (2026-12-06): M6(영상과 제출 준비)에서 정한 것이다.
+  - **영상 문서(§13.2):** `docs/video/script.md`(장면 표와 내레이션, 수치의 출처)와 `docs/video/shots.md`(장면별 화면 배치, 명령, 화면에서 읽혀야 하는 것, 초)로 나눴다.
+  - **촬영용 스크립트:**
+    - `scripts/demo_scene_run.sh`: 속도 계단 비행(`step7to3`)을 Rerun 뷰어에 띄운다.
+    - `scripts/demo_scene_faults.sh`: 5 m/s 비행 한 번에 고장 셋을 레인마다 하나씩 넣고, 끝에 그 비행 동안 게스트에 찍힌 로그를 보여 준다.
+    - `scripts/demo_scene_guest.sh`: 게스트의 스레드 목록과 `/dev/boom/events`의 엣지 스트림을 옆 터미널에 띄운다.
+    - 이 비행들의 기록은 `experiments/runs_video/`에 쌓인다(git 제외). 결과가 아니다.
+  - **고장 장면의 내용이 §13.2의 표와 다르다.**
+    - 스케줄러 강제 종료, 밸브 드라이버 강제 종료, 검출기 정지, 권한 표(`scripts/qnx_perms_demo.sh`)의 네 클립이다.
+    - 두 강제 종료는 `slay` 대신 노즐 둘이 열린 순간에 죽이는 `fault.sh slay-open`을 쓴다. 약이 나가는 중에 죽어야 드라이버가 밸브를 닫는 것이 화면에 보인다.
+    - `cpuhog` 클립은 넣지 않았다. 아무것도 달라지지 않는 화면은 보여 줄 것이 없다. E4의 결과는 결과 장면의 내레이션이 말한다.
+  - **엣지 스트림의 ssh 연결에는 pty를 붙인다(`ssh -tt`).** pty가 없으면 Ctrl-C로 연결을 끊어도 게스트의 `boomctl events`가 다음 엣지가 올 때까지 남는다.
+  - **장면 스크립트의 시험:** 뷰어 없이(`--rerun save`) 고장 장면을 두 번, 속도 계단 장면을 한 번 돌렸다. `shots.md`의 시각과 터미널 출력은 그 비행에서 옮겼다. 뷰어 연결(`--rerun connect`)은 뷰어 자리에 수신기(`rerun --save`)를 두고 한 레인 비행으로 확인했다. 뷰어 창을 띄운 촬영은 사용자가 한다.

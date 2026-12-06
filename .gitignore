@@ -42,3 +42,6 @@ third_party/mavlink/c_library_v2/
 # Development runs with the host reference scheduler
 experiments/runs_dev/
 experiments/summary_dev/
+
+# Flights recorded for the demo video (scripts/demo_scene_*.sh)
+experiments/runs_video/
