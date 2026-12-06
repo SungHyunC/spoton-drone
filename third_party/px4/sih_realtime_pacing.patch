@@ -13,6 +13,19 @@ that machine's clock does. Two changes to the v1.18.0 lockstep loop:
    to 2 % for seconds at a time, and simulated time sped up and slowed down with
    it. It now reads CLOCK_MONOTONIC_RAW, which no time service adjusts.
 
+3. A step that ends late is made up for: the steps after it run without a sleep
+   until the deadline is met again, so the simulated clock does not lose the
+   time. The clock of a real autopilot does not stop while its computer is
+   busy. The time line starts over only at start-up, or when the loop is more
+   than a second behind (the host itself stood still).
+
+   An earlier version of this patch started the time line over when the loop
+   was more than 50 ms behind. On the first start of PX4 in a new build
+   directory, which has no parameter file yet, the loop was held for longer
+   than that in its first seconds, and the simulated clock fell 50 to 80 ms
+   behind real time for good. A receiver that aligns its clock with one-way
+   time stamps cannot tell that from a link that became slower.
+
 Simulation pacing only. Vehicle dynamics, estimator and controllers are stock.
 
 --- a/src/modules/simulation/simulator_sih/sih.cpp
@@ -41,8 +54,8 @@ Simulation pacing only. Vehicle dynamics, estimator and controllers are stock.
  
  	while (!should_exit()) {
  		pre_compute_wall_time_us = micros();
-@@ -155,7 +159,22 @@
- 
+@@ -155,7 +159,28 @@
+
  		_achieved_speedup = 0.99f * _achieved_speedup + 0.01f * ((float)sim_interval_us / (float)(
  					    current_wall_time_us - pre_compute_wall_time_us + sleep_time));
 -		usleep(sleep_time);
@@ -50,9 +63,15 @@ Simulation pacing only. Vehicle dynamics, estimator and controllers are stock.
 +		// SpotOn: pace against an absolute deadline. Sleeping a relative time every
 +		// step lets the overshoot of each sleep accumulate, and the simulated clock
 +		// then runs a few percent slow.
++		//
++		// A step that ends late is followed by steps without a sleep until the
++		// deadline is met again, so the simulated clock does not lose the time: the
++		// clock of a real autopilot does not stop while its computer is busy. The
++		// time line starts over only at start-up, or when the loop is more than a
++		// second behind (the host itself stood still).
 +		if (_last_actuator_output_time <= 0 || next_wall_time_us == 0
-+		    || current_wall_time_us > next_wall_time_us + 50000) {
-+			next_wall_time_us = current_wall_time_us + sleep_time; // start-up or stall: resync
++		    || current_wall_time_us > next_wall_time_us + 1000000) {
++			next_wall_time_us = current_wall_time_us + sleep_time;
 +
 +		} else {
 +			next_wall_time_us += rt_interval_us;

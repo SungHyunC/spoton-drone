@@ -32,7 +32,10 @@ FRAME_MATCH_M = 0.25     # truth-frame check: a detection belongs to the weed th
 SUBPIX_SHIFT = 4
 PX4_BLOCK_NS = 0.5e9     # clock maps: one least-delayed arrival per block of this length
 SCHED_BLOCK_NS = 2.0e9
-CLOCK_LEAD_NS = 10e9     # the clocks are judged from this long before the first edge
+# The clocks are judged from this long before the first edge: as far back as the bridge's
+# clock map remembers (qnx/common/clocksync.h: 64 finished blocks of 1 s and the one it
+# is filling), and one block more.
+CLOCK_LEAD_NS = 66e9
 
 
 @dataclass
@@ -92,16 +95,38 @@ def clock_quality(t_local_ns: np.ndarray, t_src_ns: np.ndarray, block_ns: float,
                  the least-delayed arrival of every block around that line. A clock
                  that stops and goes on (a simulated autopilot that stalled) shows here.
     None when the stream is too short to tell.
+
+    Only whole blocks are judged: from lo_ns on, as many as it takes to reach hi_ns, and
+    one more (a clock that falls behind inside a block shows in the next one). In a
+    piece of a block the few messages there can all be late ones, or all carry a stamp
+    that was a simulation step old when they left, and that would pass for a clock that
+    fell behind.
     """
     t_local_ns = np.asarray(t_local_ns, dtype=np.float64)
     t_src_ns = np.asarray(t_src_ns, dtype=np.float64)
-    keep = (t_local_ns >= lo_ns) & (t_local_ns <= hi_ns)
+    keep = t_local_ns >= lo_ns
     t_local_ns, t_src_ns = t_local_ns[keep], t_src_ns[keep]
-    if len(t_local_ns) < 10 or t_local_ns.max() - t_local_ns.min() < 4 * block_ns:
+    if len(t_local_ns) < 10:
         return None
-    m = ClockMap(t_local_ns, t_src_ns, block=block_ns)
+    t0 = float(t_local_ns.min())
+    blocks = min(math.ceil((hi_ns - t0) / block_ns) + 1,           # to reach hi_ns, and one
+                 int((float(t_local_ns.max()) - t0) // block_ns))  # that the stream fills
+    keep = t_local_ns - t0 < blocks * block_ns
+    if blocks < 4 or keep.sum() < 10:
+        return None
+    m = ClockMap(t_local_ns[keep], t_src_ns[keep], block=block_ns)
     return {"rate_ppm": round(-m.slope * 1e6, 1),
             "wander_ms": round(float(m.o.max() - m.o.min()) / 1e6, 3)}
+
+
+def clock_window(edge_rx_ns: np.ndarray, time_sync_rx_ns: np.ndarray) -> tuple[float, float]:
+    """The host times between which the test bed's clocks are judged: from CLOCK_LEAD_NS
+    before the first valve edge, or from the first TIMESYNC of the recording if that came
+    later, to the last edge."""
+    lo, hi = float(np.min(edge_rx_ns)) - CLOCK_LEAD_NS, float(np.max(edge_rx_ns))
+    if len(time_sync_rx_ns):
+        lo = max(lo, float(np.min(time_sync_rx_ns)))
+    return lo, hi
 
 
 def counter_gain(values: list[int]) -> int:
@@ -531,12 +556,17 @@ class Evaluator:
         diff_ms = (np.array([e["px4_us_est"] for e in edges]) - px4_us) / 1000.0
         for e, t in zip(edges, px4_us, strict=True):
             e["px4_us_est"] = float(t)
-        # The test bed's clocks while the valves were being commanded, and for a while
-        # before (the scheduler's clock map looks back over its last blocks).
-        lo, hi = float(edge_rx.min()) - CLOCK_LEAD_NS, float(edge_rx.max())
+        # The test bed's clocks while the valves were being commanded, and before that for
+        # as long as the bridge's clock map remembers. If PX4's clock falls behind in that
+        # time and stays behind, the bridge cannot tell it from a link that became slower,
+        # and the scheduler's clock offset stays wrong by that much until the blocks from
+        # before have left the map. The map starts over at the first TIMESYNC after a
+        # time without them, so nothing before the first one in the recording counts.
+        lo, hi = clock_window(edge_rx, px4[sent, 0])
         lim = self.cfg.get("clockcheck", {})
         clocks: dict[str, Any] = {
             "against": "host CLOCK_MONOTONIC_RAW",
+            "window_s": round((hi - lo) / 1e9, 1),
             "px4": clock_quality(px4[:, 0], px4[:, 1], PX4_BLOCK_NS, lo, hi),
             "sched": clock_quality(arr[:, 0], arr[:, 1], SCHED_BLOCK_NS, lo, hi),
         }

@@ -72,6 +72,10 @@
     - PX4 페이싱과 recorder의 시각은 `CLOCK_MONOTONIC_RAW`다. 호스트 코드에서 결과에 들어가는 시각은 `hostclock.steady_ns()`로 찍는다.
     - 게스트는 `-cpu host,+invtsc`로 띄워야 시계 속도가 맞는다(`scripts/run_qnx_vm.sh`의 기본값). 게스트의 `pidin info`가 호스트의 TSC 주파수(이 PC는 4199 MHz)를 보여야 한다.
     - 비행 전에 `python -m spoton.clockcheck`가 게스트 시계를 검사하고(200 ppm), 비행 후에 평가기가 PX4 시계를 검사한다(`timing.clocks`).
+    - 비행 후 검사는 첫 엣지 66 s 전(브리지의 시계 맞춤이 기억하는 구간)부터 마지막 엣지까지를 본다. 기록의 첫 `TIMESYNC`가 그보다 늦으면 거기서부터다. 온전한 0.5 s 블록만 판정한다(SPEC 변경 이력 0.9).
+  - 브리지는 한 방향 스탬프의 바닥으로 시계를 맞춘다. PX4 시계가 한 번에 뒤처지면 링크가 느려진 것과 구별하지 못하고, 64 s 동안 예전 오프셋을 쓴다.
+    - PX4의 시뮬레이션 루프는 기동 뒤 10 s 안에 수십 ms씩 붙잡히는 일이 있다(관찰한 값 28–78 ms). 새 빌드 디렉터리(파라미터 파일 없음)의 첫 기동에서는 50 ms를 넘는 일이 잦았다. 페이싱 패치(`sih_realtime_pacing.patch`)는 늦은 스텝을 따라잡고, 1 s 넘게 밀렸을 때만 새로 시작한다.
+    - 이 패치나 시계 맞춤을 고치면 첫 기동 비행으로 확인한다: `build/px4_sitl_sih/rootfs/parameters*.bson`을 치우고 비행한 뒤 `timing.clocks`와 `timing.sched_clock_est_err_ms`를 본다.
   - PX4 메시지의 스탬프는 샘플의 시각이라 메시지가 떠날 때 이미 한 스텝(4 ms) 묵었을 수 있다. 시계 맞춤(브리지의 `clocksync`, 평가기의 `ClockMap`)은 보내는 순간에 찍히는 `TIMESYNC`를 쓴다(SPEC §6.4, 변경 이력 0.6). 비행 후 검사는 `TIMESYNC`가 왔는지도 본다.
 - **정답 좌표계:** 정답(위도·경도)을 로컬 좌표로 바꾸는 프로세스(인식, recorder)는 모두 `mavio.TeeLink`를 거쳐 추정기의 원점 `GPS_GLOBAL_ORIGIN`을 쓴다. `HOME_POSITION`에서 원점을 계산하지 않는다(SPEC §6.5, 변경 이력 0.7). 비행 후에 평가기가 두 프로세스의 좌표계가 같았는지 검사한다(`truth_frame`, 한도 1.5 cm).
 - **공개할 수치를 내는 비행:**
