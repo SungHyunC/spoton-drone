@@ -4,6 +4,10 @@ Runs as its own process on purpose: `kill -9` of this process is the detector
 failure shown in the demo. Frames are rendered with the true pose; detections are
 converted to world coordinates with the estimated pose of the same instant.
 
+SIGTERM and SIGINT are the orderly stop at the end of a flight: the loop ends, det.csv
+is closed and the Rerun recording is finished (a recording that is cut off has no
+footer). The injected failure is SIGKILL, which leaves no time for any of that.
+
 Usage: python -m spoton.perception --run-dir experiments/runs/<run_id> --run-id N
 """
 
@@ -12,6 +16,7 @@ from __future__ import annotations
 import argparse
 import math
 import select
+import signal
 import socket
 import time
 from pathlib import Path
@@ -49,6 +54,15 @@ def run(args: argparse.Namespace) -> None:
     conf_min = float(cfg["detector"]["conf_min"])
     link = TeeLink(int(net["tee_perception_port"]), int(net["relay_port"]), compid=191)
     out = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    stop = False
+
+    def on_signal(_sig: int, _frame: Any) -> None:
+        nonlocal stop
+        stop = True
+
+    # Before the files are opened, so that a stop during start-up closes them as well.
+    signal.signal(signal.SIGTERM, on_signal)
+    signal.signal(signal.SIGINT, on_signal)
 
     det_log = None
     if args.run_dir:
@@ -72,10 +86,10 @@ def run(args: argparse.Namespace) -> None:
     print(f"perception: {cfg['detector']['kind']} detector, {cfg['camera']['fps']} fps, "
           f"sending to {guest[0]}:{guest[1]}", flush=True)
 
-    while True:
+    while not stop:
         now = time.monotonic()
         wait = max(0.0, min(next_frame, next_hb) - now)
-        select.select([link], [], [], wait)
+        select.select([link], [], [], wait)  # at most one frame or heartbeat period
         link.poll()
         now = time.monotonic()
 
@@ -123,6 +137,8 @@ def run(args: argparse.Namespace) -> None:
                 det_log.row((true.t_us, frame_id, det_id, round(n, 4), round(e, 4),
                              round(d.radius_px * px_to_m, 4), round(d.conf, 3)))
 
+        if det_log and dets:
+            det_log.flush()  # on file before it is sent: det.csv holds what the guest got
         for i in range(0, len(dets), proto.DET_MAX):
             seq += 1
             try:
@@ -131,14 +147,16 @@ def run(args: argparse.Namespace) -> None:
             except OSError:
                 pass
         n_sent += len(dets)
-        if det_log and frame_id % 15 == 0:
-            det_log.flush()
         if use_viz and frame_id % 3 == 0:
             viz.log_camera(true.t_us, frame, boxes)
         if now - t_report >= 5.0:
             t_report = now
             print(f"perception: frame {frame_id}, detections sent {n_sent}, "
                   f"truth={'yes' if link.truth else 'no'}", flush=True)
+
+    if det_log:
+        det_log.close()
+    print(f"perception: stopped after frame {frame_id}, detections sent {n_sent}", flush=True)
 
 
 def main() -> None:

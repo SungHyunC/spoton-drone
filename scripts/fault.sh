@@ -8,7 +8,7 @@
 #   fault.sh hang-open [SECONDS [NOZZLES]]   freeze the scheduler for SECONDS (default 0.3)
 #                                            when NOZZLES (default 2) nozzles are open
 #   fault.sh cpuhog [-n N] [-p PRIO] [-d S]  CPU load on the guest for S seconds (max 60)
-#   fault.sh perception-kill                 stop the host detector (E7)
+#   fault.sh perception-kill                 kill the host detector (E7)
 #   fault.sh tel-drop MS                     cut telemetry to the guest for MS milliseconds (E10)
 #   fault.sh detflood SECONDS [RATE]         flood the guest with detections (E5)
 set -euo pipefail
@@ -41,7 +41,9 @@ case "${1:-}" in
     gssh "$GUEST_DIR/bin/cpuhog $*"       # as the normal user: no ability to raise priority
     ;;
   perception-kill)
-    pkill -f 'spoton\.perception' || true
+    # SIGKILL: the detector dies in the middle of what it is doing. (SIGTERM is its
+    # orderly stop at the end of a flight, which finishes its files.)
+    pkill -KILL -f 'spoton\.perception' || true
     ;;
   tel-drop)
     printf 'drop %s' "${2:?milliseconds}" > /dev/udp/127.0.0.1/14599

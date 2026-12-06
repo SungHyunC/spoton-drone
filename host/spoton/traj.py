@@ -71,7 +71,8 @@ def quat_to_yaw(w: float, x: float, y: float, z: float) -> float:
 
 
 class CsvLog:
-    """Append-only CSV writer that flushes every row, so a killed run keeps its data."""
+    """Append-only CSV writer. Rows are buffered: the writer calls `flush` at the points
+    where a killed process has to have its data on file."""
 
     def __init__(self, path: Path, columns: tuple[str, ...] | list[str]) -> None:
         self._f = open(path, "w", newline="", encoding="utf-8")
