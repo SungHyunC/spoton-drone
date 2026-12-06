@@ -159,6 +159,10 @@ the valve driver and the bridge on the QNX 8.0 guest:
 `python -m spoton.report` wrote the tables. All of them, with every counter, are in
 [`experiments/summary/summary.md`](experiments/summary/summary.md).
 
+After these flights we changed how the simulator makes up for a stall, and widened
+the evaluator's check of the simulated clock (*Test bed clocks*). The recordings were
+then evaluated again: all 54 pass the wider check, and no other number changed.
+
 **These are simulation results.** The vehicle is simulated, and the valve lag, the
 valve jitter and the droplet drift are assumptions (*Assumptions and limitations*). A
 weed counts as hit when the spray strips cover at least 90 % of its disc. The evaluator
@@ -610,7 +614,8 @@ took about 44 minutes and the 36 of the fault suite about 83 minutes.
   seconds at a time, and at first both the simulated autopilot and the guest followed
   it, which made every early flight useless. The test bed no longer uses that clock:
   - the simulated autopilot is paced against the host's `CLOCK_MONOTONIC_RAW`, which
-    no time service adjusts (`third_party/px4/sih_realtime_pacing.patch`);
+    no time service adjusts, and it makes up for a simulation step that ends late, so
+    that its clock does not lose the time (`third_party/px4/sih_realtime_pacing.patch`);
   - the guest is started with an invariant TSC (`-cpu host,+invtsc`), so that QEMU
     tells it the frequency of the counter its clock is built on; otherwise a guest
     has to measure that frequency at boot against an emulated timer, which follows
@@ -623,8 +628,28 @@ took about 44 minutes and the 36 of the fault suite about 83 minutes.
   flight, the evaluator measures the rate of the autopilot's simulated clock and how
   far it strayed from a straight line (a simulator that stalls shows there), and
   whether PX4's `TIMESYNC` messages were arriving; runs outside 200 ppm or 2 ms, or
-  with fewer than 2 such messages per second, are listed in the summary. These are
-  properties of the virtual test bed, not of the guest system.
+  with fewer than 2 such messages per second, are listed in the summary. It looks at
+  the recording from 66 s before the first valve edge, which is as far back as the
+  bridge's clock alignment remembers, or from the first `TIMESYNC` if that came later,
+  to the last edge. These are properties of the virtual test bed, not of the guest
+  system.
+
+  The bridge aligns the two clocks with time stamps that travel one way, so it takes
+  the least-delayed arrival of the last 64 s as the clock offset
+  (`qnx/common/clocksync.c`). When the autopilot's clock falls behind in one step, the
+  bridge cannot tell that from a link that became slower, and it keeps the earlier
+  offset until those 64 s have passed. A crystal-driven clock does not do this. Our
+  simulated one did. In the first seconds after a start, PX4's simulation loop is
+  sometimes held for tens of milliseconds, and on the first start in a new build
+  directory for more than 50 ms; the pacing patch then began a new time line instead
+  of catching up. We found this when we followed the steps of this README in a fresh
+  clone, after the 54 flights. In that flight the simulated clock fell 57 ms behind,
+  the scheduler's clock offset stayed 57 ms off for 66 s, and `full` hit 29 of 69
+  weeds. The check of the recording then looked only at the 10 s before the first
+  edge and passed the flight. Since then the patch catches up, and the check covers
+  the bridge's memory. Evaluated again with this check, the recordings of the 54
+  flights all pass it (the simulated clock strayed 0.38 ms at most), and no other
+  number changed.
 
   The evaluator does not take the scheduler's word for the time of a valve edge. It
   maps the scheduler's clock to the recorder's and the recorder's to the autopilot's

@@ -85,6 +85,14 @@ by measuring.
 - **Deciding what not to correct.** The position estimate lags the true position by
   a few milliseconds, but detections are placed with the same estimate, so the error
   cancels and a correction would have made things worse.
+- **Following our own README.** Before submitting we cloned the repository into a new
+  directory and followed the README step by step. That found two broken steps in the
+  instructions and one more defect of the test bed. On the simulator's first start
+  after a build, its clock fell 57 ms behind in one step. Our clock alignment uses
+  time stamps that travel one way and could not tell that from a slower link, so the
+  flight hit 29 of 69 weeds, and our clock check passed it. The simulator now catches
+  up after a stall, and the check covers everything the alignment remembers. The 54
+  recordings pass the wider check.
 
 ## Accomplishments that we're proud of
 

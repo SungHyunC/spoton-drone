@@ -4,7 +4,7 @@ All runs: spray scheduler, valve driver and bridge on the QNX 8.0 guest; PX4 SIH
 
 Test bed: every flight passed the check of the guest's clock before take-off and the check of the simulated autopilot's clock in its recording.
 
-Test bed: in these recordings the simulated autopilot's clock ran -2 to +1 ppm against the host's raw clock and strayed at most 0.51 ms from a straight line (limits 200 ppm and 2 ms).
+Test bed: in these recordings the simulated autopilot's clock ran -1 to +0 ppm against the host's raw clock and strayed at most 0.38 ms from a straight line (limits 200 ppm and 2 ms).
 
 Test bed: the ground-truth frame that the detections imply (the camera's) lay within 1.07 cm of the recorder's, north and east, in 54 recording(s) (limit 1.5 cm).
 
