@@ -195,7 +195,11 @@ more times, in fresh-clone checks of this README. Each time `full` hit 185 of th
 weeds, where the flights of the table hit all of them. For two of the three we looked
 at the miss: a different weed each time, covered 88 % and 87 % where 90 % counts as a
 hit. In the evaluator's jitter draw the valve opens 11.8 ms late over the first and
-closes 12.4 ms early over the second. The repeated flights are not part of the table.
+closes 12.4 ms early over the second. The first weed had the same draw in the table's
+flight and was 95 % covered there. The second had a milder draw there: the evaluator
+deals the draws by each nozzle's count of sprays, and in the table's flight that
+nozzle had sprayed once more before it reached the weed. The repeated flights are not
+part of the table.
 
 - **`full` hit 1,104 of 1,116 weeds (98.9 %).** Every weed at 3 and 5 m/s and in the
   ramp, 96.3 % at 7 m/s, and 98.4 % and 99.0 % in the flights with a speed step.
