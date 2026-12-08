@@ -26,6 +26,10 @@ not place the true pose in one frame). It is moved to experiments/runs_discarded
 listed in experiments/summary/discarded.json, and flown again, at most twice. The rule
 looks only at these checks, never at what the flight achieved.
 
+Before each flight the script waits until the host's 1-minute load average is below
+--max-load (8 by default, on 16 host CPUs): other work on the host delays the guest's
+virtual CPUs and the host-side simulators.
+
 All comparisons are between SpotOn's own configurations: its three trigger modes, and
 for E4/E5 a design ablation (our priority and scheduling choices switched off). Nothing
 here measures the operating system.
@@ -246,6 +250,9 @@ def main() -> None:
     ap.add_argument("--pause", type=float, default=3.0, help="seconds between runs")
     ap.add_argument("--clock-check", choices=("enforce", "warn", "skip"), default="enforce",
                     help="passed to every flight (scripts/run_demo.sh)")
+    ap.add_argument("--max-load", type=float, default=8.0,
+                    help="before each run, wait until the host's 1-minute load average is "
+                         "below this (0: do not wait)")
     ap.add_argument("--list", action="store_true")
     args = ap.parse_args()
 
@@ -284,6 +291,22 @@ def main() -> None:
     sys.exit(1 if failed else 0)
 
 
+def wait_for_quiet_host(limit: float) -> None:
+    """Hold the next run while other work loads the host: the guest's virtual CPUs and the
+    host-side simulators share its cores, and a busy host delays them."""
+    if limit <= 0:
+        return
+    load, waited = os.getloadavg()[0], 0
+    if load >= limit:
+        print(f"host load {load:.1f} >= {limit:g}: waiting", flush=True)
+    while load >= limit:
+        time.sleep(10)
+        waited += 10
+        load = os.getloadavg()[0]
+    if waited:
+        print(f"host load {load:.1f} after {waited} s", flush=True)
+
+
 def run_all(args: argparse.Namespace, wanted: list[Exp], config: str | None, runs_dir: Path,
             failed: list[str]) -> tuple[int, int]:
     """Fly every run of the wanted experiments that has no result yet."""
@@ -314,6 +337,7 @@ def run_all(args: argparse.Namespace, wanted: list[Exp], config: str | None, run
                     if exp.fallback:
                         cmd += ["--fallback", exp.fallback]
                     for attempt in range(1 + TESTBED_RETRIES):
+                        wait_for_quiet_host(args.max_load)
                         print(f"=== {name}: {exp.title}" + (f" (flight {attempt + 1})"
                                                               if attempt else ""), flush=True)
                         rc = subprocess.run(cmd, cwd=ROOT).returncode
