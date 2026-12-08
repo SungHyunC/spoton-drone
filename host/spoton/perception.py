@@ -34,14 +34,11 @@ DEDUP_DIST_M = 0.05
 DEDUP_WINDOW_S = 0.5
 
 
-def make_detector(cfg: dict[str, Any]) -> Any:
+def make_detector(cfg: dict[str, Any]) -> HsvDetector:
     kind = cfg["detector"]["kind"]
     if kind == "hsv":
         return HsvDetector(cfg)
-    if kind == "nn":
-        from .detector_nn import NnDetector  # optional dependency (torch)
-        return NnDetector(cfg)
-    raise ValueError(f"unknown detector.kind: {kind}")
+    raise ValueError(f"unknown detector.kind: {kind} (the colour detector 'hsv' is the only one)")
 
 
 def run(args: argparse.Namespace) -> None:

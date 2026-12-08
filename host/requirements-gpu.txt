@@ -1,5 +1,0 @@
-# Optional (SHOULD): CUDA build of PyTorch for the NN detector.
-# Install with the CUDA wheel index that matches the installed driver, e.g.:
-#   host/.venv/bin/pip install -r host/requirements-gpu.txt --index-url https://download.pytorch.org/whl/cu124
-torch
-torchvision
