@@ -15,6 +15,8 @@ __pycache__/
 qnx/**/build/
 qnx/build/
 tests/build/
+codelab/valve
+codelab/valvectl
 *.so
 .pytest_cache/
 .ruff_cache/
