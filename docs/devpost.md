@@ -1,37 +1,54 @@
 # Devpost submission draft
 
-- Title: **SpotOn: QNX-timed spot spraying for drones**
+- Title: **SpotOn: distance-domain actuation on QNX** (40 characters; Devpost allows 60,
+  so the README's longer title does not fit)
+- Tagline: *A valve must act as a target seen upstream passes it. On QNX 8.0, SpotOn
+  times every valve edge by distance along the track: a spray drone hits weeds, a belt
+  sorter ejects defects.*
 - Category: Robotics & Medical
-- Bonus: Best use of QNX-specific Technologies (see the README section "QNX evidence")
-- Built with: qnx, qemu, px4, mavlink, c, python, opencv, rerun
+- Bonus: Best use of QNX-specific Technologies (see the README section *QNX evidence*)
+- Codelab: https://github.com/SungHyunC/spoton-drone/tree/main/codelab
+- Built with: qnx, qemu, px4, mavlink, c, python, opencv, rerun, conveyor, real-time
 
-The numbers are those of the README's *Results* section (54 flights on the QNX guest,
-commit `49fb382`). Add the links to the repository and to the video before submitting.
+The numbers are those of `docs/RESULTS.md`: 54 drone flights (commit `49fb382`) and
+31 sorter runs (commit `09554bc`), all on the QNX guest. Add the links to the
+repository and to the video before submitting.
 
 ## Inspiration
 
 Spot spraying puts herbicide on the weed and not on the crop or the soil. On a drone
 the hard part is timing. At 7 m/s a valve that opens 10 ms late moves the spray by
-7 cm, and the right moment changes whenever the drone changes speed. We wanted to see
-how far careful scheduling on a real-time operating system can take this.
+7 cm, and the right moment changes whenever the drone changes speed. Optical sorters
+have the same problem on a conveyor: a camera sees a defect, and an air jet further
+down the belt has to hit it as it passes. We wanted to see how far careful scheduling
+on a real-time operating system can take this, and whether one core can serve both.
 
 ## What it does
 
-SpotOn turns each weed detection into a window on the ground and schedules the valve
-edges by distance along the flight path. It predicts where the spray will land from
-the valve lag, the droplet drift and the current speed, and opens each nozzle at the
-moment that puts the spray on the window.
+SpotOn turns each detection into a window along the track and schedules the valve
+edges by distance, not by time. Every 1 ms it predicts where an opening valve's effect
+would land, from the valve lag, the time the spray or the air pulse takes to arrive,
+and the current speed, and it opens each valve at the moment that puts the effect on
+the window.
 
-Three trigger modes run side by side on three valve banks, in the same flight: a
-timer that is set once when the weed is detected, from the speed at that moment; a
-fixed lead distance that is right for one speed; and the full SpotOn prediction. The
-first two are our own simplified baselines. An evaluator on the host computes where
-each spray strip landed and how many weeds each mode hit.
+Two scenes run on the same QNX binaries; only a configuration file differs:
+
+- **Spray drone:** four nozzles under a PX4 SIH quadrotor that flies three lanes over a
+  field at 3 to 7 m/s, with weeds among the crop plants.
+- **Conveyor sorter:** eight air jets over a belt that runs at 1 to 3 m/s, stops and
+  restarts, with defects among good items. A belt simulator with an encoder takes
+  PX4's place on the same MAVLink ports.
+
+Three trigger modes run side by side on three valve banks, in the same run: a timer
+that is set once when the target is detected, from the speed at that moment; a fixed
+lead distance that is right for one speed; and the full SpotOn prediction. The first
+two are our own simplified baselines. An evaluator on the host computes where each
+spray strip or air pulse landed and how many targets each mode hit.
 
 The scheduler closes the valves when telemetry or the detector stops. The valve
-driver closes them by itself at once when the scheduler process dies, and after 50 ms
-when the scheduler is alive but silent. A killed driver or scheduler is restarted on
-its own, and spraying continues.
+driver closes them by itself at once when the scheduler process dies, and within its
+watchdog time (50 ms on the drone, 20 ms on the sorter) when the scheduler is alive but
+silent. A killed driver or scheduler is restarted on its own, and the work continues.
 
 ## How we built it
 
@@ -45,11 +62,33 @@ its own, and spraying continues.
     sporadic-scheduling budget, as a guard against a flood of detections.
   - All three run as non-root users. Path permissions let only the scheduler drive
     the valves. SLM starts them in order and restarts the one that died.
-- **Host PC.** PX4 SIH simulates the quadrotor. Python tools generate the field,
-  render the camera view, detect weeds, record everything, and evaluate the spray
-  strips against the true weed positions. Rerun shows the flight.
+- **Host PC.** PX4 SIH simulates the quadrotor; for the sorter, a belt simulator sends
+  the belt's encoder position as MAVLink. Python tools generate the field or the belt,
+  render the camera view, detect the targets, record everything, and evaluate the
+  spray strips and air pulses against the true positions. Rerun shows a run.
 - The planning code is plain C, so the same source runs in the unit tests on the
   host and in the scheduler on QNX.
+- A codelab, *A fail-safe actuator device with a QNX resource manager*, builds the
+  core of `boom` from scratch in one file of about 170 lines, checked step by step on
+  the QNX 8.0 target.
+
+## Why QNX
+
+We make no speed claims. These are properties of the design that QNX's architecture
+gives us:
+
+- **A valve cannot outlive its controller.** The valve driver is a resource manager,
+  and the scheduler drives the valves through an open file. However the scheduler
+  dies, the kernel closes that file, and the driver's close handler shuts every valve
+  at once, with no timeout.
+- **Priorities decide.** The 1 ms executor is a FIFO thread above the network stack;
+  lower-priority work cannot preempt it, and the scheduler serves each message at its
+  sender's priority.
+- **Only what died restarts.** SLM restarts the process that died, and only that one.
+  The valve state lives in shared memory, so a restarted driver closes the valves its
+  predecessor left open.
+- **Least privilege.** The processes drop root after taking the abilities they need,
+  and only one group may drive a valve.
 
 ## Challenges we ran into
 
@@ -61,7 +100,7 @@ by measuring.
   followed it and disagreed about time by tens of milliseconds, so no early flight
   was usable. We took the test bed off that clock: the simulator is paced on the raw
   monotonic clock, the guest is told the frequency of its time stamp counter, and a
-  check before and after every flight measures both clocks.
+  check before and after every run measures both clocks.
 - **Stale time stamps.** The simulated autopilot often sent a position sample that
   was one 4 ms step old, with a stamp to match, and our clock alignment followed it
   for most of one flight. The bridge now aligns the clocks on `TIMESYNC` messages,
@@ -93,38 +132,61 @@ by measuring.
   flight hit 29 of 69 weeds, and our clock check passed it. The simulator now catches
   up after a stall, and the check covers everything the alignment remembers. The 54
   recordings pass the wider check.
+- **A belt that seemed to stop.** Our belt simulator first computed the encoder's
+  speed from the counts of the last 10 ms. When the simulator itself ran late, that
+  window was empty, the speed read zero, and the scheduler, as designed, closed the
+  windows of a stopped belt: a development run ejected 27 of 40 defects. The encoder
+  now keeps its last reading from before the window.
+- **A test bed that shares its PC.** The camera, the detector and the belt run on the
+  host, so other work on the PC can stall them. In one development run the host
+  stalled for 1.1 s and the detector never reported 6 of 35 defects, which no trigger
+  mode can eject. The experiment runner now waits for a quiet host before each run,
+  and the summary names every run in which the detector missed a defect.
 
 ## Accomplishments that we're proud of
 
-- **It runs on QNX 8.0 from end to end.** 54 recorded flights from one commit, with
-  the scheduler, the valve driver and the bridge on the QNX guest, flown and evaluated
-  by one script.
-- **The timing holds while the speed changes.** In 18 flights over six speed profiles
-  the full mode hit 1,104 of 1,116 weeds (98.9 %). In the same flights our timer
-  baseline hit 78.7 % and our fixed-distance baseline 24.7 %. All three used about
-  97 % less spray than blanket spraying.
+- **It runs on QNX 8.0 from end to end, in two scenes.** 54 recorded drone flights and
+  31 sorter runs, each scene from one commit, with the scheduler, the valve driver
+  and the bridge on the QNX guest, run and evaluated by one script. The sorter needed
+  no change to the QNX code.
+- **The timing holds while the speed changes.** In 18 drone flights over six speed
+  profiles the full mode hit 1,104 of 1,116 weeds (98.9 %). In the same flights our
+  timer baseline hit 78.7 % and our fixed-distance baseline 24.7 %. All three used
+  about 97 % less spray than blanket spraying. On the belt, in 21 runs at 1 to 3 m/s
+  with speed steps, a ramp and a stop, the full mode ejected 726 of 728 defects
+  (99.7 %), the timer 95.2 % and the fixed distance 73.1 %. The two that full missed
+  passed while other work on the PC had stalled the guest.
 - **The scheduler's own share of the error is under a centimetre.** Between each valve
   command and the plan the p95 was 0.17 to 0.92 cm, and at most 1.29 cm in 2,870
   commands.
 - **Faults end with closed valves.** We killed the valve driver, the scheduler and the
-  detector in mid-spray, froze the scheduler and cut the telemetry, 36 flights in all.
-  A valve that the driver had to close on its own sprayed at most 30 ms outside its
-  window, and the safety invariant (no valve open on stale telemetry) was never
-  violated. With a CPU load on every core below the executor's priority, all 186
-  weeds were still hit.
-- **We report what did not work.** One of our seven targets was missed: the edge error
-  (p95 7 to 10 cm against 5 cm), mostly from the valve jitter we assume and from the
-  error of the position estimate. The detection-flood experiment showed no difference
-  between our sporadic-budget design and a plain FIFO receiver, so we claim none. A
-  killed scheduler loses the windows it had planned (4 of 69 weeds in those flights),
-  and the blanket fallback sprays beyond the ends of the field.
+  detector in mid-spray, froze the scheduler and cut the telemetry, 36 drone flights
+  in all. A valve that the driver had to close on its own sprayed at most 30 ms
+  outside its window, and the safety invariant (no valve open on stale telemetry) was
+  never violated. With a CPU load on every core below the executor's priority, all
+  186 weeds were still hit. On the belt we killed or froze the scheduler while a jet
+  was open, in 10 runs. The driver closed the jets at once when the scheduler died,
+  and 20.0 to 27.8 ms after its last message when it froze (limit 30 ms); a jet stayed
+  open at most 19 ms past its window. The safety invariant held in all 31 belt runs.
+- **We report what did not work.** Drone: 6 of our 7 targets were met. The missed one,
+  an edge error p95 of at most 5 cm (we measured 7 to 10 cm), is out of reach with the
+  valve jitter we assume: 5 ms alone is 4.9 cm at 5 m/s, and the scheduler's own share
+  is under 0.4 cm. Sorter: all 7 of its targets, set before the runs, were met. The
+  detection-flood experiment showed no difference between our sporadic-budget design
+  and a plain FIFO receiver, so we claim none. A killed scheduler loses the windows it
+  had planned (4 of 69 weeds in those flights). On the belt it lost 2 of 40 defects:
+  the one under the jets and one that the camera reported while SLM restarted the
+  scheduler. The blanket fallback sprays beyond the ends of the field.
 
 ## What we learned
 
 - Scheduling by distance is simple to state, and most of the work is in the details
   around it: clocks, coordinate frames and failure handling.
+- The abstraction carried over. A belt is a vehicle that moves along one axis, so the
+  sorter took a configuration file and a belt simulator, not new QNX code.
 - A resource manager is a convenient shape for an actuator driver. Permissions,
-  restart behaviour and the debugging interface (`cat /dev/boom/0`) come with it.
+  restart behaviour and the debugging interface (`cat /dev/boom/0`) come with it, and
+  the fail-safe is one handler: our codelab teaches exactly that.
 
 ## What's next
 
@@ -133,9 +195,14 @@ by measuring.
   measured valve jitter.
 - Wind, and a camera model with a lens and changing light.
 - Tell the scheduler where the field ends, so that the blanket fallback stops there.
-- Run on an embedded QNX target on a real airframe.
+- For the sorter: read the encoder directly through a QNX resource manager instead of
+  MAVLink, and widen the valve masks beyond eight jets.
+- Run on an embedded QNX target with real hardware.
 
 ## Honesty notes (keep in the description)
 
-- All results are from simulation.
-- Valve lag and droplet drift are assumptions, not measurements.
+- All results are from simulation: the drone, the belt, the items, the camera and the
+  valves are simulated; the QNX side runs in a QEMU/KVM virtual machine.
+- Valve lag, droplet drift and the air-jet model are assumptions, not measurements.
+  The drone's valve (60 ms to open) is slower than published nozzle valves, which
+  makes the timing harder, not easier.
