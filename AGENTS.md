@@ -79,9 +79,10 @@
   - PX4 메시지의 스탬프는 샘플의 시각이라 메시지가 떠날 때 이미 한 스텝(4 ms) 묵었을 수 있다. 시계 맞춤(브리지의 `clocksync`, 평가기의 `ClockMap`)은 보내는 순간에 찍히는 `TIMESYNC`를 쓴다(SPEC §6.4, 변경 이력 0.6). 비행 후 검사는 `TIMESYNC`가 왔는지도 본다.
 - **정답 좌표계:** 정답(위도·경도)을 로컬 좌표로 바꾸는 프로세스(인식, recorder)는 모두 `mavio.TeeLink`를 거쳐 추정기의 원점 `GPS_GLOBAL_ORIGIN`을 쓴다. `HOME_POSITION`에서 원점을 계산하지 않는다(SPEC §6.5, 변경 이력 0.7). 비행 후에 평가기가 두 프로세스의 좌표계가 같았는지 검사한다(`truth_frame`, 한도 1.5 cm).
 - **공개할 수치를 내는 비행:**
-  - 한 커밋 위에서, 작업 트리가 깨끗한 상태로 비행한다. recorder는 트리가 깨끗하지 않으면 `run.yaml`의 커밋 해시에 `-dirty`를 붙인다(`experiments/summary/`만 예외).
+  - 한 커밋 위에서, 작업 트리가 깨끗한 상태로 비행한다. recorder는 트리가 깨끗하지 않으면 `run.yaml`의 커밋 해시에 `-dirty`를 붙인다(`experiments/summary/`와 `experiments/summary_sorter/`는 예외).
   - 시험대 검사 둘(시계, 정답 좌표계) 중 하나라도 실패한 비행은 결과와 상관없이 버리고 다시 비행한다(`scripts/run_experiments.py`).
-  - 실험이 도는 동안에는 추적 파일을 고치지 않는다. 문서 작업은 저장소 밖에서 준비했다가 끝난 뒤에 옮긴다.
+  - 실험이 도는 동안에는 추적 파일을 고치지 않는다. 문서 작업은 저장소 밖(또는 `git worktree`로 만든 다른 작업 트리)에서 준비했다가 끝난 뒤에 옮긴다.
+  - `run_experiments.py`는 run마다 시작 전에 호스트 CPU 사용률이 50 % 미만이 될 때까지 기다린다(`--max-busy`). 이 PC의 부하 평균은 QEMU 게스트의 vCPU가 1 kHz로 깨어나서 유휴에서도 7 근처라 판단에 쓰지 않는다. run 도중에 다른 작업이 CPU를 차지하면 텔레메트리 failsafe와 실행기 overrun으로 드러난다.
 - **드론 시뮬레이터:** PX4 v1.18.0 SIH 쿼드로터(`~/PX4-Autopilot`). Gazebo는 쓰지 않는다.
   - `scripts/px4_build.sh`가 태그를 받아 `third_party/px4/*.patch` 세 개를 적용하고 빌드한다.
   - 이 스크립트는 `VIRTUAL_ENV`를 PX4 전용 venv(`~/.venvs/px4`)로 바꾸고 빌드한다. CMake는 켜져 있는 가상 환경의 Python을 먼저 고르는데, 저장소 venv에는 PX4 빌드 패키지가 없어 설정이 실패한다. PX4의 Makefile은 설정이 실패하면 빌드 디렉터리를 지운다.
@@ -133,12 +134,15 @@ tests/                      # test_plan.c(호스트 gcc), test_proto.py, 시나�
 - 기동과 상태: `scripts/qnx_ctl.sh start [slm|sup] | stop | status | threads | log` (확인됨)
 - 시계 점검: `PYTHONPATH=host python -m spoton.clockcheck [--seconds 20] [--no-guest]` (확인됨)
 - 데모: `scripts/run_demo.sh --profile const5` (확인됨)
-- 실험: `scripts/run_experiments.py --suite core|faults|all` (`--target refsched`는 개발용)
+- 실험: `scripts/run_experiments.py --suite core|faults|all` (`--target refsched`는 개발용, `--max-busy 0`은 CPU 대기를 끈다)
 - 요약: `PYTHONPATH=host python -m spoton.report` (`experiments/summary/summary.md`: 표, `full`의 오차 분해, SPEC §10.3 목표 판정)
 - 그림: `PYTHONPATH=host python -m spoton.spraymap <run>`(분사 지도), `PYTHONPATH=host python -m spoton.sprayanim <run>`(한 구간의 GIF) (확인됨)
 - 고장 주입: `scripts/fault.sh slay boom|spraysched`, `cpuhog`, `perception-kill`, `tel-drop <ms>`, `detflood <s>`
 - 영상 장면(`docs/video/shots.md`): `scripts/demo_scene_run.sh`, `scripts/demo_scene_faults.sh`, 옆 터미널에 `scripts/demo_scene_guest.sh`. 뷰어는 `taskset -c 0-3 rerun &`로 띄운다(이 PC의 WSL에서는 CPU로 그리므로 코어 넷에 묶는다). 뷰어 없이 돌리려면 `--rerun save`를 붙인다. 기록은 `experiments/runs_video/`에 쌓이고 결과가 아니다. (확인됨)
 - 호스트 기준 스케줄러(`--target refsched`)의 결과는 개발용이다. README나 영상에 제품 결과로 쓰지 않는다.
+- 코드랩(`codelab/README.md`): `(source ~/qnx800/qnxsdp-env.sh && make -C codelab)`. 게스트에서 단계별로 확인했다. 드라이버는 root로 띄운다.
+  - 대화형 `ssh -tt` 세션에 명령을 한꺼번에 보내면, 전경에서 도는 `sudo`가 터미널에 남은 입력을 자기 명령에 넘겨 뒤의 명령이 실행되지 않는다. 명령마다 끝나기를 기다렸다가 보낸다.
+- 문서: README 상단(8 KB 이내)은 요약이다. 표와 해석은 `docs/RESULTS.md`, 시계는 `docs/CLOCKS.md`, QNX 증거 전체 표는 `docs/QNX_EVIDENCE.md`에 있다. 수치를 바꾸면 README 요약과 `docs/RESULTS.md`를 함께 고친다.
 - 분류기 장면(`docs/SORTER.md`, 같은 QNX 바이너리에 `config/sorter.yaml`):
   - 게스트 설정 전환: `scripts/qnx_scene.sh sorter|drone`. 지금 게스트의 설정은 `scripts/qnx_ctl.sh conf`로 본다. runner는 장면과 다른 설정의 게스트로는 비행하지 않는다.
   - 데모: `scripts/run_demo.sh --config config/sorter.yaml --profile const2`

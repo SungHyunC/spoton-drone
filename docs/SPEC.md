@@ -1,6 +1,6 @@
 # SpotOn Drone: 설계 명세 (SPEC)
 
-- 버전 0.13 (2026-12-06). 이 문서를 고치면 맨 아래 변경 이력에 기록한다.
+- 버전 0.15 (2026-12-09). 이 문서를 고치면 맨 아래 변경 이력에 기록한다.
 - 우선순위 표기:
   - **MUST**: Tier 1. 없으면 출품할 수 없다.
   - **SHOULD**: Tier 2. 점수에 크게 기여한다.
@@ -1227,3 +1227,20 @@ plant:                         # "true" physics, used only by the host evaluator
   - **평가:** `target_mask`의 허용 거리를 `plant.off_target_tol_m`에서 읽는다(없으면 드론의 0.10 m). bank 지표에 `open_s`(밸브가 열린 시간의 합)와 `crops`(작물·양품 수)를 더했다. 보고서는 분류기의 비행을 분류기의 말(배출한 불량, 맞은 양품)로 요약한다. 호스트 검출기가 보고하지 않은 불량은 모든 모드에서 놓친 것으로 세고, 그런 run을 요약에 적는다(개발용 비행 한 번에서 호스트가 1.1 s 멈춰 35개 중 6개를 놓쳤다). recorder의 작업 트리 검사에서 `experiments/summary_sorter/`를 뺀다(`experiments/summary/`와 같은 이유).
   - **실험 S1–S4와 목표는 QNX에서 돌리기 전에 `docs/SORTER.md`에 적었다.**
   - **드론의 밸브 지연(60/40 ms):** 공개 자료의 노즐 밸브(TeeJet DynaJet HF 6–12 ms, 솔레노이드 작동 21.5 ms)보다 길다. 공개한 결과가 모두 이 값 위에 있어서 값은 그대로 두고, README에 보수적인 가정이라고 출처와 함께 적는다(사용자에게 보고한 A안). 값을 바꾸고 다시 돌리는 B안은 시간이 남으면 따로 한다.
+- 0.15 (2026-12-09): 제안서의 나머지(README 재구성, codelab, 분류기의 QNX 실험)다. 0.14와 다르면 이 항목이 우선한다.
+  - **README를 나눴다(§13.1을 바꾼다).** 위쪽 8 KB 안에 소개, 그림 하나, 두 장면의 표, *Why QNX*, QNX 증거 표, 결과 요약 표 하나, 실행 명령을 둔다. 증거 표에는 "열어 볼 파일: 함수"와 "영상 시각" 열이 있다. 자세한 결과와 해석은 `docs/RESULTS.md`, 시계 이야기는 `docs/CLOCKS.md`, 원래의 증거 표는 `docs/QNX_EVIDENCE.md`로 옮겼다. 지운 내용은 없다.
+    - 제목: "SpotOn: distance-domain actuation on QNX — spot spraying drone and conveyor sorter". Devpost는 제목이 60자까지라 앞부분(40자)만 쓴다.
+    - "해커톤 기간에 만들었다"는 문장: 모든 커밋이 2026-12-05 이후다.
+    - *Why QNX*에는 QNX 구조에서 나오는 보장만 쓴다(드라이버의 close 처리기, 우선순위, SLM의 부분 재시작, 최소 권한). 성능 수치와 다른 운영체제와의 비교는 쓰지 않는다(§13.4).
+    - 영상 시각은 저장소 밖의 2:50 재생 영상(0.13) 기준이다. 영상을 다시 만들면 고친다.
+  - **Devpost(§13.3을 바꾼다):** 제목은 "SpotOn: distance-domain actuation on QNX", Built with에 `conveyor`, `real-time`을 더했다. 설명(`docs/devpost.md`)에 분류기 장면, *Why QNX*, codelab 링크를 넣었다. 드론의 목표는 "7개 중 6개 달성, 남은 하나는 가정한 밸브 지터 때문에 구조적으로 닿을 수 없다"로 요약한다.
+  - **밸브 지연의 출처(0.14의 A안):** README의 *Assumptions*에 TeeJet DynaJet HF 데이터시트(DS116280-12, 6–12 ms)와 Rahimi Azghadi et al. 2025(*Computers and Electronics in Agriculture* 235, 110365, 솔레노이드 작동 21.53 ms, 표준편차 1.70 ms)를 적었다. 60/40 ms는 이보다 느린, 보수적인 가정이다.
+  - **codelab(`codelab/`):** `/dev/valve` 하나를 만드는 리소스 매니저(`valve.c`, 169줄)와 클라이언트(`valvectl.c`), `README.md`. 단계는 `resmgr_attach`, `io_write`/`io_read`, 커스텀 `devctl`, `io_close_ocb`의 fail-safe, 권한이다.
+    - `<sys/iofunc.h>`를 `<sys/dispatch.h>`보다 먼저 include해야 처리기의 OCB 인자가 `iofunc_ocb_t`가 된다. 거꾸로 하면 `void *`라서 `ocb->offset`에서 컴파일이 멈춘다.
+    - QNX 8.0 게스트에서 독자처럼 `scp`와 `ssh`로 따라 했고, README의 출력은 그 세션에서 옮겼다. aarch64용 빌드(`qcc -Vgcc_ntoaarch64le`)는 되는 것만 확인했다.
+    - 명령을 한꺼번에 보내면 전경에서 도는 `sudo`가 터미널에 남은 입력을 자기 명령에 넘겨, 그 뒤의 명령이 실행되지 않는다. 5단계는 명령마다 끝나기를 기다리며 다시 했다.
+    - 같은 경로에 드라이버를 하나 더 띄우면 오류 없이 붙고 새 드라이버가 답한다. 옛 드라이버는 계속 돈다. `slay`는 이름이 같은 프로세스가 여럿이면 묻는다(`-f`로 끈다). 둘 다 README의 문제 해결 표에 적었다.
+  - **실험 runner는 호스트가 한가할 때 run을 시작한다(`--max-busy`, 기본 0.5).** `/proc/stat`에서 3 s 동안 잰 CPU 사용률이 한도를 넘으면 10 s마다 다시 재며 기다린다. load average는 쓸 수 없다. QEMU의 가상 CPU가 1 kHz로 깨어나서, CPU가 94 % 놀 때도 load average가 7 근처다. 이 PC는 다른 작업과 같이 쓰므로, 게이트는 간섭을 줄일 뿐 막지는 못한다.
+  - **분류기 실험 S1–S4(QNX 게스트, 커밋 `09554bc`):** 31회(S1–S3 21회, S4 10회)이고 모두 시험대 검사를 통과해 버린 run이 없다. 목표 7개를 모두 달성했다(`docs/RESULTS.md`). `full`은 불량 728개 중 726개(99.7 %)를 배출했고 같은 run에서 `time`은 95.2 %, `distance`는 73.1 %였다. `full`이 놓친 2개는 다른 작업이 호스트를 붙잡아 게스트가 1.8 s 멈춘 run(S1-const1-s3)에서 나왔다. 규칙대로(검사를 통과한 run은 결과와 상관없이 남긴다) 평균에 넣고 RESULTS에 따로 적었다. S4 kill은 드라이버가 스케줄러의 연결이 닫히는 즉시 분사구를 닫았고(창을 넘긴 시간 0 ms), hang은 워치독이 마지막 메시지 20.0–27.8 ms 뒤에 닫았다(한도 30 ms, 한 run에서 창을 19 ms 넘김). 안전 불변식 위반은 0이다. 묶음은 32분 걸렸고 그중 13분은 호스트가 한가해지기를 기다렸다.
+  - **처음 시작한 묶음은 멈췄다.** 커밋 `f915931`에서 시작한 묶음을 load average 게이트가 쓸모없다는 것을 알고 두 run 뒤에 멈췄다(SIGINT). 모든 run이 한 커밋에서 나오도록 그 두 run은 결과에서 뺐다(저장소 밖에 보관).
+  - **드론 확인 비행(§10 위험표의 재확인):** 분류기를 더한 커밋 `09554bc`에서 `E1-const5-s1`을 다시 비행했다. `full` 69/69(공개한 비행도 69/69, edge p95 8.15 cm 대 8.67 cm), `time` 64/69(65/69), `distance` 11/69(34/69). 이 비행은 레인을 5.34 m/s로 날았다. 공개한 const5 비행 39회(5.12–5.24 m/s)보다 빠르고 `distance`의 리드는 5.0 m/s용이라, 그 엣지가 중앙값 17.5 cm 늦었다(공개한 비행은 12.1 cm). 확인용이고 결과 표에는 넣지 않았다(`docs/RESULTS.md`의 *A check flight on the sorter's commit*). QNX 코드와 드론의 설정값은 그대로다.
