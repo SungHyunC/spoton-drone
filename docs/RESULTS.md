@@ -336,6 +336,8 @@ valve; the scheduler only ever sees the encoder.
 
 ### Trigger modes (S1 to S3)
 
+![Share of defects ejected, by belt speed profile and trigger mode](../experiments/summary_sorter/hit_rate.png)
+
 | exp | belt speed | runs | `full` (SpotOn) | `distance` | `time` | `full`: edge error p95 (cm) |
 |---|---|---|---|---|---|---|
 | S1 | constant 1 m/s | 3 | **97.7 % (93.1-100.0)** | 97.7 % (93.1-100.0) | 97.7 % (93.1-100.0) | 0.27 (0.11-0.56) |
