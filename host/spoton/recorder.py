@@ -49,14 +49,16 @@ VIZ_DT_S = 0.2
 def git_commit() -> str:
     """The commit a run was flown from, with "-dirty" when the working tree differs from it.
 
-    experiments/summary/ is left out of that comparison: it is what the report writes from
-    finished runs, and a suite writes it between its flights.
+    experiments/summary/ and experiments/summary_sorter/ are left out of that comparison:
+    they are what the report writes from finished runs, and a suite writes them between its
+    runs.
     """
     try:
         out = subprocess.run(["git", "-C", str(REPO_ROOT), "rev-parse", "--short", "HEAD"],
                              capture_output=True, text=True, check=True).stdout.strip()
         dirty = subprocess.run(["git", "-C", str(REPO_ROOT), "status", "--porcelain", "--", ".",
-                                ":(exclude)experiments/summary"],
+                                ":(exclude)experiments/summary",
+                                ":(exclude)experiments/summary_sorter"],
                                capture_output=True, text=True, check=True).stdout.strip()
         return out + ("-dirty" if dirty else "")
     except (OSError, subprocess.CalledProcessError):

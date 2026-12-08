@@ -423,6 +423,7 @@ class Evaluator:
             "open_s": round(seconds, 3),
             "liters": round(liters, 4),
             "savings_vs_blanket": round(1.0 - liters / blanket_l, 4) if blanket_l > 0 else None,
+            "crops": len(self.truth_field["crops"]),
             "crop_hits": int(crop_hits),
             "unplanned_spray_m": round(off_target_m2 / self.band, 3),
             "stuck_open_ms": round(stuck_ms, 1),

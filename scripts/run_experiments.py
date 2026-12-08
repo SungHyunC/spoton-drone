@@ -8,6 +8,13 @@
   run_experiments.py --only E6 --reps 2     one experiment, fewer repetitions
   run_experiments.py --list
 
+  run_experiments.py --scene sorter --suite all    S1-S4, the conveyor sorter scene
+                                       (docs/SORTER.md): runs in experiments/runs_sorter/,
+                                       summary in experiments/summary_sorter/. On the
+                                       guest it switches to the sorter's configuration
+                                       first (scripts/qnx_scene.sh) and back to the drone's
+                                       at the end.
+
 Every run is one flight (scripts/run_demo.sh) with its own directory in
 experiments/runs/; a run that already has metrics.json is skipped, so an interrupted
 suite can be resumed. The summary goes to experiments/summary/ (spoton.report).
@@ -101,6 +108,27 @@ EXPERIMENTS: list[Exp] = [
 ]
 CORE = ("E1", "E2", "E3")
 
+# The sorter scene (docs/SORTER.md): one pass of the belt is one run. S4 arms its fault a
+# third of the way along the belt and fires it when a jet is open.
+SORTER_EXPERIMENTS: list[Exp] = [
+    Exp("S1", "constant belt speed", ("const1", "const2", "const3")),
+    Exp("S2", "belt speed step and ramp", ("step3to1", "step1to3", "ramp1to3")),
+    Exp("S3", "belt stops for 2 s and restarts", ("stop2",)),
+    Exp("S4", "scheduler killed while a jet is open", ("const2",),
+        hooks=(f"0:0.35:{FAULT} slay-open spraysched 1",), reps=5, vary_seed=False,
+        needs_guest=True, variant="kill"),
+    Exp("S4", "scheduler frozen for 300 ms while a jet is open", ("const2",),
+        hooks=(f"0:0.35:{FAULT} hang-open 0.3 1",), reps=5, vary_seed=False,
+        needs_guest=True, variant="hang"),
+]
+SORTER_CORE = ("S1", "S2", "S3")
+
+SCENES = {   # config file (None: config/spoton.yaml), experiments, core suite, data dirs
+    "drone": (None, EXPERIMENTS, CORE, "runs", "summary"),
+    "sorter": ("config/sorter.yaml", SORTER_EXPERIMENTS, SORTER_CORE, "runs_sorter",
+               "summary_sorter"),
+}
+
 # E9 re-evaluates one recorded E1 flight against different "true" valve and drift values:
 # (operation, value) per plant key, "x" scales the configured value, "+" adds to it and
 # "=" replaces it.
@@ -113,6 +141,19 @@ E9_CASES = {
     "lag +20 ms": {"lag_open_s": ("+", 0.020), "lag_close_s": ("+", 0.020)},
     "no valve jitter": {"jitter_s": ("=", 0.0)},
 }
+
+
+def guest_scene(scene: str, config: str | None) -> None:
+    """Make the guest run this scene's configuration, if it does not already."""
+    from spoton.runner import check_guest_conf
+
+    try:
+        check_guest_conf(load_config(ROOT / (config or "config/spoton.yaml")))
+        return
+    except RuntimeError as e:
+        print(f"guest: {e}", flush=True)
+    subprocess.run(["bash", str(ROOT / "scripts" / "qnx_scene.sh"), scene], check=True, cwd=ROOT)
+    time.sleep(2.0)
 
 
 def guest(action: str, env_extra: dict[str, str]) -> None:
@@ -194,12 +235,13 @@ def run_e9(runs_dir: Path, out_dir: Path) -> None:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--scene", choices=tuple(SCENES), default="drone")
     ap.add_argument("--suite", choices=("core", "faults", "all"), default="core")
     ap.add_argument("--only", action="append", default=[], metavar="ID", help="e.g. E6")
     ap.add_argument("--target", choices=("qnx", "refsched"), default="qnx")
     ap.add_argument("--reps", type=int, default=0, help="override the repetitions")
-    ap.add_argument("--runs-dir", default=str(ROOT / "experiments" / "runs"))
-    ap.add_argument("--out", default=str(ROOT / "experiments" / "summary"))
+    ap.add_argument("--runs-dir", default=None, help="default experiments/runs[_sorter]")
+    ap.add_argument("--out", default=None, help="default experiments/summary[_sorter]")
     ap.add_argument("--force", action="store_true", help="repeat runs that already have metrics")
     ap.add_argument("--pause", type=float, default=3.0, help="seconds between runs")
     ap.add_argument("--clock-check", choices=("enforce", "warn", "skip"), default="enforce",
@@ -207,20 +249,44 @@ def main() -> None:
     ap.add_argument("--list", action="store_true")
     args = ap.parse_args()
 
-    wanted = [e for e in EXPERIMENTS
+    config, experiments, core, runs_name, out_name = SCENES[args.scene]
+    wanted = [e for e in experiments
               if (e.id in args.only if args.only
-                  else args.suite == "all" or (e.id in CORE) == (args.suite == "core"))]
-    do_e9 = "E9" in args.only or (not args.only and args.suite in ("faults", "all"))
+                  else args.suite == "all" or (e.id in core) == (args.suite == "core"))]
+    do_e9 = args.scene == "drone" and (
+        "E9" in args.only or (not args.only and args.suite in ("faults", "all")))
     if args.list:
-        for e in EXPERIMENTS:
+        for e in experiments:
             print(f"{e.id:4s} {e.title:55s} {', '.join(e.profiles)}  x{e.reps}"
                   f"{'  [guest]' if e.needs_guest else ''}")
-        print(f"E9   calibration error (re-evaluates {E9_BASE})")
+        if args.scene == "drone":
+            print(f"E9   calibration error (re-evaluates {E9_BASE})")
         return
 
-    runs_dir = Path(args.runs_dir).resolve()
-    args.out = str(Path(args.out).resolve())
+    runs_dir = Path(args.runs_dir or ROOT / "experiments" / runs_name).resolve()
+    args.out = str(Path(args.out or ROOT / "experiments" / out_name).resolve())
+    if args.target == "qnx":
+        guest_scene(args.scene, config)
     failed: list[str] = []
+    done = skipped = 0
+    try:
+        done, skipped = run_all(args, wanted, config, runs_dir, failed)
+    finally:
+        if args.target == "qnx" and args.scene != "drone":
+            guest_scene("drone", None)      # leave the guest as the drone scene expects it
+
+    if do_e9:
+        run_e9(runs_dir, Path(args.out))
+    print(f"runs: {done} done, {skipped} already there, {len(failed)} failed {failed or ''}")
+    subprocess.run([sys.executable, "-m", "spoton.report", "--runs-dir", str(runs_dir),
+                    "--out", args.out], cwd=ROOT,
+                   env=dict(os.environ, PYTHONPATH=str(ROOT / "host")))
+    sys.exit(1 if failed else 0)
+
+
+def run_all(args: argparse.Namespace, wanted: list[Exp], config: str | None, runs_dir: Path,
+            failed: list[str]) -> tuple[int, int]:
+    """Fly every run of the wanted experiments that has no result yet."""
     done = skipped = 0
     for exp in wanted:
         if exp.needs_guest and args.target != "qnx":
@@ -241,6 +307,8 @@ def main() -> None:
                            "--runs-dir", str(runs_dir), "--tag", f"exp={exp.id}",
                            "--tag", f"variant={exp.variant or 'base'}", "--tag", f"rep={rep}",
                            "--clock-check", args.clock_check]
+                    if config:
+                        cmd += ["--config", str(ROOT / config)]
                     for hook in exp.hooks:
                         cmd += ["--hook", hook]
                     if exp.fallback:
@@ -264,14 +332,7 @@ def main() -> None:
         finally:
             if exp.guest_env and args.target == "qnx":
                 guest("restart", {})   # back to the normal configuration
-
-    if do_e9:
-        run_e9(runs_dir, Path(args.out))
-    print(f"runs: {done} done, {skipped} already there, {len(failed)} failed {failed or ''}")
-    subprocess.run([sys.executable, "-m", "spoton.report", "--runs-dir", str(runs_dir),
-                    "--out", args.out], cwd=ROOT,
-                   env=dict(os.environ, PYTHONPATH=str(ROOT / "host")))
-    sys.exit(1 if failed else 0)
+    return done, skipped
 
 
 if __name__ == "__main__":
