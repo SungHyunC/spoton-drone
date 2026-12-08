@@ -26,9 +26,10 @@ not place the true pose in one frame). It is moved to experiments/runs_discarded
 listed in experiments/summary/discarded.json, and flown again, at most twice. The rule
 looks only at these checks, never at what the flight achieved.
 
-Before each flight the script waits until the host's 1-minute load average is below
---max-load (8 by default, on 16 host CPUs): other work on the host delays the guest's
-virtual CPUs and the host-side simulators.
+Before each flight the script waits until the host's CPUs are less than --max-busy
+(50 % by default) busy over a few seconds: other work on the host delays the guest's
+virtual CPUs and the host-side simulators. It does not use the load average, which the
+guests' virtual CPUs, waking 1000 times a second, keep near 7 on an idle host.
 
 All comparisons are between SpotOn's own configurations: its three trigger modes, and
 for E4/E5 a design ablation (our priority and scheduling choices switched off). Nothing
@@ -250,9 +251,9 @@ def main() -> None:
     ap.add_argument("--pause", type=float, default=3.0, help="seconds between runs")
     ap.add_argument("--clock-check", choices=("enforce", "warn", "skip"), default="enforce",
                     help="passed to every flight (scripts/run_demo.sh)")
-    ap.add_argument("--max-load", type=float, default=8.0,
-                    help="before each run, wait until the host's 1-minute load average is "
-                         "below this (0: do not wait)")
+    ap.add_argument("--max-busy", type=float, default=0.5,
+                    help="before each run, wait until less than this fraction of the host's "
+                         "CPU time is busy (0: do not wait)")
     ap.add_argument("--list", action="store_true")
     args = ap.parse_args()
 
@@ -291,20 +292,31 @@ def main() -> None:
     sys.exit(1 if failed else 0)
 
 
+def host_busy(seconds: float) -> float:
+    """The fraction of the host's CPU time that was busy over the next few seconds."""
+    def sample() -> tuple[int, int]:
+        with open("/proc/stat", encoding="ascii") as f:
+            v = [int(x) for x in f.readline().split()[1:9]]    # user .. steal
+        return sum(v), v[3] + v[4]                               # all, idle + iowait
+    total0, idle0 = sample()
+    time.sleep(seconds)
+    total1, idle1 = sample()
+    return 1.0 - (idle1 - idle0) / max(total1 - total0, 1)
+
+
 def wait_for_quiet_host(limit: float) -> None:
-    """Hold the next run while other work loads the host: the guest's virtual CPUs and the
-    host-side simulators share its cores, and a busy host delays them."""
+    """Hold the next run while other work keeps the host busy: the guest's virtual CPUs and
+    the host-side simulators share its cores, and a busy host delays them."""
     if limit <= 0:
         return
-    load, waited = os.getloadavg()[0], 0
-    if load >= limit:
-        print(f"host load {load:.1f} >= {limit:g}: waiting", flush=True)
-    while load >= limit:
-        time.sleep(10)
+    busy, waited = host_busy(3.0), 3
+    if busy < limit:
+        return
+    print(f"host CPUs {busy:.0%} busy (limit {limit:.0%}): waiting", flush=True)
+    while busy >= limit:
+        busy = host_busy(10.0)
         waited += 10
-        load = os.getloadavg()[0]
-    if waited:
-        print(f"host load {load:.1f} after {waited} s", flush=True)
+    print(f"host CPUs {busy:.0%} busy after {waited} s", flush=True)
 
 
 def run_all(args: argparse.Namespace, wanted: list[Exp], config: str | None, runs_dir: Path,
@@ -337,7 +349,7 @@ def run_all(args: argparse.Namespace, wanted: list[Exp], config: str | None, run
                     if exp.fallback:
                         cmd += ["--fallback", exp.fallback]
                     for attempt in range(1 + TESTBED_RETRIES):
-                        wait_for_quiet_host(args.max_load)
+                        wait_for_quiet_host(args.max_busy)
                         print(f"=== {name}: {exp.title}" + (f" (flight {attempt + 1})"
                                                               if attempt else ""), flush=True)
                         rc = subprocess.run(cmd, cwd=ROOT).returncode
