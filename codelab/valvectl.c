@@ -31,7 +31,7 @@ int main(int argc, char *argv[])
             fprintf(stderr, "devctl: %s\n", strerror(rc));
             return 1;
         }
-        printf("valve %s, opened %u times, closed by the fail-safe %u times\n",
+        printf("valve: %s, times opened: %u, fail-safe closes: %u\n",
                st.open ? "open" : "closed", (unsigned)st.opened, (unsigned)st.failsafe);
         close(fd);
         return 0;
