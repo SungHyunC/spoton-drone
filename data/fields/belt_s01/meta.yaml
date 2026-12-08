@@ -1,0 +1,23 @@
+name: belt_s01
+seed: 1
+scene: sorter
+field:
+  n_range_m:
+  - 0.0
+  - 20.0
+  e_range_m:
+  - -0.4
+  - 0.4
+  border_m: 0.5
+  px_m: 0.001
+  good_per_m2: 15
+  good_radius_m:
+  - 0.025
+  - 0.045
+  defect_per_m2: 2.5
+  defect_radius_m:
+  - 0.025
+  - 0.045
+  min_gap_m: 0.01
+defects: 40
+good_items: 251

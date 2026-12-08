@@ -5,9 +5,14 @@ mission.setpoint_hz, yaw along the lane. Profiles (mission.profiles):
   const  constant speed
   step   v1 until at_frac of the field length, then v2
   ramp   linear from v1 to v2 over the field length
+  stop   (sorter scene only) v, a halt of hold_s seconds at at_frac, then v again
 
 The mission also tells the QNX scheduler when the run starts and stops (SPOT CMD),
 and can run shell commands at a chosen point of a lane (fault injection hooks).
+
+In the sorter scene (config scene.name sorter) there is nothing to fly: the mission
+starts the belt simulator's profile (spoton.beltsim) and follows its progress over
+the one lane, 0, for the hooks.
 
 Usage: python -m spoton.mission --profile const5 [--hook LANE:FRAC:COMMAND ...]
 """
@@ -26,7 +31,7 @@ from pathlib import Path
 from typing import Any
 
 from . import proto
-from .config import lane_centers_e_m, load_config
+from .config import lane_centers_e_m, load_config, scene_name
 
 with warnings.catch_warnings():
     warnings.simplefilter("ignore", FutureWarning)  # mavsdk<4 rename notice; pinned on purpose
@@ -101,21 +106,18 @@ class Hooks:
                 subprocess.Popen(hook[2], shell=True)
 
 
-class Mission:
+class RunControl:
+    """What both scenes' missions do: SPOT commands to the guest, hooks, mission.csv."""
+
     def __init__(self, args: argparse.Namespace) -> None:
         self.cfg = load_config(args.config)
         self.args = args
         self.profile = self.cfg["mission"]["profiles"][args.profile]
-        self.alt = float(self.cfg["mission"]["alt_m"])
-        self.dt = 1.0 / float(self.cfg["mission"]["setpoint_hz"])
         self.hooks = Hooks(args.hook)
         net = self.cfg["network"]
         self.guest = (args.guest_ip or net["guest_ip"], int(net["guest_spot_port"]))
         self.sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         self.seq = 0
-        self.drone = System()
-        self.pos = (0.0, 0.0, 0.0)
-        self.vel = (0.0, 0.0)
         self.t0 = time.monotonic()
         self.events = None
         if args.run_dir:
@@ -136,6 +138,60 @@ class Mission:
                              self.guest)
         except OSError as e:
             self.log(f"could not send SPOT command: {e}")
+
+    def fallback(self) -> int:
+        chosen = self.args.fallback or self.cfg["planner"]["fallback"]
+        return proto.FALLBACK_BLANKET if chosen == "blanket" else proto.FALLBACK_STOP
+
+
+class BeltMission(RunControl):
+    """The sorter scene: start the belt simulator's profile and follow it to its end."""
+
+    REPORT_TIMEOUT_S = 5.0
+
+    def run(self) -> None:
+        belt = ("127.0.0.1", int(self.cfg["belt"]["control_port"]))
+        ctl = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        ctl.bind(("127.0.0.1", 0))
+        ctl.settimeout(0.5)
+        self.send_cmd(proto.CMD_SET_FALLBACK, arg16=self.fallback())
+        self.send_cmd(proto.CMD_START_RUN, arg32=self.args.run_id)
+        self.log(f"START_RUN {self.args.run_id}")
+        time.sleep(0.3)
+        self.log(f"lane 0 start: belt profile {self.args.profile}")
+        ctl.sendto(b"go", belt)
+        started = False
+        t_heard = time.monotonic()
+        while True:
+            try:
+                data, _ = ctl.recvfrom(256)
+            except (TimeoutError, ConnectionError):
+                if time.monotonic() - t_heard > self.REPORT_TIMEOUT_S:
+                    raise RuntimeError("the belt simulator does not answer") from None
+                if not started:
+                    ctl.sendto(b"go", belt)     # it may not have been listening yet
+                continue
+            t_heard = time.monotonic()
+            started = True
+            words = data.decode("ascii", "replace").split()
+            if words and words[0] == "done":
+                break
+            if len(words) == 4 and words[0] == "pos":
+                self.hooks.check(0, float(words[3]), self.log)
+        self.log("lane 0 end: belt stopped")
+        time.sleep(1.0)
+        self.send_cmd(proto.CMD_STOP_RUN)
+        self.log("STOP_RUN")
+
+
+class Mission(RunControl):
+    def __init__(self, args: argparse.Namespace) -> None:
+        super().__init__(args)
+        self.alt = float(self.cfg["mission"]["alt_m"])
+        self.dt = 1.0 / float(self.cfg["mission"]["setpoint_hz"])
+        self.drone = System()
+        self.pos = (0.0, 0.0, 0.0)
+        self.vel = (0.0, 0.0)
 
     async def track_position(self) -> None:
         async for pv in self.drone.telemetry.position_velocity_ned():
@@ -224,8 +280,7 @@ class Mission:
             await drone.action.land()
             raise
 
-        fallback = (proto.FALLBACK_BLANKET if (self.args.fallback or
-                    self.cfg["planner"]["fallback"]) == "blanket" else proto.FALLBACK_STOP)
+        fallback = self.fallback()
         for i, lane in enumerate(lanes):
             await self.goto(lane.n_from, lane.e_m, lane.yaw_deg)
             if i == 0:
@@ -260,9 +315,13 @@ def main() -> None:
     ap.add_argument("--hook", action="append", default=[], metavar="LANE:FRAC:COMMAND",
                     help="run a shell command when a lane reaches a fraction of the field")
     args = ap.parse_args()
+    cfg = load_config(args.config)
     if args.profile is None:
-        args.profile = load_config(args.config)["run"]["profile"]
-    asyncio.run(Mission(args).run())
+        args.profile = cfg["run"]["profile"]
+    if scene_name(cfg) == "sorter":
+        BeltMission(args).run()
+    else:
+        asyncio.run(Mission(args).run())
 
 
 if __name__ == "__main__":

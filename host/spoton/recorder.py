@@ -38,7 +38,7 @@ from .camera import Camera, Pose
 from .config import REPO_ROOT, load_config, nozzle_offsets_m
 from .field import Field, load_field, load_truth
 from .hostclock import steady_ns
-from .mavio import Sample, TeeLink
+from .mavio import Sample, TeeLink, truth_stream
 from .traj import POSE_COLUMNS, CsvLog
 
 EDGE_COLUMNS = ("qnx_ns", "px4_us_est", "window_id", "planned_s_m", "u_n", "u_e", "bank",
@@ -131,7 +131,7 @@ def run(args: argparse.Namespace) -> None:
     }
     (run_dir / "run.yaml").write_text(yaml.safe_dump(run_info, sort_keys=False), encoding="utf-8")
 
-    link = TeeLink(int(net["tee_recorder_port"]), int(net["relay_port"]))
+    link = TeeLink(int(net["tee_recorder_port"]), int(net["relay_port"]), truth=truth_stream(cfg))
     spot = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     spot.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 1 << 20)
     spot.bind(("0.0.0.0", int(net["host_spot_port"])))
@@ -151,7 +151,8 @@ def run(args: argparse.Namespace) -> None:
         viz.init("spoton", recording_id=run_dir.name, connect=args.rerun_connect,
                  save=(run_dir / "recorder.rrd") if args.rerun_save else None,
                  serve=args.rerun_serve)
-        viz.log_map(field.ortho, field.truth)
+        viz.log_map(field.ortho, field.truth,
+                    float((cfg.get("viz") or {}).get("map_res_m", viz.MAP_RES_M)))
         field.ortho = np.zeros((1, 1, 3), np.uint8)  # the full image is no longer needed
     else:
         load_truth(field_name)  # fail early if the field does not exist
@@ -255,7 +256,8 @@ def run(args: argparse.Namespace) -> None:
         "seconds": round(elapsed, 1),
         "mavlink_counts": dict(link.counts),
         "rate_hz": {k: round(link.counts[k] / elapsed, 1)
-                    for k in ("LOCAL_POSITION_NED", "ATTITUDE", "HIL_STATE_QUATERNION")},
+                    for k in ("LOCAL_POSITION_NED", "ATTITUDE", "HIL_STATE_QUATERNION", "ODOMETRY")
+                    if link.counts[k]},
         "edges": n_edges, "status": n_status, "bad_spot_datagrams": n_bad,
         "origin": link.origin, "origin_source": link.origin_source,
         "origin_changes": link.origin_changes,

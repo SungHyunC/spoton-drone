@@ -39,6 +39,8 @@ class Camera:
         self.exposure_s = float(cc.get("exposure_s", 0.002))
         self.m_per_px_along = self.along_m / self.height
         self.m_per_px_across = self.across_m / self.width
+        # what the camera sees beyond the edges of the image (a belt has its own colour)
+        self.background = tuple(int(c) for c in field.truth.get("background_bgr", SOIL_BGR))
 
     def pixel_to_world(self, x: float, y: float, pose: Pose) -> tuple[float, float]:
         """Image pixel to world (n, e) for a camera at the given pose."""
@@ -68,7 +70,7 @@ class Camera:
         ], dtype=np.float64)
         img = cv2.warpAffine(f.ortho, m, (self.width, self.height),
                              flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP,
-                             borderMode=cv2.BORDER_CONSTANT, borderValue=SOIL_BGR)
+                             borderMode=cv2.BORDER_CONSTANT, borderValue=self.background)
         if self.motion_blur:
             k = int(round(speed_mps * self.exposure_s / a))
             if k >= 2:

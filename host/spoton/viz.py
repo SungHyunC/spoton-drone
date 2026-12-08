@@ -1,7 +1,8 @@
 """Rerun logging for the live view (recorder and perception share one recording).
 
 Map convention: the field is drawn with north to the right and east down, in
-"map pixels" of MAP_RES_M metres, so a north-south lane is a horizontal line.
+"map pixels" of MAP_RES_M metres (or the resolution log_map is given: a belt is
+drawn finer), so a north-south lane is a horizontal line.
 
 All functions are no-ops until init() has been called, so the rest of the code can
 call them unconditionally.
@@ -25,6 +26,7 @@ MODE_COLORS = {"full": (40, 200, 70), "distance": (255, 150, 30), "time": (235, 
 
 _enabled = False
 _origin = (0.0, 0.0)
+_res = MAP_RES_M
 
 
 def init(app_id: str, spawn: bool = False, recording_id: str | None = None,
@@ -56,8 +58,8 @@ def set_time(t_us: float) -> None:
 
 def to_map(n: Any, e: Any) -> np.ndarray:
     """World (n, e) arrays to map pixel coordinates (x right = north, y down = east)."""
-    return np.stack([(np.asarray(n, float) - _origin[0]) / MAP_RES_M,
-                     (np.asarray(e, float) - _origin[1]) / MAP_RES_M], axis=-1)
+    return np.stack([(np.asarray(n, float) - _origin[0]) / _res,
+                     (np.asarray(e, float) - _origin[1]) / _res], axis=-1)
 
 
 def blueprint() -> rrb.Blueprint:
@@ -76,13 +78,15 @@ def blueprint() -> rrb.Blueprint:
     )
 
 
-def log_map(ortho_bgr: np.ndarray, truth: dict[str, Any]) -> None:
-    """Static background: the orthophoto, the field outline and the weeds."""
-    global _origin
+def log_map(ortho_bgr: np.ndarray, truth: dict[str, Any], res_m: float = MAP_RES_M) -> None:
+    """Static background: the orthophoto, the field outline and the weeds (the defects
+    on a belt), at res_m metres per map pixel."""
+    global _origin, _res
     if not _enabled:
         return
     _origin = (float(truth["origin"]["n_m"]), float(truth["origin"]["e_m"]))
-    scale = float(truth["px_m"]) / MAP_RES_M
+    _res = float(res_m)
+    scale = float(truth["px_m"]) / _res
     small = cv2.resize(ortho_bgr, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
     rgb = cv2.cvtColor(small, cv2.COLOR_BGR2RGB).transpose(1, 0, 2)  # rows = east, cols = north
     rr.send_blueprint(blueprint())
@@ -97,7 +101,7 @@ def log_map(ortho_bgr: np.ndarray, truth: dict[str, Any]) -> None:
     if weeds:
         rr.log("map/weeds", rr.Points2D(
             to_map([w["n"] for w in weeds], [w["e"] for w in weeds]),
-            radii=[w["r"] / MAP_RES_M for w in weeds], colors=[(255, 255, 0, 110)]), static=True)
+            radii=[w["r"] / _res for w in weeds], colors=[(255, 255, 0, 110)]), static=True)
 
 
 def log_vehicle(t_us: float, track_n: Any, track_e: Any, footprint: list[tuple[float, float]],
@@ -128,7 +132,7 @@ def log_spray(t_us: float, mode: str, segments: list[tuple[float, float, float, 
     strips = [to_map([s[0], s[2]], [s[1], s[3]]) for s in segments]
     rr.log(f"map/spray/{mode}", rr.LineStrips2D(
         strips, colors=[MODE_COLORS.get(mode, (200, 200, 200))],
-        radii=[width_m / MAP_RES_M / 2.0]))
+        radii=[width_m / _res / 2.0]))
 
 
 def log_status(t_us: float, markdown: str) -> None:

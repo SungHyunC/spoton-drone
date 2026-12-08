@@ -27,7 +27,7 @@ from .camera import Camera, Pose
 from .config import load_config
 from .detector_hsv import HsvDetector
 from .field import load_field
-from .mavio import TeeLink
+from .mavio import TeeLink, truth_stream
 from .traj import CsvLog
 
 DEDUP_DIST_M = 0.05
@@ -49,7 +49,8 @@ def run(args: argparse.Namespace) -> None:
     cam = Camera(cfg, field)
     detector = make_detector(cfg)
     conf_min = float(cfg["detector"]["conf_min"])
-    link = TeeLink(int(net["tee_perception_port"]), int(net["relay_port"]), compid=191)
+    link = TeeLink(int(net["tee_perception_port"]), int(net["relay_port"]), compid=191,
+                   truth=truth_stream(cfg))
     out = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     stop = False
 

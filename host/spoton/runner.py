@@ -3,6 +3,12 @@
 --target qnx       the spray scheduler runs on the QNX guest (the real system; default)
 --target refsched  the host reference scheduler stands in for the guest (development only)
 
+With the sorter scene's configuration (--config config/sorter.yaml) the belt simulator
+(spoton.beltsim) takes PX4's place and the "flight" is one pass of the belt. Every
+child process gets the same configuration (SPOTON_CONFIG). On the guest the processes
+must run with the same scene: scripts/qnx_scene.sh switches it, and the runner checks
+the guest's spoton.conf before it starts.
+
 Usage: python -m spoton.runner --profile const5 [--target refsched] [--seed 1]
 """
 
@@ -19,9 +25,10 @@ from pathlib import Path
 from typing import Any
 
 from . import clockcheck
-from .config import REPO_ROOT, load_config
+from .config import REPO_ROOT, config_path, field_name_for_seed, load_config, scene_name
 from .evaluator import evaluate_run, summary_line
 from .field import ensure_field
+from .guestconf import guest_conf, parse_conf
 
 REFSCHED_MAV_PORT = 14650
 
@@ -79,18 +86,38 @@ def check_clocks(cfg: dict[str, Any], run_dir: Path, mode: str) -> None:
                            "(--clock-check warn flies anyway and marks the run)")
 
 
+def check_guest_conf(cfg: dict[str, Any]) -> None:
+    """The guest's processes read /data/spoton/spoton.conf when they start. Refuse to fly
+    when that file does not hold what this configuration generates (another scene, or a
+    configuration changed since the last deploy). The addresses are left out: the deploy
+    script fills them in."""
+    proc = subprocess.run(["bash", str(REPO_ROOT / "scripts" / "qnx_ctl.sh"), "conf"],
+                          capture_output=True, text=True, cwd=REPO_ROOT)
+    if proc.returncode != 0:
+        raise RuntimeError(f"could not read the guest's spoton.conf: {proc.stderr.strip()[-300:]}")
+    on_guest = parse_conf(proc.stdout)
+    wanted = parse_conf(guest_conf(cfg))
+    differ = sorted(k for k, v in wanted.items()
+                    if k not in ("network.guest_ip", "network.host_ip") and on_guest.get(k) != v)
+    if differ:
+        scene = scene_name(cfg)
+        raise RuntimeError(
+            f"the guest runs another configuration than this {scene} scene ({len(differ)} keys "
+            f"differ, e.g. {', '.join(differ[:4])}): run scripts/qnx_scene.sh {scene}")
+
+
 def run_once(args: argparse.Namespace) -> dict[str, Any]:
+    if args.config:
+        # the children (relay, recorder, perception, mission, belt) read it from here
+        os.environ["SPOTON_CONFIG"] = str(config_path(args.config))
     cfg = load_config(args.config)
+    sorter = scene_name(cfg) == "sorter"
     seed = args.seed if args.seed is not None else int(cfg["run"]["seed"])
     profile = args.profile or cfg["run"]["profile"]
     if profile not in cfg["mission"]["profiles"]:
         raise RuntimeError(f"unknown profile '{profile}', choose from "
                            f"{', '.join(cfg['mission']['profiles'])}")
-    if args.field:
-        field_name = args.field
-    else:
-        field_name = (cfg["run"]["field"] if seed == int(cfg["run"]["seed"])
-                      else f"field_s{seed:02d}")
+    field_name = args.field or field_name_for_seed(cfg, seed)
     ensure_field(cfg, field_name, seed)
 
     stamp = time.strftime("%Y%m%d-%H%M%S")
@@ -117,13 +144,18 @@ def run_once(args: argparse.Namespace) -> dict[str, Any]:
     elif args.rerun == "save":
         rerun_args = ["--rerun-save"]
 
-    print(f"run {name}: profile {profile}, field {field_name}, seed {seed}, target {args.target}",
-          flush=True)
+    print(f"run {name}: {scene_name(cfg)} scene, profile {profile}, field {field_name}, "
+          f"seed {seed}, target {args.target}", flush=True)
     metrics: dict[str, Any] = {}
-    if args.target == "qnx" and args.clock_check != "skip":
-        check_clocks(cfg, run_dir, args.clock_check)
+    if args.target == "qnx":
+        check_guest_conf(cfg)
+        if args.clock_check != "skip":
+            check_clocks(cfg, run_dir, args.clock_check)
     try:
-        px4("start", log_dir)
+        if sorter:
+            procs.start("belt", "spoton.beltsim", "--profile", profile)
+        else:
+            px4("start", log_dir)
         procs.start("relay", "spoton.mav_relay", *relay_args)
         if args.target == "refsched":
             procs.start("refsched", "spoton.refsched", "--mav-port", str(REFSCHED_MAV_PORT))
@@ -173,10 +205,11 @@ def run_once(args: argparse.Namespace) -> dict[str, Any]:
         time.sleep(1.5)  # last edges and status
     finally:
         procs.stop()
-        try:
-            px4("stop", log_dir)
-        except subprocess.CalledProcessError:
-            pass
+        if not sorter:
+            try:
+                px4("stop", log_dir)
+            except subprocess.CalledProcessError:
+                pass
 
     metrics = evaluate_run(run_dir)
     print(summary_line(metrics), flush=True)

@@ -1,6 +1,14 @@
 # SpotOn configuration: single source of truth. SI units unless the key says otherwise.
+# This file is the drone scene; config/sorter.yaml (the conveyor sorter scene) starts
+# from it and replaces the sections that differ.
+scene:
+  name: drone                  # drone | sorter
+  truth: hil_state             # ground truth: PX4's HIL_STATE_QUATERNION (lat/lon to the estimator's origin)
+  labels: {target: weed, other: crop, vehicle: drone}
+
 run:
   field: demo01                # data/fields/<name>
+  field_prefix: field_s        # other seeds fly data/fields/<field_prefix><seed, two digits>
   profile: const5
   seed: 1
 

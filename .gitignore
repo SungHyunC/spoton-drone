@@ -19,8 +19,9 @@ tests/build/
 .pytest_cache/
 .ruff_cache/
 
-# Large or generated data (summaries in experiments/summary/ are committed)
+# Large or generated data (summaries in experiments/summary*/ are committed)
 experiments/runs/
+experiments/runs_sorter/
 experiments/runs_discarded/
 data/fields/*/ortho.png
 models/*.pt

@@ -67,20 +67,30 @@ static plan_cfg_t default_cfg(void)
     return c;
 }
 
-/* Speed profile: v1 until t_step, then v2 (north), starting from n0 at t = 0. */
+/* Speed profile: v1 until t_step, then v2 (north), starting from n0 at t = 0. With
+ * t_resume > t_step, v1 again from t_resume (a conveyor belt that stops and restarts). */
 typedef struct {
-    double v1, v2, t_step, n0;
+    double v1, v2, t_step, n0, t_resume;
 } prof_t;
 
 static double g_lane_e; /* east coordinate of the lane the simulated vehicle flies */
 
+static int resumed(const prof_t *p, double t)
+{
+    return p->t_resume > p->t_step && t >= p->t_resume;
+}
+
 static double prof_vel(const prof_t *p, double t)
 {
+    if (resumed(p, t)) return p->v1;
     return t < p->t_step ? p->v1 : p->v2;
 }
 
 static double prof_pos(const prof_t *p, double t)
 {
+    if (resumed(p, t))
+        return p->n0 + p->v1 * p->t_step + p->v2 * (p->t_resume - p->t_step) +
+               p->v1 * (t - p->t_resume);
     return p->n0 + (t < p->t_step ? p->v1 * t : p->v1 * p->t_step + p->v2 * (t - p->t_step));
 }
 
@@ -114,6 +124,7 @@ typedef struct {
     int    n_on, n_off;
     double t_on[MAX_EDGES], t_off[MAX_EDGES];
     float  s_on[MAX_EDGES], s_off[MAX_EDGES]; /* planned positions from the tags */
+    int    cause_off[MAX_EDGES];
 } edges_t;
 
 /* Run one bank for dur_s at 1 ms ticks, sampling the vehicle every sample_ticks. */
@@ -142,6 +153,7 @@ static void run(plan_t *pl, int bank, const prof_t *p, double t0, double dur_s, 
             if (e->n_off < MAX_EDGES) {
                 e->t_off[e->n_off] = t;
                 e->s_off[e->n_off] = out.tag[nz].planned_s_m;
+                e->cause_off[e->n_off] = out.cause;
             }
             e->n_off++;
         }
@@ -160,7 +172,7 @@ static double landing(const plan_cfg_t *c, const prof_t *p, double t_cmd, double
 static void test_window_geometry(void)
 {
     plan_cfg_t c = default_cfg();
-    prof_t p = {5.0, 5.0, 1e9, 0.0};
+    prof_t p = {5.0, 5.0, 1e9, 0.0, 0.0};
     plan_state_t s = state_at(&p, 0.0);
     plan_det_t d = weed(3.0, 0.30, 0.05);
     static plan_t pl;
@@ -201,7 +213,7 @@ static void test_window_geometry(void)
 static void test_band_boundary(void)
 {
     plan_cfg_t c = default_cfg();
-    prof_t p = {5.0, 5.0, 1e9, 0.0};
+    prof_t p = {5.0, 5.0, 1e9, 0.0, 0.0};
     plan_state_t s = state_at(&p, 0.0);
     plan_det_t d = weed(3.0, 0.0, 0.05);
     static plan_t pl;
@@ -237,7 +249,7 @@ static void test_band_boundary(void)
 static void test_merging(void)
 {
     plan_cfg_t c = default_cfg();
-    prof_t p = {7.0, 7.0, 1e9, 0.0};
+    prof_t p = {7.0, 7.0, 1e9, 0.0, 0.0};
     plan_state_t s = state_at(&p, 0.0);
     plan_det_t d;
     static plan_t pl;
@@ -319,7 +331,7 @@ static void test_merging(void)
 static void test_full_const(void)
 {
     plan_cfg_t c = default_cfg();
-    prof_t p = {7.0, 7.0, 1e9, 0.0};
+    prof_t p = {7.0, 7.0, 1e9, 0.0, 0.0};
     plan_state_t s = state_at(&p, 0.0);
     plan_det_t d = weed(5.00, 0.30, 0.05);
     static plan_t pl;
@@ -342,7 +354,7 @@ static void test_full_const(void)
 static void test_distance_off_nominal(void)
 {
     plan_cfg_t c = default_cfg();
-    prof_t p = {3.0, 3.0, 1e9, 0.0};
+    prof_t p = {3.0, 3.0, 1e9, 0.0, 0.0};
     plan_state_t s = state_at(&p, 0.0);
     plan_det_t d = weed(5.00, 0.30, 0.05);
     static plan_t pl;
@@ -370,7 +382,7 @@ static void test_distance_off_nominal(void)
 static void test_time_speed_step(void)
 {
     plan_cfg_t c = default_cfg();
-    prof_t p = {7.0, 3.0, 0.2, 0.0};
+    prof_t p = {7.0, 3.0, 0.2, 0.0, 0.0};
     plan_state_t s = state_at(&p, 0.0);
     plan_det_t d = weed(5.00, 0.30, 0.05);
     static plan_t pl;
@@ -407,7 +419,7 @@ static void test_time_speed_step(void)
 static void test_stale_and_force_off(void)
 {
     plan_cfg_t c = default_cfg();
-    prof_t p = {5.0, 5.0, 1e9, 0.0};
+    prof_t p = {5.0, 5.0, 1e9, 0.0, 0.0};
     plan_state_t s = state_at(&p, 0.0);
     plan_det_t d = weed(3.00, 0.30, 0.05);
     static plan_t pl;
@@ -457,7 +469,7 @@ static void test_stale_and_force_off(void)
 static void test_heading_change(void)
 {
     plan_cfg_t c = default_cfg();
-    prof_t p = {5.0, 5.0, 1e9, 0.0};
+    prof_t p = {5.0, 5.0, 1e9, 0.0, 0.0};
     plan_state_t s = state_at(&p, 0.0);
     plan_det_t d = weed(3.00, 0.30, 0.05);
     static plan_t pl;
@@ -498,8 +510,8 @@ static void test_heading_change(void)
 static void test_later_pass(void)
 {
     plan_cfg_t c = default_cfg();
-    prof_t p = {5.0, 5.0, 1e9, 0.0};
-    prof_t p2 = {5.0, 5.0, 1e9, -50.0}; /* northbound again 10 s later, from n = 0 */
+    prof_t p = {5.0, 5.0, 1e9, 0.0, 0.0};
+    prof_t p2 = {5.0, 5.0, 1e9, -50.0, 0.0}; /* northbound again 10 s later, from n = 0 */
     plan_state_t s = state_at(&p, 0.0);
     plan_det_t d = weed(5.00, 0.30, 0.05);
     static plan_t pl;
@@ -553,6 +565,77 @@ static void test_later_pass(void)
     g_lane_e = 0.0;
 }
 
+/* The sorter scene (config/sorter.yaml): 8 air jets 10 cm apart, fast valves, a belt
+ * at 2 m/s. The bar's position is the belt travel. */
+static plan_cfg_t belt_cfg(void)
+{
+    plan_cfg_t c = default_cfg();
+
+    c.n_nozzles = 8;
+    c.spacing_m = 0.10;
+    c.band_m = 0.10;
+    c.lag_open_s = 0.004;
+    c.lag_close_s = 0.003;
+    c.drift_tau_s = 0.015;
+    c.margin_m = 0.005;
+    c.gap_merge_m = 0.02;
+    c.v_nom_mps = 2.0;
+    c.v_min_mps = 0.2;
+    c.min_on_s = 0.005;
+    c.min_off_s = 0.005;
+    return c;
+}
+
+/* 10. The belt stops for 1 s at 0.60 m and restarts. A defect beyond the stop (n 1.00,
+ * nozzle 4 only, window [0.965, 1.035]) waits in full mode and is ejected after the
+ * restart where planned. Time mode fired by the clock: its window passes during the
+ * stop and nothing opens. A defect under the bar when the belt stops (n 0.64, window
+ * [0.605, 0.675], open from 0.283 s) has its window closed at the stop, cause SLOW, and
+ * not opened again: below v_min the planner does not eject, and a window it has closed
+ * for that is finished (docs/SORTER.md). */
+static void test_belt_stop(void)
+{
+    plan_cfg_t c = belt_cfg();
+    prof_t p = {2.0, 0.0, 0.30, 0.0, 1.30};
+    plan_state_t s = state_at(&p, 0.0);
+    plan_det_t d = weed(1.00, 0.05, 0.03);
+    static plan_t pl;
+    edges_t e;
+
+    plan_init(&pl, &c);
+    CHECK(plan_add_detection(&pl, &d, &s, 0) == 1);
+    CHECK(pl.noz[0][4].n == 1 && pl.noz[0][3].n == 0 && pl.noz[0][5].n == 0);
+    memset(&e, 0, sizeof(e));
+    run(&pl, 0, &p, 0.0, 2.0, 10, 4, &e);
+    CHECK(e.n_on == 1 && e.n_off == 1);
+    CHECK(e.t_on[0] > p.t_resume);
+    CHECK_NEAR(landing(&c, &p, e.t_on[0], c.lag_open_s), 0.965, 0.005);
+    CHECK_NEAR(landing(&c, &p, e.t_off[0], c.lag_close_s), 1.035, 0.005);
+    CHECK(e.cause_off[0] == PLAN_CAUSE_PLAN);
+
+    plan_init(&pl, &c);
+    CHECK(plan_add_detection(&pl, &d, &s, 0) == 1);
+    memset(&e, 0, sizeof(e));
+    run(&pl, 2, &p, 0.0, 2.0, 10, 4, &e);
+    CHECK(e.n_on == 0);
+    CHECK(pl.noz[2][4].n == 0 || pl.noz[2][4].w[0].state == PLAN_WIN_DONE);
+
+    d = weed(0.64, 0.05, 0.03);
+    plan_init(&pl, &c);
+    CHECK(plan_add_detection(&pl, &d, &s, 0) == 1);
+    memset(&e, 0, sizeof(e));
+    run(&pl, 0, &p, 0.0, 2.0, 10, 4, &e);
+    CHECK(e.n_on == 1 && e.n_off == 1);
+    CHECK(e.t_off[0] >= p.t_step && e.t_off[0] < p.t_step + 0.02);
+    CHECK(e.cause_off[0] == PLAN_CAUSE_SLOW);
+    CHECK(pl.noz[0][4].n == 0 || pl.noz[0][4].w[0].state == PLAN_WIN_DONE);
+
+    /* a detection while the belt stands is not planned */
+    s = state_at(&p, 0.5);
+    d = weed(1.50, 0.05, 0.03);
+    CHECK(plan_add_detection(&pl, &d, &s, 500 * MS) == 0);
+}
+
 int main(void)
 {
     static const struct {
@@ -568,6 +651,7 @@ int main(void)
         {"7 stale snapshot and force_off", test_stale_and_force_off},
         {"8 heading change", test_heading_change},
         {"9 a later pass over the same northing", test_later_pass},
+        {"10 sorter: the belt stops and restarts", test_belt_stop},
     };
     size_t i;
 

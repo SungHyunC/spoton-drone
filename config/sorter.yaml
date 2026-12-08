@@ -1,0 +1,108 @@
+# SpotOn sorter scene: the same QNX scheduler, valve driver and bridge, driving the
+# air-jet ejector bar of a conveyor sorter instead of a spray boom (docs/SORTER.md).
+#
+#   scripts/qnx_scene.sh sorter                        # the guest takes this configuration
+#   scripts/run_demo.sh --config config/sorter.yaml --profile const2
+#
+# The sections named here replace the ones of spoton.yaml whole; network, px4, sched,
+# clockcheck and framecheck come from there. Every physical value in this file is an
+# assumption of the simulation, not a measurement.
+extends: spoton.yaml
+
+scene:
+  name: sorter
+  truth: odometry              # the belt simulator's exact state, sent as ODOMETRY (mocap type)
+  labels: {target: defect, other: good item, vehicle: ejector bar}
+
+run:
+  field: belt_s01              # data/fields/<name>: a belt, made by host/spoton/belt_field.py
+  field_prefix: belt_s
+  profile: const2
+  seed: 1
+
+belt:                          # host/spoton/beltsim.py
+  accel_mps2: 2.0              # assumption: belt drive acceleration and braking
+  run_in_m: 3.0                # belt travel before the items start: at 3 m/s (2.25 m to reach it)
+                               # the belt is at speed before the camera, 0.59 m ahead, sees one
+  run_out_m: 1.0               # and after the last one
+  encoder_m: 0.0001            # assumption: belt encoder resolution (0.1 mm)
+  encoder_window_s: 0.01       # belt speed from the encoder count over this window
+  control_port: 14598          # host: the mission starts the belt here and hears its progress
+
+mission:
+  lanes: 1                     # one pass: the ejector bar spans the belt
+  profiles:                    # belt speed (m/s), by the fraction of the belt that has passed
+    const1:   {type: const, v: 1.0}
+    const2:   {type: const, v: 2.0}
+    const3:   {type: const, v: 3.0}
+    step3to1: {type: step, v1: 3.0, v2: 1.0, at_frac: 0.5}
+    step1to3: {type: step, v1: 1.0, v2: 3.0, at_frac: 0.5}
+    ramp1to3: {type: ramp, v1: 1.0, v2: 3.0}
+    stop2:    {type: stop, v: 2.0, at_frac: 0.4, hold_s: 2.0}   # brakes to a stop, waits, restarts
+
+field:                         # the belt: north = along the belt, east = across it
+  n_range_m: [0.0, 20.0]       # length of belt that carries items
+  e_range_m: [-0.4, 0.4]       # belt width, under the 8 jets
+  border_m: 0.5
+  px_m: 0.001
+  good_per_m2: 15              # good items (orange)
+  good_radius_m: [0.025, 0.045]
+  defect_per_m2: 2.5           # defects (green): what the ejector must remove
+  defect_radius_m: [0.025, 0.045]
+  min_gap_m: 0.01              # items lie apart on the belt (a single layer)
+
+camera:
+  fps: 60
+  size_px: [960, 400]          # width (across), height (along): 0.9375 mm per pixel both ways
+  footprint_m: [0.375, 0.9]    # along, across
+  ahead_m: 0.4                 # assumption: camera centre 0.4 m before the ejector line
+  motion_blur: true
+  exposure_s: 0.0005           # assumption: a short exposure, as line scan cameras use
+  pose_noise_m: 0.0
+
+detector:
+  kind: hsv
+  conf_min: 0.5
+  hb_hz: 10
+  hsv: {lower: [40, 90, 60], upper: [85, 255, 255], min_area_px: 200}   # green: the defects
+
+boom:                          # the ejector bar
+  n_nozzles: 8                 # the most the planner and the valve driver take (PLAN_MAX_NOZZLES)
+  spacing_m: 0.10
+  band_m: 0.10                 # width each air jet acts on
+  x_boom_m: 0.0
+  banks: [full, distance, time]  # bank 0 drives /dev/boom/0..7
+  watchdog_ms: 20              # a jet left open by a silent scheduler closes within 20 + 10 ms
+
+planner:
+  tick_ms: 1
+  lag_open_s: 0.004            # assumption: a fast air-jet valve
+  lag_close_s: 0.003           # assumption
+  drift_tau_s: 0.001           # assumption: the air pulse's flight from the nozzle to the item
+  margin_m: 0.005
+  v_nom_mps: 2.0
+  v_min_mps: 0.2
+  v_max_mps: 4.0
+  min_on_s: 0.005
+  min_off_s: 0.005
+  gap_merge_m: 0.02
+  heading_tol_deg: 15
+  extrap_max_s: 0.10
+  tel_timeout_ms: 100
+  hb_timeout_ms: 200
+  fallback: stop               # stop | blanket
+  max_windows_per_nozzle: 64
+
+plant:                         # "true" physics, used only by the host evaluator
+  lag_open_s: 0.004
+  lag_close_s: 0.003
+  jitter_s: 0.0005
+  drift_tau_s: 0.001
+  flow_lpm: 0.0                # air use is not modelled: the sorter reports how long the jets were open
+  hit_threshold: 0.9           # a defect counts as ejected when the jet covered 90 % of it
+  crop_hit_threshold: 0.1      # a good item counts as hit when the jet covered 10 % of it
+  grid_m: 0.002
+  off_target_tol_m: 0.02       # jet this far outside a defect's window still counts as on target
+
+viz:
+  map_res_m: 0.004             # live view: metres per map pixel

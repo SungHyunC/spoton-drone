@@ -28,6 +28,7 @@ from .field import load_truth
 from .traj import ClockMap, Traj, read_csv_dicts
 
 OFF_TARGET_TOL_M = 0.10  # spray this far outside a weed window still counts as on target
+                         # (plant.off_target_tol_m overrides it; across the track half of it)
 FRAME_MATCH_M = 0.25     # truth-frame check: a detection belongs to the weed this near to it
 SUBPIX_SHIFT = 4
 PX4_BLOCK_NS = 0.5e9     # clock maps: one least-delayed arrival per block of this length
@@ -216,15 +217,16 @@ class Evaluator:
         extent plus margins. Lanes run north-south, so bands are fixed east intervals."""
         mask = np.zeros((self.gh, self.gw), np.uint8)
         side = float(self.cfg["planner"]["margin_m"])
-        margin = side + OFF_TARGET_TOL_M
+        tol = float(self.plant.get("off_target_tol_m", OFF_TARGET_TOL_M))
+        margin = side + tol
         half = self.band / 2.0
         bands = [lane + off for lane in self.truth_field["lanes_e_m"] for off in self.offsets]
         for w in self.truth_field["weeds"]:
             for b in bands:
                 if w["e"] + w["r"] + side <= b - half or w["e"] - w["r"] - side >= b + half:
                     continue
-                x0 = int(round((b - half - 0.05 - self.origin_e) / self.grid))
-                x1 = int(round((b + half + 0.05 - self.origin_e) / self.grid))
+                x0 = int(round((b - half - tol / 2.0 - self.origin_e) / self.grid))
+                x1 = int(round((b + half + tol / 2.0 - self.origin_e) / self.grid))
                 y0 = int(round((w["n"] - w["r"] - margin - self.origin_n) / self.grid))
                 y1 = int(round((w["n"] + w["r"] + margin - self.origin_n) / self.grid))
                 mask[max(0, y0):max(0, y1), max(0, x0):max(0, x1)] = 1
@@ -418,6 +420,7 @@ class Evaluator:
             "mean_coverage": round(float(np.mean(cover)), 4) if cover else None,
             "missed_weed_ids": [w["id"] for w, c in zip(weeds, cover, strict=True) if c < thr],
             "intervals": len(ivs),
+            "open_s": round(seconds, 3),
             "liters": round(liters, 4),
             "savings_vs_blanket": round(1.0 - liters / blanket_l, 4) if blanket_l > 0 else None,
             "crop_hits": int(crop_hits),
@@ -659,8 +662,11 @@ class Evaluator:
             "field": self.run["field"],
             "seed": self.run.get("seed"),
             "tags": self.run.get("tags", {}),
+            "scene": str((self.cfg.get("scene") or {}).get("name", "drone")),
             "truth_source": "LOCAL_POSITION_NED (estimate)" if self.truth_is_estimate
-            else "HIL_STATE_QUATERNION",
+            else ("ODOMETRY (belt simulator)"
+                  if (self.cfg.get("scene") or {}).get("truth") == "odometry"
+                  else "HIL_STATE_QUATERNION"),
             "truth_frame": self.truth_frame(),
             "duration_s": round((self.traj.t1 - self.traj.t0) / 1e6, 2),
             "blanket_liters": round(blanket_l, 4),

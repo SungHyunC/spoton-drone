@@ -40,6 +40,18 @@ def guest_conf(cfg: dict[str, Any]) -> str:
     return "\n".join(lines) + "\n"
 
 
+def parse_conf(text: str) -> dict[str, str]:
+    """The key=value pairs of a spoton.conf (comments and blank lines skipped)."""
+    out: dict[str, str] = {}
+    for line in text.splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        out[key.strip()] = value.strip()
+    return out
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--config", default=None)

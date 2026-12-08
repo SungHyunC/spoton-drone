@@ -2,7 +2,9 @@
 # Start, stop and inspect the SpotOn processes on the QNX guest.
 #
 # Usage: scripts/qnx_ctl.sh start [slm|sup]
-#        scripts/qnx_ctl.sh stop | restart [slm|sup] | status | threads | log [lines]
+#        scripts/qnx_ctl.sh stop | restart [slm|sup] | status | threads | log [lines] | conf
+#
+#   conf           print the guest's spoton.conf (what the processes read when they start)
 #
 #   slm (default)  the QNX System Launch and Monitor with qnx/slm/spoton-slm.xml
 #   sup            qnx/tools/spotsup, our own small supervisor (same order, same
@@ -65,5 +67,6 @@ case "${1:-}" in
     ;;
   threads) pidin_all '%a %b %N %h %p %J %B' ;;
   log)     groot "tail -n ${2:-40} $LOG" ;;
-  *) echo "usage: $0 start [slm|sup] | stop | restart [slm|sup] | status | threads | log [lines]" >&2; exit 1 ;;
+  conf)    gssh "cat $CONF" ;;
+  *) echo "usage: $0 start [slm|sup] | stop | restart [slm|sup] | status | threads | log [lines] | conf" >&2; exit 1 ;;
 esac

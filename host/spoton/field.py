@@ -24,7 +24,7 @@ import cv2
 import numpy as np
 import yaml
 
-from .config import REPO_ROOT, lane_centers_e_m, load_config
+from .config import REPO_ROOT, lane_centers_e_m, load_config, scene_name
 
 # Colours are OpenCV HSV (H 0..179). The detector thresholds in the config are
 # tuned to WEED_EASY; WEED_HARD overlaps the crop hue on purpose.
@@ -175,7 +175,11 @@ def _place_crops(rng: np.random.Generator, fc: dict[str, Any],
 
 
 def generate(cfg: dict[str, Any], name: str, seed: int) -> Path:
-    """Generate a field and write it to data/fields/<name>/. Returns that directory."""
+    """Generate a field (a belt in the sorter scene) and write it to data/fields/<name>/.
+    Returns that directory."""
+    if scene_name(cfg) == "sorter":
+        from .belt_field import generate as generate_belt
+        return generate_belt(cfg, name, seed)
     fc = cfg["field"]
     rng = np.random.default_rng(seed)
     px_m = float(fc["px_m"])

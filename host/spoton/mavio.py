@@ -28,6 +28,11 @@ MSG_ID = {
 }
 
 
+def truth_stream(cfg: dict) -> str:
+    """The ground-truth stream of the configured scene (scene.truth)."""
+    return str((cfg.get("scene") or {}).get("truth", "hil_state"))
+
+
 @dataclass(frozen=True)
 class Sample:
     t_us: int
@@ -59,9 +64,18 @@ class TeeLink:
     used for this. PX4 takes its first home from a raw GPS fix before the estimator
     has an origin, so an origin worked back from it is off by the GPS error of that
     moment (centimetres), and a process that starts a little later sees another home.
+
+    truth="odometry" (the sorter scene, config scene.truth) takes the true pose instead
+    from ODOMETRY messages of estimator type MOCAP in the local NED frame, which the belt
+    simulator sends with float coordinates; HIL_STATE_QUATERNION is then ignored. The
+    estimate and the truth are in one frame by construction there.
     """
 
-    def __init__(self, port: int, relay_port: int, sysid: int = 255, compid: int = 190) -> None:
+    def __init__(self, port: int, relay_port: int, sysid: int = 255, compid: int = 190,
+                 truth: str = "hil_state") -> None:
+        if truth not in ("hil_state", "odometry"):
+            raise ValueError(f"unknown ground-truth stream: {truth}")
+        self.truth_kind = truth
         self.sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         self.sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         self.sock.bind(("127.0.0.1", port))
@@ -139,7 +153,16 @@ class TeeLink:
                     self.est = s
                     self.est_hist.append(s)
                     new_est.append(s)
-                elif kind == "HIL_STATE_QUATERNION":
+                elif kind == "ODOMETRY" and self.truth_kind == "odometry":
+                    if (m.estimator_type != mav.MAV_ESTIMATOR_TYPE_MOCAP
+                            or m.frame_id != mav.MAV_FRAME_LOCAL_NED):
+                        continue
+                    q = m.q
+                    self.clock_pairs.append((rx_ns, m.time_usec, 0))
+                    self.truth = Sample(m.time_usec, m.x, m.y, m.z, m.vx, m.vy, m.vz,
+                                        quat_to_yaw(q[0], q[1], q[2], q[3]))
+                    new_truth.append(self.truth)
+                elif kind == "HIL_STATE_QUATERNION" and self.truth_kind == "hil_state":
                     q = m.attitude_quaternion
                     self.clock_pairs.append((rx_ns, m.time_usec, 0))
                     raw = (m.time_usec, m.lat / 1e7, m.lon / 1e7, m.alt / 1000.0,
