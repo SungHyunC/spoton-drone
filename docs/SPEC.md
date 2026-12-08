@@ -1218,3 +1218,12 @@ plant:                         # "true" physics, used only by the host evaluator
     - 영상과 만든 도구는 저장소 밖에 있다. 실시간 화면 녹화가 아니고, 영상 안에 그렇게 적었다.
     - 밭 그림이 기체를 따라가는 화면은 그 도구가 기록에 좌표계 하나를 덧붙여 만들었다. 저장소의 코드는 그대로다.
     - 이 영상을 쓸지, `shots.md`대로 새로 찍을지는 사용자가 정한다. 자세한 것은 `docs/progress/M6.md`의 "재생 영상"에 있다.
+- 0.14 (2026-12-08): 컨베이어 분류기 장면을 더했다(사용자가 준 제안서의 안 A, `docs/SORTER.md`). "코어 하나, 장면 둘"이다.
+  - **QNX 코드는 그대로다.** 장면은 게스트의 `spoton.conf`로 고른다(`scripts/qnx_scene.sh drone|sorter`). runner는 게스트의 설정이 고른 장면의 설정과 다르면 비행하지 않는다(`runner.check_guest_conf`, `qnx_ctl.sh conf`).
+  - **설정:** `config/sorter.yaml`은 `extends: spoton.yaml`로 시작한다. 이름을 적은 최상위 절은 드론의 것을 통째로 바꾸고, 적지 않은 절(`network`, `px4`, `sched` 등)은 드론의 것을 쓴다. 새 키는 `scene.name`, `scene.truth`, `scene.labels`, `run.field_prefix`다.
+  - **벨트 시뮬레이터(`host/spoton/beltsim.py`)가 PX4 자리에 선다.** 같은 포트에서 같은 MAVLink 메시지를 보낸다: 엔코더 값(`LOCAL_POSITION_NED`), yaw 0, 떠날 때 찍는 `TIMESYNC`. 정답은 `ODOMETRY`(MOCAP)로 보낸다. `HIL_STATE_QUATERNION`의 1e-7도(약 1 cm)는 지름 5–9 cm 물체에 거칠다.
+  - **찾아서 고친 것:** 시뮬레이터 루프가 엔코더 창(10 ms)보다 늦게 돌면 엔코더가 속도 0을 냈다. 플래너는 이를 벨트 정지로 보고 열린 창을 닫았다(개발용 비행에서 full 27/40). 창 시작 이전의 마지막 읽기를 남기도록 고쳤다(`tests/test_sorter.py`).
+  - **제안서와 다르게 정한 값(모두 가정):** `belt.run_in_m` 3.0. 3 m/s에 닿기 전에 카메라가 첫 물체를 보면 S1이 정속 시험이 아니다. `drift_tau_s` 0.001. 제안서의 0.015는 공기 펄스가 몇 cm 나는 시간으로는 길다. 비교할 공개 수치는 `docs/SORTER.md`에 있다.
+  - **평가:** `target_mask`의 허용 거리를 `plant.off_target_tol_m`에서 읽는다(없으면 드론의 0.10 m). bank 지표에 `open_s`(밸브가 열린 시간의 합)와 `crops`(작물·양품 수)를 더했다. 보고서는 분류기의 비행을 분류기의 말(배출한 불량, 맞은 양품)로 요약한다. 호스트 검출기가 보고하지 않은 불량은 모든 모드에서 놓친 것으로 세고, 그런 run을 요약에 적는다(개발용 비행 한 번에서 호스트가 1.1 s 멈춰 35개 중 6개를 놓쳤다). recorder의 작업 트리 검사에서 `experiments/summary_sorter/`를 뺀다(`experiments/summary/`와 같은 이유).
+  - **실험 S1–S4와 목표는 QNX에서 돌리기 전에 `docs/SORTER.md`에 적었다.**
+  - **드론의 밸브 지연(60/40 ms):** 공개 자료의 노즐 밸브(TeeJet DynaJet HF 6–12 ms, 솔레노이드 작동 21.5 ms)보다 길다. 공개한 결과가 모두 이 값 위에 있어서 값은 그대로 두고, README에 보수적인 가정이라고 출처와 함께 적는다(사용자에게 보고한 A안). 값을 바꾸고 다시 돌리는 B안은 시간이 남으면 따로 한다.

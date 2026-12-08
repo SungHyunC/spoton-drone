@@ -139,3 +139,8 @@ tests/                      # test_plan.c(호스트 gcc), test_proto.py, 시나�
 - 고장 주입: `scripts/fault.sh slay boom|spraysched`, `cpuhog`, `perception-kill`, `tel-drop <ms>`, `detflood <s>`
 - 영상 장면(`docs/video/shots.md`): `scripts/demo_scene_run.sh`, `scripts/demo_scene_faults.sh`, 옆 터미널에 `scripts/demo_scene_guest.sh`. 뷰어는 `taskset -c 0-3 rerun &`로 띄운다(이 PC의 WSL에서는 CPU로 그리므로 코어 넷에 묶는다). 뷰어 없이 돌리려면 `--rerun save`를 붙인다. 기록은 `experiments/runs_video/`에 쌓이고 결과가 아니다. (확인됨)
 - 호스트 기준 스케줄러(`--target refsched`)의 결과는 개발용이다. README나 영상에 제품 결과로 쓰지 않는다.
+- 분류기 장면(`docs/SORTER.md`, 같은 QNX 바이너리에 `config/sorter.yaml`):
+  - 게스트 설정 전환: `scripts/qnx_scene.sh sorter|drone`. 지금 게스트의 설정은 `scripts/qnx_ctl.sh conf`로 본다. runner는 장면과 다른 설정의 게스트로는 비행하지 않는다.
+  - 데모: `scripts/run_demo.sh --config config/sorter.yaml --profile const2`
+  - 실험: `scripts/run_experiments.py --scene sorter --suite all` (S1–S4). 기록은 `experiments/runs_sorter/`, 요약은 `experiments/summary_sorter/`에 쌓인다. 게스트에서는 시작할 때 분류기 설정으로 바꾸고 끝나면 드론 설정으로 되돌린다.
+  - 벨트 생성: `PYTHONPATH=host python -m spoton.belt_field --config config/sorter.yaml --name belt_s01 --seed 1`
