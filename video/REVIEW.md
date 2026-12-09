@@ -69,3 +69,14 @@ Reviewed 2026-12-09 on the render published at https://youtu.be/zzO64lg0NW0
   the view shows bare ground past the field's edge and the guest prints no edges.
   That is the recorded flight, not a fault of the cut.
 - Captions are burned in; there is no separate caption file.
+
+## Rendered again from the repository
+
+On 2026-12-09 the film was rendered again from a clean clone of commit 89e6218, with
+`npm ci` and `npm run render` (3 min 19 s). 3,287 of the 4,176 frames are identical to
+the published video, bit for bit. The other 889 are all in the three scenes that draw
+on a canvas (the trigger modes, the two scenes side by side, the sorter) and differ by
+a few levels per pixel: PSNR at least 48.7 dB, SSIM 0.9994 over the whole film. The
+frames of the four replay clips and of every other scene are identical, so this is most
+likely the GPU's canvas drawing, which is not exact to the bit from one run to the next.
+`tools/verify.sh` on that render reports the same black and frozen stretches as above.

@@ -140,7 +140,7 @@ video/                      # 데모 영상의 HyperFrames 프로젝트(video/RE
 - 그림: `PYTHONPATH=host python -m spoton.spraymap <run>`(분사 지도), `PYTHONPATH=host python -m spoton.sprayanim <run>`(한 구간의 GIF) (확인됨)
 - 고장 주입: `scripts/fault.sh slay boom|spraysched`, `cpuhog`, `perception-kill`, `tel-drop <ms>`, `detflood <s>`
 - 영상 장면(`docs/video/shots.md`): `scripts/demo_scene_run.sh`, `scripts/demo_scene_faults.sh`, 옆 터미널에 `scripts/demo_scene_guest.sh`. 뷰어는 `taskset -c 0-3 rerun &`로 띄운다(이 PC의 WSL에서는 CPU로 그리므로 코어 넷에 묶는다). 뷰어 없이 돌리려면 `--rerun save`를 붙인다. 기록은 `experiments/runs_video/`에 쌓이고 결과가 아니다. (확인됨)
-- 영상 렌더(`video/README.md`): `video/`에서 `npm ci` 뒤 `npm run check`, `npm run render`(`video/out/spoton_demo.mp4`, 공개한 영상과 같은 설정). 자막과 장면 시각은 `video/tools/build_captions.py`에서 고치고 그 스크립트를 다시 돌린다(`captions.html`과 `index.html`의 장면 목록은 손으로 고치지 않는다). 렌더할 때 `HYPERFRAMES_NO_TELEMETRY=1 DO_NOT_TRACK=1`을 켠다. 영상 규칙은 `video/README.md`의 *Rules for the content*에 있다.
+- 영상 렌더(`video/README.md`): `video/`에서 `npm ci` 뒤 `npm run check`, `npm run render`(`video/out/spoton_demo.mp4`, 공개한 영상과 같은 설정). 자막과 장면 시각은 `video/tools/build_captions.py`에서 고치고 그 스크립트를 다시 돌린다(`captions.html`과 `index.html`의 장면 목록은 손으로 고치지 않는다). 렌더할 때 `HYPERFRAMES_NO_TELEMETRY=1 DO_NOT_TRACK=1`을 켠다. 영상 규칙은 `video/README.md`의 *Rules for the content*에 있다. (확인됨)
 - 호스트 기준 스케줄러(`--target refsched`)의 결과는 개발용이다. README나 영상에 제품 결과로 쓰지 않는다.
 - 코드랩(`codelab/README.md`): `(source ~/qnx800/qnxsdp-env.sh && make -C codelab)`. 게스트에서 단계별로 확인했다. 드라이버는 root로 띄운다.
   - 대화형 `ssh -tt` 세션에 명령을 한꺼번에 보내면, 전경에서 도는 `sudo`가 터미널에 남은 입력을 자기 명령에 넘겨 뒤의 명령이 실행되지 않는다. 명령마다 끝나기를 기다렸다가 보낸다.
