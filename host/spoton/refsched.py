@@ -44,6 +44,7 @@ class PlanCfg(C.Structure):
         ("min_on_s", C.c_double), ("min_off_s", C.c_double),
         ("heading_tol_deg", C.c_double), ("heading_drop_s", C.c_double),
         ("extrap_max_s", C.c_double), ("conf_min", C.c_double),
+        ("accel_gain", C.c_double),
     ]
 
 
@@ -58,7 +59,8 @@ class CoreCfg(C.Structure):
 
 class PlanState(C.Structure):
     _fields_ = [("n_m", C.c_double), ("e_m", C.c_double), ("vn_mps", C.c_double),
-                ("ve_mps", C.c_double), ("yaw_rad", C.c_double), ("t_sample_ns", C.c_int64)]
+                ("ve_mps", C.c_double), ("yaw_rad", C.c_double), ("t_sample_ns", C.c_int64),
+                ("an_mps2", C.c_double), ("ae_mps2", C.c_double)]
 
 
 class CoreTel(C.Structure):

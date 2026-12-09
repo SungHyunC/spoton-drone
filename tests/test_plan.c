@@ -636,6 +636,83 @@ static void test_belt_stop(void)
     CHECK(plan_add_detection(&pl, &d, &s, 500 * MS) == 0);
 }
 
+/* 11. accel_gain: a vehicle accelerating at 2 m/s^2 from 3 m/s. Without the term `full`
+ * assumes a constant speed over the valve lag and the drift, so the spray lands about
+ * a (lag^2 / 2 + lag tau) = 1.8 cm past the edge (plus tick quantisation); with the
+ * measured acceleration it lands on the edge. */
+static double accel_landing_error(double gain)
+{
+    const double a = 2.0, v0 = 3.0, lag = 0.060;
+    plan_cfg_t c = default_cfg();
+    plan_accel_t est;
+    plan_det_t d = weed(5.00, 0.30, 0.05);
+    static plan_t pl;
+    plan_state_t s;
+    plan_out_t out;
+    int i;
+
+    c.accel_gain = gain;
+    plan_init(&pl, &c);
+    memset(&est, 0, sizeof(est));
+    for (i = 0; i <= 2000; i++) {
+        const double t = i / 1000.0;
+        const double ts = (double)(i / 10 * 10) / 1000.0; /* 100 Hz samples */
+        const double tc = i / 1000.0 + lag;
+
+        memset(&s, 0, sizeof(s));
+        s.n_m = v0 * ts + 0.5 * a * ts * ts;
+        s.e_m = 0.0;
+        s.vn_mps = v0 + a * ts;
+        s.t_sample_ns = (int64_t)llround(ts * 1e9);
+        plan_accel_update(&est, &s, 0.15);
+        if (i == 600) { /* the estimator has converged: the weed is seen now */
+            d.n_m = 6.00;
+            plan_add_detection(&pl, &d, &s, (int64_t)i * MS);
+        }
+        plan_step(&pl, 0, &s, (int64_t)i * MS, &out);
+        if (i > 600 && ((out.set_mask >> 2) & 1u)) {
+            const double tl = tc;
+            const double land = v0 * tl + 0.5 * a * tl * tl + (v0 + a * tl) * c.drift_tau_s;
+
+            return land - (d.n_m - d.radius_m - c.margin_m);
+        }
+        (void)t;
+    }
+    return 1e9;
+}
+
+static void test_accel_gain(void)
+{
+    double off = accel_landing_error(0.0);
+    double on = accel_landing_error(1.0);
+
+    CHECK(off > 0.015 && off < 0.03);   /* lands about 2 cm past the edge without the term */
+    CHECK(fabs(on) < 0.01);             /* within 1 cm with it */
+}
+
+/* 12. the estimator: converges on a constant acceleration, ignores a repeated sample,
+ * restarts after a gap. */
+static void test_accel_estimator(void)
+{
+    plan_accel_t est;
+    plan_state_t s;
+    int i;
+
+    memset(&est, 0, sizeof(est));
+    for (i = 0; i <= 100; i++) {
+        memset(&s, 0, sizeof(s));
+        s.vn_mps = 3.0 + 2.0 * i * 0.01;
+        s.t_sample_ns = (int64_t)i * 10 * MS;
+        plan_accel_update(&est, &s, 0.15);
+    }
+    CHECK_NEAR(s.an_mps2, 2.0, 0.05);
+    plan_accel_update(&est, &s, 0.15); /* the same sample again */
+    CHECK_NEAR(s.an_mps2, 2.0, 0.05);
+    s.t_sample_ns += 1000 * MS; /* a gap of 1 s */
+    plan_accel_update(&est, &s, 0.15);
+    CHECK_NEAR(s.an_mps2, 0.0, 1e-12);
+}
+
 int main(void)
 {
     static const struct {
@@ -652,6 +729,8 @@ int main(void)
         {"8 heading change", test_heading_change},
         {"9 a later pass over the same northing", test_later_pass},
         {"10 sorter: the belt stops and restarts", test_belt_stop},
+        {"11 accel_gain: landing while accelerating", test_accel_gain},
+        {"12 acceleration estimator", test_accel_estimator},
     };
     size_t i;
 

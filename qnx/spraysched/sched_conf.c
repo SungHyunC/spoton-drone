@@ -46,6 +46,7 @@ int sched_conf_to_core(conf_t *conf, core_cfg_t *cfg, char *err, size_t err_size
     p->heading_drop_s = conf_double(conf, "planner.heading_drop_s", 2.0);
     p->extrap_max_s = conf_need_double(conf, "planner.extrap_max_s");
     p->conf_min = conf_need_double(conf, "detector.conf_min");
+    p->accel_gain = conf_double(conf, "planner.accel_gain", 0.0);
 
     cfg->tel_timeout_s = conf_need_double(conf, "planner.tel_timeout_ms") / 1000.0;
     cfg->hb_timeout_s = conf_need_double(conf, "planner.hb_timeout_ms") / 1000.0;
