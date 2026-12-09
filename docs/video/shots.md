@@ -1,8 +1,13 @@
 # Recording plan, scene by scene
 
-One row of [`script.md`](script.md) is one scene. For each scene this file gives the
-screen layout, the command that puts it on the screen, what has to be readable in the
-picture, and the seconds it gets in the video. The narration is in `script.md`.
+This was the plan for recording the demo video as screen recordings with a narration.
+For each scene it gives the screen layout, the command that puts it on the screen, what
+has to be readable in the picture, and the seconds the plan gave it. The video as made
+is described in [`script.md`](script.md): it shows the flights of scenes 3 and 4 below,
+recorded with these commands and replayed in the Rerun viewer beside the guest terminal
+output captured during the same flights (at 1:06 and 1:44 in the video), and draws the
+other parts as animations. The times in the headings below are those of the plan, not
+of the video.
 
 Record the desktop at 1920x1080 and 30 frames per second (OBS). Terminals: dark theme,
 font 18 pt or larger, 100 columns or fewer. Record every scene as its own take and cut

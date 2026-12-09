@@ -1,56 +1,83 @@
 # Demo video script
 
-Target length 2:50 (limit 3:00). English narration. Every number in the narration is
-from the README's *Results* section, which was written from
-`experiments/summary/summary.md` (54 flights on the QNX guest, commit `49fb382`). If the
-experiments are flown again, change the numbers here to match that file.
+The demo video is 2:54 long (174 s, 1920x1080, 24 frames per second) and has no sound:
+every line is a caption in the picture. It was made with HyperFrames, as HTML scenes
+animated with GSAP and rendered to MP4; that project and the footage it cuts are not part
+of this repository. This file lists what the video shows and says, and where each part
+comes from.
 
-How to record each scene (screen layout, commands, what must be readable, seconds) is
-in [`shots.md`](shots.md).
+What the video keeps to:
 
-Do not show or say: any timing figure of the operating system, any comparison with
-another operating system.
+- Results only from the README's *Results at a glance*. Replays show one recorded run
+  each and say so on screen: a replay, not a result.
+- No timing figure of the operating system and no comparison with another operating
+  system.
+- The words *simulation* and *assumption* are on screen; no logos, no music.
 
-| # | time | screen | narration |
-|---|---|---|---|
-| 1 | 0:00-0:12 | Title card, then the animation `docs/media/sprayanim.gif`: the timer mode's spray landing beside the weeds | "A spray drone flies at up to seven metres per second. If a valve opens ten milliseconds late, the spray lands seven centimetres past the weed. SpotOn fixes the timing." |
-| 2 | 0:12-0:35 | Architecture diagram from the README | "The drone is a PX4 quadrotor in simulation. The field, the camera and the weed detector run on the host PC. The spray control runs on QNX 8.0 in a QEMU guest: a bridge, a scheduler with a one millisecond tick, and a resource manager that presents the valves as files under /dev/boom." |
-| 3 | 0:35-1:20 | Live flight (`scripts/demo_scene_run.sh`): the Rerun viewer with three coloured strips; beside it a terminal on the guest with the valve driver's edge stream scrolling (`scripts/demo_scene_guest.sh`) | "Each detection becomes a window on the ground. Three trigger modes run at the same time on three valve banks. Red: a timer set once, when the weed is detected, from the speed at that moment. Orange: a fixed lead distance, tuned for five metres per second. Green: SpotOn, which predicts where the spray will land from the valve lag, the droplet drift and the current speed, every millisecond. Here the drone brakes from seven to three metres per second. The green strips stay on the weeds." |
-| 4 | 1:20-2:05 | Guest terminal next to the Rerun view, four short clips: three from one flight with faults (`scripts/demo_scene_faults.sh`), one of `scripts/qnx_perms_demo.sh` | (1) "The scheduler is killed while it sprays. The valve driver sees its connection close and shuts every valve at once. SLM restarts the scheduler and spraying resumes. The windows it had planned are lost." (2) "The valve driver is killed. SLM restarts it, it finds the open valves in shared memory and closes them, and the scheduler carries on with its plan." (3) "The detector stops. The scheduler finishes its windows and stays closed." (4) "Only the scheduler's group may drive a valve. The bridge may read the edge log and nothing else." |
-| 5 | 2:05-2:33 | `experiments/summary/hit_rate.png`, then `docs/media/spraymap.png` | "In eighteen simulated flights, SpotOn's full mode hit 98.9 percent of the weeds, the timer 79 percent and the fixed distance 25. All three used about 97 percent less spray than blanket spraying. With a CPU load below the executor's priority, every weed was still hit. One of our seven targets was missed: an edge error under five centimetres. The valve and drift models are assumptions, and all results are from simulation." |
-| 6 | 2:33-2:50 | README "QNX evidence" table, the thread list of the guest (`scripts/qnx_ctl.sh threads`), repository URL | "SpotOn uses a QNX resource manager with custom devctl commands, message passing, pulse timers, sporadic scheduling, non-root processes with path permissions, and SLM. The code is open source under the MIT licence." |
+## Scenes
 
-The narration is 364 words for 170 seconds: about 130 words a minute overall, and about
-150 in scenes 1 and 5, which have to be read briskly.
+| # | time | scene | on screen | from |
+|---|---|---|---|---|
+| 1 | 0:00-0:04.5 | Title | "SpotOn", *Distance-domain actuation on QNX 8.0*, *A spray drone and a conveyor sorter, in simulation*; a target passes a valve | animation |
+| 2 | 0:04.5-0:22.5 | The problem | One track, a camera and a valve. A timer set when the target is seen hits it at constant speed; when the track slows, the jet lands before the target arrives | animation |
+| 3 | 0:22.5-0:37.5 | Three trigger modes | Three lanes, the same detections, the same slowdown, one valve per mode: `time` (red) misses, `distance` (orange) is a little early, `full` (green) is on target | animation |
+| 4 | 0:37.5-0:48.5 | Two scenes, one QNX core | The drone replay next to the sorter belt, each with its assumed valve lag; `config/spoton.yaml` and `config/sorter.yaml` lead to the same three programs on the guest | drone take of scene 6; sorter run of scene 7 |
+| 5 | 0:48.5-1:06.5 | Architecture | The host PC (PX4 SIH or the belt simulator, camera and detector, recorder) and the QNX 8.0 guest (`bridge`, `spraysched`, `boom` under SLM), built up part by part, with the thread priorities and the links between them | README *Architecture* |
+| 6 | 1:06.5-1:22 | Drone: a speed step | Replay of a recorded simulated flight that brakes from 7 to 3 m/s, in the Rerun viewer, labelled as a replay and not a result; beside it the guest terminal as captured in that flight | `scripts/demo_scene_run.sh`, `scripts/demo_scene_guest.sh` ([`shots.md`](shots.md), scene 3) |
+| 7 | 1:22-1:44 | Sorter: the belt stops | Run S3-stop2-s2 (commit `09554bc`) drawn from its record at half speed, labelled as a replay and not a result: one belt panel per trigger mode with that run's counts, and the `/dev/boom` edge stream from the record | `experiments/runs_sorter/S3-stop2-s2` |
+| 8 | 1:44-2:11 | Faults and permissions | Replays of a recorded flight at 5 m/s with three faults, each beside the guest terminal as captured; then the permission check as captured on the guest, with the user and group IDs | `scripts/demo_scene_faults.sh`, `scripts/demo_scene_guest.sh`, `scripts/qnx_perms_demo.sh` ([`shots.md`](shots.md), scene 4) |
+| 9 | 2:11-2:31 | Results | *Results at a glance* as bars, the targets set before the runs, and the note that everything is simulated and the valve and spray models are assumptions | README *Results at a glance* |
+| 10 | 2:31-2:47 | Why QNX | The close handler as the fail-safe, animated: the scheduler dies, the kernel closes its file, the driver shuts every valve. Then each QNX feature with its file and function, beside the guest's thread list as captured | README *QNX evidence*; `scripts/qnx_ctl.sh threads` |
+| 11 | 2:47-2:54 | End card | The repository, the MIT licence, the codelab; *everything shown is a simulation* |  |
+
+## Captions
+
+Times are seconds in the video.
+
+| from | to | caption |
+|---|---|---|
+| 4.8 | 10.3 | A camera sees a target. Further along the track, a valve must act as it passes. |
+| 10.4 | 15.3 | A timer set when the target is seen is right at one speed only. |
+| 15.5 | 22.3 | If the track slows after the target is seen, the timer fires too early and misses. |
+| 22.8 | 28.4 | Three trigger modes run side by side, each on its own valve, with the same detections. |
+| 28.5 | 32.9 | Red is a timer. Orange is a fixed lead, tuned for one speed. |
+| 33.0 | 37.3 | Green is SpotOn: every millisecond, it predicts where the spray will land. |
+| 37.8 | 43.8 | One QNX core, two scenes: a drone spraying weeds, and a sorter blowing defects off a belt. |
+| 43.9 | 48.3 | The same three QNX programs run both. Only their configuration file differs. |
+| 48.8 | 53.0 | Vehicle or belt, camera and detector are simulated on the host PC. |
+| 53.1 | 59.6 | The control runs on QNX 8.0 in a QEMU guest: a bridge, and a scheduler with a 1 ms tick. |
+| 59.7 | 65.2 | A resource manager presents the valves as files. SLM restarts any of the three that dies. |
+| 66.8 | 71.6 | A recorded flight, replayed. Right: the valve edges as the QNX guest printed them. |
+| 71.8 | 77.0 | The drone brakes from 7 to 3 m/s. The green strips stay on the weeds. |
+| 77.2 | 81.8 | Each line: guest time, bank, nozzle, new state, cause, window, position. |
+| 82.3 | 85.5 | On the belt, eight air jets blow defects off. |
+| 85.6 | 88.8 | In this run the belt stops for two seconds. |
+| 88.9 | 92.8 | As the belt slows and stops, the timer fires too early. |
+| 92.9 | 95.5 | While the belt stands, no jet fires. |
+| 95.6 | 99.4 | As it starts again, the timer fires too late. |
+| 99.5 | 103.9 | SpotOn's jets follow the belt and blow off every defect in this stretch. |
+| 104.3 | 111.3 | The scheduler is killed while it sprays. The valve driver sees its connection close and shuts every valve at once. |
+| 111.6 | 118.3 | The valve driver is killed. SLM restarts it, and it closes the valves it finds open in shared memory. |
+| 118.6 | 123.8 | The detector stops. The scheduler finishes its windows and stays closed. |
+| 124.2 | 130.8 | Only the scheduler's group may drive a valve. The bridge may only read the edge log. |
+| 131.3 | 136.9 | On the QNX guest, SpotOn hit 98.9 % of 1,116 weeds and 99.7 % of 728 defects. |
+| 137.0 | 139.5 | Drone: 6 of 7 targets met. |
+| 139.6 | 146.1 | The missed one, an edge error of at most 5 cm, is out of reach with our assumed valve jitter. |
+| 146.2 | 150.8 | Sorter: all 7 met. Everything is simulated; valve and spray models are assumptions. |
+| 151.3 | 158.4 | A valve cannot outlive its controller: when the scheduler dies, the kernel closes its file and the driver shuts the valves. |
+| 158.6 | 165.4 | Resource manager, devctl, message passing, pulses, sporadic scheduling, path permissions and SLM: the README names the file and function for each. |
 
 ## Where the numbers come from
 
-| in the narration | in the README (*Results*) |
+| on screen | in the README (*Results at a glance*) |
 |---|---|
-| 98.9 percent | `full` hit 1,104 of 1,116 weeds in the 18 flights of E1 to E3 |
-| 79 percent | `time` hit 878 of 1,116 (78.7 %) |
-| 25 percent | `distance` hit 276 of 1,116 (24.7 %) |
-| about 97 percent less spray | 96.2 % to 97.5 % less than blanket spraying of the same flight |
-| every weed under CPU load | E4, design: 186 of 186 in three flights |
-| one of seven targets missed | E1 edge error p95 7 to 10 cm against 5 cm |
+| drone: 18 runs, 1,116 weeds; `full` 98.9 %, `distance` 24.7 %, `time` 78.7 % | the drone row of the table |
+| sorter: 21 runs, 728 defects; `full` 99.7 %, `distance` 73.1 %, `time` 95.2 % | the sorter row of the table |
+| drone: 6 of 7 targets met; the missed one, edge error p95 at most 5 cm; 5 ms of assumed jitter, 4.9 cm at 5 m/s; the scheduler's share under 0.4 cm | *Targets set before the runs* |
+| sorter: all 7 targets met; jet edge error p95 at most 1 cm, measured 0.27 to 0.35 cm | *Targets set before the runs* |
 
-What the fault clips show was measured in E6, E7 and E8: the killed scheduler lost the
-four weeds it had planned but not yet sprayed (65 of 69 hit), the killed valve driver
-cost one weed (68 of 69), and with the detector dead the `stop` fallback left the rest
-of the field unsprayed (45 of 69).
-
-The flights that are recorded for the video are not results. Do not read a number
-from them in the narration.
-
-The status panel of the Rerun view shows counters that the scheduler keeps about itself
-(for example *executor overruns*). They are SpotOn's self-diagnostics on a virtual test
-bed. Do not read them out or present them as a property of the operating system.
-
-## Checklist before upload
-
-- [ ] Length under 3:00.
-- [ ] A QNX terminal is visible while the system runs.
-- [ ] Every number matches the README's *Results*.
-- [ ] The words "simulation" and "assumption" are said.
-- [ ] No timing figure of the operating system and no comparison with another one.
-- [ ] YouTube visibility: public. Put the link at the top of the README.
+The other numbers on screen are settings, assumptions or one run's record, not results:
+the speeds (7 to 3 m/s in the flight shown, 1 to 3 m/s on the belt), the assumed valve
+lags (60 / 40 ms on the drone, 4 / 3 ms on the sorter), the scheduler's 1 ms tick, the
+thread priorities in the captured thread list, and the counters of the replayed sorter
+run.
