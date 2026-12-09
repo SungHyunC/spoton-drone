@@ -117,11 +117,16 @@ void core_tick(core_t *c, const core_tel_t *tel, int64_t now_ns, plan_out_t out[
         force_all(c, CAUSE_TEL_STALE, out);
         c->failsafe = FAILSAFE_TEL_STALE;
     } else if (c->det_stale && c->fallback == FALLBACK_BLANKET) {
-        if (speed >= cfg->plan.v_min_mps) {
+        const int in_field = !cfg->blanket_bounded ||
+                             (tel->state.n_m >= cfg->blanket_n_min_m &&
+                              tel->state.n_m <= cfg->blanket_n_max_m);
+
+        if (speed >= cfg->plan.v_min_mps && in_field) {
             for (bank = 0; bank < PLAN_BANKS; bank++) plan_blanket(&c->plan, bank, &out[bank]);
             c->blanket_on = 1;
         } else {
-            force_all(c, CAUSE_SLOW, out);
+            force_all(c, in_field ? CAUSE_SLOW : CAUSE_BLANKET, out); /* too slow, or outside the field */
+            c->blanket_on = 0;
         }
         c->failsafe = FAILSAFE_DET_STALE;
     } else {

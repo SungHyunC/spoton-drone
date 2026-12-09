@@ -297,6 +297,28 @@ static void test_status(void)
     CHECK(core_sizeof() == sizeof(core_t));
 }
 
+/* 4b. fallback "blanket" with the field bounds: sprays only between the two north coordinates.
+ * The simulated vehicle is at n = 5 m/s * t, so [1.0, 2.5] m is t = 0.2 .. 0.5 s. */
+static void test_blanket_bounds(void)
+{
+    core_cfg_t cfg = default_cfg();
+    static sim_t s;
+
+    cfg.fallback = FALLBACK_BLANKET;
+    cfg.blanket_bounded = 1;
+    cfg.blanket_n_min_m = 1.0;
+    cfg.blanket_n_max_m = 2.5;
+    sim_init(&s, &cfg);
+    core_start_run(&s.core, 1);
+    sim_run(&s, 150);
+    s.hb_on = 0;
+    sim_run(&s, 250); /* t = 0.40 s, n = 2.0 m: the detector has been silent for 0.25 s */
+    CHECK(s.mask[0] == 0xFu);
+    sim_run(&s, 300); /* t = 0.70 s, n = 3.5 m: past the end of the field */
+    CHECK(s.mask[0] == 0 && s.last_cause[0] == CAUSE_BLANKET);
+    CHECK(s.core.failsafe == FAILSAFE_DET_STALE);
+}
+
 int main(void)
 {
     static const struct {
@@ -307,6 +329,7 @@ int main(void)
         {"telemetry stale", test_tel_stale},
         {"detector stale, fallback stop", test_det_stale_stop},
         {"detector stale, fallback blanket", test_det_stale_blanket},
+        {"fallback blanket inside the field bounds", test_blanket_bounds},
         {"frame counter stall", test_frames_stall},
         {"status and advisories", test_status},
     };

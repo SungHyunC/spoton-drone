@@ -1,6 +1,7 @@
 /* sched_conf.c - see sched_conf.h. Pure C11. */
 #include "sched_conf.h"
 
+#include <math.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -53,6 +54,14 @@ int sched_conf_to_core(conf_t *conf, core_cfg_t *cfg, char *err, size_t err_size
     cfg->tel_fresh_needed = (int)conf_long(conf, "planner.tel_fresh_needed", 3);
     cfg->v_max_mps = conf_need_double(conf, "planner.v_max_mps");
     cfg->visible_ahead_m = conf_need_double(conf, "camera.visible_ahead_m");
+    {
+        const double lo = conf_double(conf, "planner.blanket_n_min_m", NAN);
+        const double hi = conf_double(conf, "planner.blanket_n_max_m", NAN);
+
+        cfg->blanket_bounded = !isnan(lo) && !isnan(hi);
+        cfg->blanket_n_min_m = cfg->blanket_bounded ? lo : 0.0;
+        cfg->blanket_n_max_m = cfg->blanket_bounded ? hi : 0.0;
+    }
     cfg->fallback = strcmp(conf_str(conf, "planner.fallback", "stop"), "blanket") == 0
                         ? FALLBACK_BLANKET : FALLBACK_STOP;
 

@@ -103,6 +103,8 @@ planner:
   tel_timeout_ms: 100
   hb_timeout_ms: 200
   fallback: stop               # stop | blanket
+  # blanket_n_min_m: 20.0      # optional: fallback blanket sprays only between these north
+  # blanket_n_max_m: 100.0     # coordinates (the field); both keys, unset = anywhere
   max_windows_per_nozzle: 64
 
 sched:                         # QNX priorities: 1-63 need no ability; 64-253 need PROCMGR_AID_PRIORITY
