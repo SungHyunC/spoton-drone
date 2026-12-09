@@ -1,0 +1,217 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      background: #101214;
+      color: #eceff1;
+      font-family: Inter, sans-serif;
+      overflow: hidden;
+    }
+    #ar-all {
+      position: absolute;
+      inset: 0;
+    }
+    #ar-title {
+      position: absolute;
+      left: 80px;
+      top: 40px;
+      font-size: 42px;
+      font-weight: 700;
+      line-height: 50px;
+    }
+    .ar-box {
+      position: absolute;
+      border: 1px solid #262b30;
+      background: #13161a;
+    }
+    .ar-boxh {
+      position: absolute;
+      font-size: 30px;
+      font-weight: 700;
+      line-height: 36px;
+    }
+    .ar-boxs {
+      position: absolute;
+      font-size: 22px;
+      line-height: 28px;
+      color: #9aa4ab;
+    }
+    .ar-item {
+      position: absolute;
+      left: 104px;
+      width: 590px;
+    }
+    .ar-item b {
+      display: block;
+      font-size: 27px;
+      line-height: 34px;
+    }
+    .ar-item span {
+      display: block;
+      font-size: 23px;
+      line-height: 30px;
+      color: #9aa4ab;
+      margin-top: 4px;
+    }
+    .ar-proc {
+      position: absolute;
+      left: 1048px;
+      width: 640px;
+      height: 122px;
+      background: #16191c;
+      border: 1px solid #2f353b;
+      padding: 12px 18px;
+    }
+    .ar-pn {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 30px;
+      font-weight: 700;
+      line-height: 38px;
+    }
+    .ar-pt {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 19px;
+      line-height: 26px;
+      color: #9aa4ab;
+    }
+    .ar-pj {
+      font-size: 22px;
+      line-height: 28px;
+      color: #c6ccd1;
+    }
+    #ar-slm {
+      position: absolute;
+      left: 1024px;
+      top: 232px;
+      width: 792px;
+      height: 548px;
+      border: 2px dashed #5e6870;
+    }
+    #ar-slm-l {
+      position: absolute;
+      left: 1048px;
+      top: 734px;
+      font-size: 22px;
+      line-height: 28px;
+      color: #c6ccd1;
+    }
+    #ar-svg {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1920px;
+      height: 1080px;
+    }
+    .ar-al {
+      position: absolute;
+      font-size: 22px;
+      line-height: 28px;
+      color: #c6ccd1;
+    }
+  </style>
+  <div id="root" data-composition-id="arch" data-width="1920" data-height="1080">
+    <div id="ar-all">
+      <div id="ar-title">Architecture</div>
+
+      <div class="ar-box" id="ar-host" style="left: 80px; top: 120px; width: 640px; height: 720px"></div>
+      <div class="ar-boxh" id="ar-host-h" style="left: 104px; top: 140px">Host PC</div>
+      <div class="ar-boxs" id="ar-host-s" style="left: 104px; top: 180px">simulation, Ubuntu 24.04</div>
+      <div class="ar-item" id="ar-h1" style="top: 250px">
+        <b>PX4 SIH quadrotor, or belt simulator</b>
+        <span>moves the vehicle or the belt; telemetry over MAVLink</span>
+      </div>
+      <div class="ar-item" id="ar-h2" style="top: 420px">
+        <b>camera and detector</b>
+        <span>finds targets in the camera image and reports them</span>
+      </div>
+      <div class="ar-item" id="ar-h3" style="top: 590px">
+        <b>recorder, evaluator, Rerun viewer</b>
+        <span>logs every valve edge, scores the hits; the replays in this video</span>
+      </div>
+
+      <div class="ar-box" id="ar-guest" style="left: 1000px; top: 120px; width: 840px; height: 720px"></div>
+      <div class="ar-boxh" id="ar-guest-h" style="left: 1024px; top: 140px">QNX 8.0 guest</div>
+      <div class="ar-boxs" id="ar-guest-s" style="left: 1024px; top: 180px">QEMU/KVM, x86_64</div>
+      <div id="ar-slm"></div>
+      <div id="ar-slm-l">SLM starts all three and restarts the one that dies</div>
+      <div class="ar-proc" id="ar-bridge" style="top: 252px">
+        <div class="ar-pn">bridge</div>
+        <div class="ar-pt">tel_rx FIFO 50 · det_rx sporadic 30 · out_tx FIFO 20</div>
+        <div class="ar-pj">telemetry and detections in, valve edges out</div>
+      </div>
+      <div class="ar-proc" id="ar-sched" style="top: 412px">
+        <div class="ar-pn">spraysched</div>
+        <div class="ar-pt">exec FIFO 60, a timer pulse every 1 ms · rx</div>
+        <div class="ar-pj">plans each window in distance, drives the valves</div>
+      </div>
+      <div class="ar-proc" id="ar-boom" style="top: 572px">
+        <div class="ar-pn">boom</div>
+        <div class="ar-pt">/dev/boom: a file per valve, ctl, events</div>
+        <div class="ar-pj">resource manager; close handler shuts every valve</div>
+      </div>
+
+      <svg id="ar-svg" viewBox="0 0 1920 1080">
+        <defs>
+          <marker id="ar-head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+            <path d="M 0 0 L 10 5 L 0 10 z" fill="#c6ccd1" />
+          </marker>
+        </defs>
+        <path id="ar-a1" d="M 722 300 L 1044 300" fill="none" stroke="#c6ccd1" stroke-width="2.5" marker-end="url(#ar-head)" />
+        <path id="ar-a2" d="M 722 470 L 780 470 L 780 335 L 1044 335" fill="none" stroke="#c6ccd1" stroke-width="2.5" marker-end="url(#ar-head)" />
+        <path id="ar-a3" d="M 1260 376 L 1260 408" fill="none" stroke="#c6ccd1" stroke-width="2.5" marker-end="url(#ar-head)" />
+        <path id="ar-a4" d="M 1260 536 L 1260 568" fill="none" stroke="#c6ccd1" stroke-width="2.5" marker-end="url(#ar-head)" />
+        <path id="ar-a5" d="M 1724 600 L 1724 312 L 1692 312" fill="none" stroke="#c6ccd1" stroke-width="2.5" marker-end="url(#ar-head)" />
+        <path id="ar-a6" d="M 1046 362 L 990 362 L 990 640 L 726 640" fill="none" stroke="#c6ccd1" stroke-width="2.5" marker-end="url(#ar-head)" />
+        <path id="ar-a5b" d="M 1690 600 L 1724 600" fill="none" stroke="#c6ccd1" stroke-width="2.5" />
+      </svg>
+      <div class="ar-al" id="ar-l1" style="left: 744px; top: 268px">MAVLink telemetry, UDP</div>
+      <div class="ar-al" id="ar-l2" style="left: 794px; top: 388px">detections, UDP</div>
+      <div class="ar-al" id="ar-l3" style="left: 1276px; top: 378px">MsgSend</div>
+      <div class="ar-al" id="ar-l4" style="left: 1276px; top: 538px">devctl on an open file</div>
+      <div class="ar-al" id="ar-l5" style="left: 1734px; top: 440px">edges</div>
+      <div class="ar-al" id="ar-l6" style="left: 744px; top: 608px">valve edges, UDP</div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      const DUR = 18.0;
+      const tl = gsap.timeline({ paused: true });
+      const show = (sel, at) => tl.fromTo(sel, { opacity: 0 }, { opacity: 1, duration: 0.4, ease: "power2.out" }, at);
+      const draw = (sel, len, at) =>
+        tl.fromTo(
+          sel,
+          { strokeDasharray: len, strokeDashoffset: len, opacity: 0 },
+          { strokeDashoffset: 0, opacity: 1, duration: 0.45, ease: "power2.inOut" },
+          at,
+        );
+      tl.fromTo("#ar-all", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 0);
+      // the host side
+      show(["#ar-host", "#ar-host-h", "#ar-host-s"], 0.1);
+      show("#ar-h1", 0.6);
+      show("#ar-h2", 1.3);
+      show("#ar-h3", 2.0);
+      // the guest: bridge, then the scheduler
+      show(["#ar-guest", "#ar-guest-h", "#ar-guest-s"], 4.6);
+      show("#ar-bridge", 5.1);
+      draw("#ar-a1", 330, 5.5);
+      draw("#ar-a2", 440, 5.7);
+      show(["#ar-l1", "#ar-l2"], 5.9);
+      show("#ar-sched", 6.9);
+      draw("#ar-a3", 40, 7.3);
+      show("#ar-l3", 7.4);
+      // the valve driver, the edges back, and SLM around all three
+      show("#ar-boom", 11.0);
+      draw("#ar-a4", 40, 11.4);
+      show("#ar-l4", 11.5);
+      draw("#ar-a5b", 40, 12.3);
+      draw("#ar-a5", 330, 12.4);
+      show("#ar-l5", 12.7);
+      draw("#ar-a6", 600, 13.2);
+      show("#ar-l6", 13.5);
+      show(["#ar-slm", "#ar-slm-l"], 14.4);
+      tl.to("#ar-all", { opacity: 0, filter: "blur(8px)", duration: 0.15, ease: "power2.in" }, DUR - 0.15);
+      window.__timelines["arch"] = tl;
+    })();
+  </script>
+</template>

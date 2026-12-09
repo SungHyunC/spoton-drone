@@ -1,0 +1,110 @@
+# Demo video source
+
+The demo video ([YouTube](https://youtu.be/zzO64lg0NW0), 2:54, 1920x1080, 24 fps, no
+sound) is rendered from this folder. It is a [HyperFrames](https://hyperframes.heygen.com)
+project: every scene is an HTML page animated with GSAP, and the `hyperframes` command-line
+tool plays the pages in headless Chrome and encodes the frames to MP4.
+
+What the video shows and says, and where each number on screen comes from, is in
+[`docs/video/script.md`](../docs/video/script.md). How the published render was checked is
+in [`REVIEW.md`](REVIEW.md).
+
+## Contents
+
+```
+package.json, package-lock.json  the HyperFrames CLI, pinned to 0.10.25, and the commands below
+film/index.html                  the root timeline: which scene plays when, plus the captions
+film/compositions/               one HTML file per scene, and captions.html
+film/assets/video/               four clips of replayed flights (drone and fault scenes)
+film/assets/data/sorter_run.js   run S3-stop2-s2 as data for the sorter scene
+film/assets/js/                  belt.js and track.js, drawing code the scenes share
+film/SPEC.md                     the shot list: scenes, times, what each has to show
+film/AGENTS.md, film/CLAUDE.md   HyperFrames' notes for coding agents (from `hyperframes init`)
+tools/build_captions.py          captions and scene times; writes captions.html and index.html
+tools/export_sorter.py           turns a recorded sorter run into the sorter scene's data
+tools/verify.sh                  checks a rendered MP4 and writes contact sheets
+```
+
+## Set up
+
+You need Node.js 22.19 or newer, FFmpeg on the `PATH`, Python 3, and a connection to the
+internet (the scenes load GSAP 3.15.0 from jsDelivr). Then, in this folder:
+
+```sh
+npm ci
+npx hyperframes doctor    # checks Node.js, FFmpeg and the Chrome that HyperFrames renders with
+```
+
+We ran every command with `HYPERFRAMES_NO_TELEMETRY=1` and `DO_NOT_TRACK=1` set in the
+environment, which turns off HyperFrames' usage reports.
+
+## Commands
+
+All from this folder:
+
+| command | what it does |
+|---|---|
+| `npm run preview` | opens HyperFrames Studio in the browser to play and scrub the film |
+| `npm run check` | lint, runtime and layout checks over the whole timeline |
+| `npx hyperframes snapshot film --at 30,93` | PNG frames at those seconds, under `film/.hyperframes/` |
+| `npm run render` | renders `out/spoton_demo.mp4` with the settings of the published video (24 fps, `--quality delivery`); about 3.5 minutes with 2 workers on an 8-core desktop |
+| `bash tools/verify.sh out/spoton_demo.mp4 out/verify` | stream facts, black and frozen stretches, contact sheets |
+
+`out/`, `node_modules/` and `film/.hyperframes/` are not tracked by git.
+
+## How the film is put together
+
+- **Captions and scene times** are in `tools/build_captions.py` (`CAPS` and `SCENES`).
+  Change them there and run `python tools/build_captions.py`: it rewrites
+  `film/compositions/captions.html` and the scene list in `film/index.html`, so do not edit
+  those two by hand. It stops on a caption shorter than 0.5 s + 0.3 s per word, on
+  captions that overlap and on gaps between scenes.
+- **A scene** is `film/compositions/<scene>.html` with its own GSAP timeline, registered in
+  `window.__timelines`. Times inside a scene count from the start of that scene.
+- **The sorter scene** draws run S3-stop2-s2 (commit `09554bc`) from
+  `film/assets/data/sorter_run.js`. `tools/export_sorter.py` exported it from the run's
+  record with the repository's evaluator; `sorter_run.js` is that JSON assigned to
+  `window.SORTER_RUN`. The record itself is not in the repository (`experiments/runs_sorter/`
+  is ignored by git).
+- **The footage** in `film/assets/video/` was cut from the first draft of the video (2:50,
+  replays only, not in the repository). That draft showed flights recorded with
+  `scripts/demo_scene_run.sh` and `scripts/demo_scene_faults.sh`, replayed in the Rerun
+  viewer, beside the guest terminal output captured during the same flights. Each clip was
+  cut like this:
+
+  ```sh
+  # NAME START LENGTH (seconds in the draft):
+  #   drone_run 64.5 15.5, fault_sched 81.0 7.5, fault_boom 97.0 7.0, fault_det 109.5 5.5
+  ffmpeg -ss START -i draft.mp4 -t LENGTH -vf "crop=1828:798:46:94,fps=24" -an \
+    -c:v libx264 -preset slow -crf 12 -pix_fmt yuv420p -g 24 -movflags +faststart NAME.mp4
+  ```
+
+- **Fonts:** the scenes use Inter and JetBrains Mono. HyperFrames embeds its own copies of
+  both when it renders, so the picture does not depend on the fonts installed on the
+  machine.
+
+## Rules for the content
+
+These come from the hackathon and from this repository. Keep them when you change the film:
+
+- under 3 minutes, in English, public on YouTube;
+- no third-party logos and no music: the film is silent and the captions carry the narration;
+- result numbers only from the README's *Results at a glance*;
+- no timing figures of the operating system and no comparison of QNX with another
+  operating system (the hackathon's licence terms);
+- the words *simulation* and *assumption* on screen, and every replay labelled as a
+  replay, not a result.
+
+## When the film changes
+
+1. Render it, run `tools/verify.sh` and look at the contact sheets.
+2. Update together: `docs/video/script.md` (scenes and captions with their times),
+   `film/SPEC.md`, and the *in the video* column of the README's *QNX evidence* table.
+3. A new upload has a new link: change it at the top of the README, in `docs/devpost.md`,
+   and set the chapters in the YouTube description to the new scene times.
+
+## Licence
+
+The repository's MIT licence covers this folder. HyperFrames (Apache-2.0) is installed by
+`npm ci`, and GSAP is loaded from jsDelivr when the film plays; neither is part of the
+repository.

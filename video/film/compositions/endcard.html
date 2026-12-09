@@ -1,0 +1,71 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      background: #101214;
+      color: #eceff1;
+      font-family: Inter, sans-serif;
+      overflow: hidden;
+    }
+    #ec-all {
+      position: absolute;
+      inset: 0;
+    }
+    #ec-name {
+      position: absolute;
+      left: 160px;
+      top: 250px;
+      font-size: 140px;
+      font-weight: 900;
+      line-height: 160px;
+      letter-spacing: -0.02em;
+    }
+    #ec-url {
+      position: absolute;
+      left: 166px;
+      top: 450px;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 46px;
+      font-weight: 700;
+      line-height: 58px;
+    }
+    #ec-lines {
+      position: absolute;
+      left: 166px;
+      top: 540px;
+      width: 1600px;
+      font-size: 32px;
+      line-height: 48px;
+      color: #c6ccd1;
+    }
+    #ec-event {
+      position: absolute;
+      left: 166px;
+      top: 900px;
+      font-size: 30px;
+      line-height: 40px;
+      color: #9aa4ab;
+    }
+  </style>
+  <div id="root" data-composition-id="endcard" data-width="1920" data-height="1080">
+    <div id="ec-all">
+      <div id="ec-name">SpotOn</div>
+      <div id="ec-url">github.com/SungHyunC/spoton-drone</div>
+      <div id="ec-lines">
+        Source, results and how to repeat every run. MIT licence.<br />
+        The codelab builds the close-handler fail-safe from scratch, in one file.
+      </div>
+      <div id="ec-event">QNX Global Hackathon 2026 · Robotics &amp; Medical · everything shown is a simulation</div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo("#ec-all", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 0);
+      tl.fromTo("#ec-lines", { opacity: 0 }, { opacity: 1, duration: 0.4, ease: "power2.out" }, 0.5);
+      tl.fromTo("#ec-event", { opacity: 0 }, { opacity: 1, duration: 0.4, ease: "power2.out" }, 0.8);
+      window.__timelines["endcard"] = tl;
+    })();
+  </script>
+</template>

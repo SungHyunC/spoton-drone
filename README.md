@@ -10,7 +10,7 @@ Entry for the QNX Global Hackathon 2026, category *Robotics & Medical*. Built fo
 hackathon: every commit dates from 2026-12-05 or later. Everything is simulated, and
 the valve and spray models are assumptions (*Assumptions* below).
 
-**Demo video (2:54):** https://youtu.be/zzO64lg0NW0
+**Demo video (2:54):** https://youtu.be/zzO64lg0NW0 (source: [`video/`](video/README.md))
 
 ![One stretch of a recorded flight: the vehicle passes and three trigger modes spray](docs/media/sprayanim.gif)
 
@@ -342,6 +342,7 @@ codelab/               the resource manager codelab
 experiments/           summaries of the experiments (summary/, summary_sorter/)
 docs/                  RESULTS, CLOCKS, SORTER, QNX_EVIDENCE; specification (Korean) and
                        progress notes
+video/                 the demo video as a HyperFrames project: scenes, captions, footage
 ```
 
 ## License

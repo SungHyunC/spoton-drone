@@ -48,3 +48,9 @@ experiments/summary_dev/
 
 # Flights recorded for the demo video (scripts/demo_scene_*.sh)
 experiments/runs_video/
+
+# Demo video project (video/README.md): installed packages, renders, HyperFrames' local state
+video/node_modules/
+video/out/
+video/film/.hyperframes/
+video/film/renders/

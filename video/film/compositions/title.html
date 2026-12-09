@@ -1,0 +1,126 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      background: #101214;
+      color: #eceff1;
+      font-family: Inter, sans-serif;
+      overflow: hidden;
+    }
+    #tt-all {
+      position: absolute;
+      inset: 0;
+    }
+    #tt-name {
+      position: absolute;
+      left: 160px;
+      top: 250px;
+      font-size: 168px;
+      font-weight: 900;
+      line-height: 190px;
+      letter-spacing: -0.02em;
+    }
+    #tt-sub {
+      position: absolute;
+      left: 166px;
+      top: 470px;
+      font-size: 54px;
+      font-weight: 700;
+      line-height: 64px;
+    }
+    #tt-sub2 {
+      position: absolute;
+      left: 166px;
+      top: 548px;
+      font-size: 36px;
+      line-height: 46px;
+      color: #9aa4ab;
+    }
+    #tt-track {
+      position: absolute;
+      left: 166px;
+      top: 700px;
+      width: 1594px;
+      height: 4px;
+      background: #5e6870;
+    }
+    #tt-ticks {
+      position: absolute;
+      left: 166px;
+      top: 708px;
+      width: 1594px;
+      height: 12px;
+      background: repeating-linear-gradient(90deg, #3a4148 0 2px, transparent 2px 80px);
+    }
+    #tt-valve {
+      position: absolute;
+      left: 1396px;
+      top: 676px;
+      width: 8px;
+      height: 52px;
+      background: #0b0d0f;
+      border: 1px solid #5e6870;
+    }
+    #tt-target {
+      position: absolute;
+      left: 0;
+      top: 688px;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: #36a043;
+      border: 3px solid #23702f;
+    }
+    #tt-jet {
+      position: absolute;
+      left: 1372px;
+      top: 664px;
+      width: 56px;
+      height: 76px;
+      background: rgba(87, 212, 111, 0.3);
+      border: 2px solid #57d46f;
+    }
+    #tt-event {
+      position: absolute;
+      left: 166px;
+      top: 900px;
+      font-size: 30px;
+      line-height: 40px;
+      color: #9aa4ab;
+    }
+  </style>
+  <div id="root" data-composition-id="title" data-width="1920" data-height="1080">
+    <div id="tt-all">
+      <div id="tt-name">SpotOn</div>
+      <div id="tt-sub">Distance-domain actuation on QNX 8.0</div>
+      <div id="tt-sub2">A spray drone and a conveyor sorter, in simulation</div>
+      <div id="tt-track"></div>
+      <div id="tt-ticks"></div>
+      <div id="tt-jet"></div>
+      <div id="tt-valve"></div>
+      <div id="tt-target"></div>
+      <div id="tt-event">QNX Global Hackathon 2026 · Robotics &amp; Medical</div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      const DUR = 4.5;
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo("#tt-sub", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.4, ease: "power4.out" }, 0.25);
+      tl.fromTo("#tt-sub2", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.4, ease: "power4.out" }, 0.45);
+      tl.fromTo(["#tt-track", "#tt-ticks"], { scaleX: 0, transformOrigin: "0% 50%" }, { scaleX: 1, duration: 0.6, ease: "power2.inOut" }, 0.5);
+      tl.fromTo("#tt-valve", { opacity: 0 }, { opacity: 1, duration: 0.3, ease: "power2.out" }, 0.9);
+      tl.fromTo("#tt-event", { opacity: 0 }, { opacity: 1, duration: 0.4, ease: "power2.out" }, 0.9);
+      // a target rides the track; the jet lands on it as it passes the valve
+      tl.fromTo("#tt-target", { opacity: 0 }, { opacity: 1, duration: 0.2, ease: "none" }, 1.0);
+      tl.fromTo("#tt-target", { x: 150 }, { x: 1740, duration: 3.2, ease: "none" }, 1.0);
+      // the target's centre is at the valve (x 1400) at 1.0 + 3.2 * (1400 - 14 - 150) / 1590
+      const tPass = 1.0 + (3.2 * (1386 - 150)) / 1590;
+      tl.fromTo("#tt-jet", { opacity: 0 }, { opacity: 1, duration: 0.06, ease: "none" }, tPass - 0.08);
+      tl.to("#tt-jet", { opacity: 0, duration: 0.3, ease: "power2.in" }, tPass + 0.12);
+      tl.to("#tt-all", { opacity: 0, filter: "blur(8px)", duration: 0.15, ease: "power2.in" }, DUR - 0.15);
+      window.__timelines["title"] = tl;
+    })();
+  </script>
+</template>

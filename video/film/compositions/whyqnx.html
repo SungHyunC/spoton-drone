@@ -1,0 +1,256 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      background: #101214;
+      color: #eceff1;
+      font-family: Inter, sans-serif;
+      overflow: hidden;
+    }
+    #wq-p1,
+    #wq-p2 {
+      position: absolute;
+      inset: 0;
+    }
+    .wq-title {
+      position: absolute;
+      left: 80px;
+      top: 40px;
+      font-size: 42px;
+      font-weight: 700;
+      line-height: 50px;
+    }
+    .wq-box {
+      position: absolute;
+      top: 250px;
+      height: 130px;
+      background: #16191c;
+      border: 1px solid #2f353b;
+      padding: 18px 24px;
+    }
+    .wq-bn {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 38px;
+      font-weight: 700;
+      line-height: 48px;
+    }
+    .wq-bs {
+      font-size: 23px;
+      line-height: 30px;
+      color: #9aa4ab;
+      margin-top: 6px;
+    }
+    #wq-svg {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1920px;
+      height: 1080px;
+    }
+    .wq-l {
+      position: absolute;
+      font-size: 26px;
+      line-height: 32px;
+      color: #c6ccd1;
+    }
+    .wq-mono {
+      font-family: "JetBrains Mono", monospace;
+    }
+    #wq-kill {
+      position: absolute;
+      left: 180px;
+      top: 400px;
+      color: #ffd60a;
+      font-size: 28px;
+      line-height: 34px;
+      font-weight: 700;
+    }
+    .wq-nz {
+      position: absolute;
+      top: 470px;
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      border: 4px solid #0b0d0f;
+    }
+    .wq-on {
+      background: #57d46f;
+    }
+    .wq-off {
+      background: #4a4f53;
+    }
+    #wq-ref {
+      position: absolute;
+      left: 140px;
+      top: 700px;
+      width: 1640px;
+      font-size: 26px;
+      line-height: 36px;
+      color: #9aa4ab;
+    }
+    #wq-ref b {
+      color: #eceff1;
+      font-family: "JetBrains Mono", monospace;
+      font-weight: 400;
+    }
+    #wq-rows {
+      position: absolute;
+      left: 80px;
+      top: 124px;
+      width: 1080px;
+    }
+    .wq-row {
+      height: 70px;
+      border-top: 1px solid #262b30;
+      padding-top: 7px;
+    }
+    .wq-f {
+      font-size: 25px;
+      line-height: 31px;
+    }
+    .wq-c {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 19px;
+      line-height: 26px;
+      color: #9aa4ab;
+    }
+    #wq-term {
+      position: absolute;
+      left: 1220px;
+      top: 124px;
+      width: 620px;
+      height: 520px;
+      background: #0a0c0e;
+      border: 1px solid #262b30;
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    #wq-term-h {
+      height: 44px;
+      padding: 0 16px;
+      background: #1a1e22;
+      font-size: 20px;
+      line-height: 44px;
+      color: #c6ccd1;
+      white-space: nowrap;
+    }
+    #wq-term-b {
+      padding: 14px 22px;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 24px;
+      line-height: 40px;
+      white-space: pre;
+      color: #eceff1;
+    }
+    #wq-term-n {
+      position: absolute;
+      left: 1220px;
+      top: 660px;
+      width: 620px;
+      font-size: 24px;
+      line-height: 32px;
+      color: #9aa4ab;
+    }
+  </style>
+  <div id="root" data-composition-id="whyqnx" data-width="1920" data-height="1080">
+    <div id="wq-p1">
+      <div class="wq-title">Why QNX: a valve cannot outlive its controller</div>
+      <div class="wq-box" id="wq-sched" style="left: 140px; width: 400px">
+        <div class="wq-bn">spraysched</div>
+        <div class="wq-bs">the scheduler</div>
+      </div>
+      <div class="wq-box" id="wq-boom" style="left: 1060px; width: 520px">
+        <div class="wq-bn">boom</div>
+        <div class="wq-bs">the valve driver, a resource manager</div>
+      </div>
+      <svg id="wq-svg" viewBox="0 0 1920 1080">
+        <line id="wq-link" x1="540" y1="315" x2="1060" y2="315" stroke="#c6ccd1" stroke-width="4" />
+        <line id="wq-x1" x1="170" y1="240" x2="510" y2="390" stroke="#ffd60a" stroke-width="6" />
+        <line id="wq-x2" x1="510" y1="240" x2="170" y2="390" stroke="#ffd60a" stroke-width="6" />
+      </svg>
+      <div class="wq-l wq-mono" id="wq-link-l" style="left: 590px; top: 268px">an open file on /dev/boom</div>
+      <div class="wq-l" id="wq-kernel" style="left: 590px; top: 332px; color: #eceff1">the kernel closes it</div>
+      <div id="wq-kill">killed, however it dies</div>
+      <div class="wq-nz wq-on" id="wq-n0" style="left: 1100px"></div>
+      <div class="wq-nz wq-on" id="wq-n1" style="left: 1210px"></div>
+      <div class="wq-nz wq-on" id="wq-n2" style="left: 1320px"></div>
+      <div class="wq-nz wq-on" id="wq-n3" style="left: 1430px"></div>
+      <div class="wq-l" id="wq-valves" style="left: 1100px; top: 540px">valves, open while it sprays</div>
+      <div class="wq-l" id="wq-shut" style="left: 1100px; top: 580px; color: #eceff1; font-weight: 700">
+        the close handler shuts them all at once
+      </div>
+      <div id="wq-ref">
+        <div id="wq-ref1"><b>qnx/boom/boom.c: io_close_ocb</b>, no timeout to wait for.</div>
+        <div id="wq-ref2">A watchdog pulse covers a scheduler that is alive but silent.</div>
+      </div>
+    </div>
+
+    <div id="wq-p2">
+      <div class="wq-title">QNX features, and where they are in the code</div>
+      <div id="wq-rows">
+        <div class="wq-row"><div class="wq-f">Resource manager: the valves are files</div><div class="wq-c">qnx/boom/boom.c: main, attach_path</div></div>
+        <div class="wq-row"><div class="wq-f">Close handler as the fail-safe</div><div class="wq-c">qnx/boom/boom.c: io_close_ocb</div></div>
+        <div class="wq-row"><div class="wq-f">Custom devctl commands</div><div class="wq-c">qnx/common/boom_api.h; qnx/boom/boom.c: io_devctl</div></div>
+        <div class="wq-row"><div class="wq-f">Deferred replies to blocking reads, unblock</div><div class="wq-c">qnx/boom/boom.c: io_read, serve_waiters, io_unblock</div></div>
+        <div class="wq-row"><div class="wq-f">Message passing</div><div class="wq-c">qnx/spraysched/main.c: rx_loop; qnx/bridge/bridge.c: sched_send</div></div>
+        <div class="wq-row"><div class="wq-f">Pulses and a timer: the 1 ms tick</div><div class="wq-c">qnx/spraysched/main.c: exec_thread</div></div>
+        <div class="wq-row"><div class="wq-f">FIFO priorities, a sporadic budget</div><div class="wq-c">qnx/common/qutil.c: fifo_attr; qnx/bridge/bridge.c: start_det_sporadic</div></div>
+        <div class="wq-row"><div class="wq-f">Abilities, dropping root, path permissions</div><div class="wq-c">qnx/common/qutil.c: drop_privileges; qnx/boom/boom.c: attach_path</div></div>
+        <div class="wq-row"><div class="wq-f">Shared memory: valve state survives a restart</div><div class="wq-c">qnx/boom/boom.c: map_hardware</div></div>
+        <div class="wq-row"><div class="wq-f">System Launch and Monitor</div><div class="wq-c">qnx/slm/spoton-slm.xml</div></div>
+      </div>
+      <div id="wq-term">
+        <div id="wq-term-h">QNX 8.0 guest · pidin, as captured (3 columns)</div>
+        <div id="wq-term-b">name        thread   prio
+boom        1         60r
+spraysched  rx        20r
+spraysched  exec      60f
+bridge      1         10r
+bridge      tel_rx    50f
+bridge      det_rx    30s
+bridge      out_tx    20f
+bridge      status    20f</div>
+      </div>
+      <div id="wq-term-n">f FIFO, r round robin, s sporadic. The driver serves at its client's priority; the 1 ms executor runs at 60, above the network stack.</div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      const DUR = 16.0;
+      const P2 = 7.5;
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo("#wq-p1", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 0);
+      tl.fromTo(["#wq-x1", "#wq-x2"], { opacity: 0 }, { opacity: 1, duration: 0.12, ease: "none" }, 2.0);
+      tl.fromTo("#wq-kill", { opacity: 0 }, { opacity: 1, duration: 0.2, ease: "power2.out" }, 2.0);
+      tl.fromTo("#wq-sched", { opacity: 1 }, { opacity: 0.35, duration: 0.3, ease: "power2.out" }, 2.1);
+      tl.fromTo("#wq-link", { opacity: 1 }, { opacity: 0, duration: 0.3, ease: "power2.in" }, 2.4);
+      tl.fromTo("#wq-link-l", { opacity: 1 }, { opacity: 0.35, duration: 0.3, ease: "power2.in" }, 2.4);
+      tl.fromTo("#wq-kernel", { opacity: 0 }, { opacity: 1, duration: 0.3, ease: "power2.out" }, 2.5);
+      // every valve at once
+      for (let i = 0; i < 4; i++) {
+        tl.fromTo("#wq-n" + i, { backgroundColor: "#57d46f" }, { backgroundColor: "#4a4f53", duration: 0.08, ease: "none" }, 3.1);
+      }
+      tl.fromTo("#wq-shut", { opacity: 0 }, { opacity: 1, duration: 0.3, ease: "power2.out" }, 3.15);
+      tl.fromTo("#wq-ref1", { opacity: 0 }, { opacity: 1, duration: 0.4, ease: "power2.out" }, 1.0);
+      tl.fromTo("#wq-ref2", { opacity: 0 }, { opacity: 1, duration: 0.4, ease: "power2.out" }, 4.2);
+      tl.to("#wq-p1", { opacity: 0, filter: "blur(8px)", duration: 0.15, ease: "power2.in" }, P2 - 0.15);
+
+      tl.fromTo("#wq-p2", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, P2);
+      tl.fromTo(".wq-row", { opacity: 0 }, { opacity: 1, duration: 0.3, stagger: 0.08, ease: "power2.out" }, P2 + 0.1);
+      tl.fromTo(["#wq-term", "#wq-term-n"], { opacity: 0 }, { opacity: 1, duration: 0.4, stagger: 0.2, ease: "power2.out" }, P2 + 1.0);
+      // walk through the rows in three groups, as the caption names them: the driver, the scheduler, the system
+      const rows = Array.from(document.querySelectorAll("#wq-rows .wq-row"));
+      const groups = [[0, 1, 2, 3], [4, 5, 6], [7, 8, 9]];
+      groups.forEach((g, k) => {
+        const at = P2 + 1.6 + 2.2 * k;
+        rows.forEach((r, i) => {
+          tl.to(r, { opacity: g.includes(i) ? 1 : 0.45, duration: 0.25, ease: "power2.out" }, at);
+        });
+      });
+      tl.to(rows, { opacity: 1, duration: 0.25, ease: "power2.out" }, P2 + 8.0);
+      tl.to("#wq-p2", { opacity: 0, filter: "blur(8px)", duration: 0.15, ease: "power2.in" }, DUR - 0.15);
+      window.__timelines["whyqnx"] = tl;
+    })();
+  </script>
+</template>

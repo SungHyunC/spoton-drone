@@ -1,0 +1,102 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      background: #101214;
+      color: #eceff1;
+      font-family: Inter, sans-serif;
+      overflow: hidden;
+    }
+    #dr-title {
+      position: absolute;
+      left: 101px;
+      top: 20px;
+      font-size: 38px;
+      font-weight: 700;
+      line-height: 46px;
+    }
+    #dr-legend {
+      position: absolute;
+      right: 101px;
+      top: 28px;
+      display: flex;
+      gap: 26px;
+      font-size: 24px;
+      line-height: 30px;
+      color: #c6ccd1;
+    }
+    .dr-sw {
+      display: inline-block;
+      width: 18px;
+      height: 18px;
+      margin-right: 8px;
+      vertical-align: -2px;
+    }
+    .dr-note {
+      position: absolute;
+      top: 74px;
+      font-size: 24px;
+      line-height: 30px;
+      color: #9aa4ab;
+    }
+    #dr-video {
+      position: absolute;
+      left: 101px;
+      top: 112px;
+      width: 1718px;
+      height: 750px;
+    }
+    #dr-step {
+      position: absolute;
+      left: 650px;
+      top: 556px;
+      width: 404px;
+      height: 280px;
+      border: 3px solid #eceff1;
+    }
+    #dr-step-l {
+      position: absolute;
+      left: 650px;
+      top: 516px;
+      padding: 4px 10px;
+      background: #0b0d0f;
+      font-size: 22px;
+      line-height: 28px;
+      font-weight: 700;
+    }
+  </style>
+  <div id="root" data-composition-id="drone" data-width="1920" data-height="1080">
+    <div id="dr-title">Drone scene: a flight with a speed step, 7 → 3 m/s</div>
+    <div id="dr-legend">
+      <div><span class="dr-sw" style="background: #57d46f"></span>full (SpotOn)</div>
+      <div><span class="dr-sw" style="background: #f2a33a"></span>distance</div>
+      <div><span class="dr-sw" style="background: #f2645a"></span>time</div>
+    </div>
+    <div class="dr-note" id="dr-note-l" style="left: 101px">
+      Replay of a recorded simulated flight in the Rerun viewer, not a result
+    </div>
+    <div class="dr-note" id="dr-note-r" style="left: 1074px">Terminal as captured on the QNX 8.0 guest</div>
+    <video
+      id="dr-video"
+      class="clip"
+      data-start="0"
+      data-duration="15.5"
+      data-track-index="1"
+      muted
+      playsinline
+      src="assets/video/drone_run.mp4"
+    ></video>
+    <div id="dr-step"></div>
+    <div id="dr-step-l">the speed step</div>
+  </div>
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+      // a hard cut into the footage; only the speed plot is pointed at, while the drone brakes
+      tl.fromTo(["#dr-step", "#dr-step-l"], { opacity: 0 }, { opacity: 1, duration: 0.25, ease: "power2.out" }, 6.6);
+      tl.to(["#dr-step", "#dr-step-l"], { opacity: 0, duration: 0.2, ease: "power2.in" }, 10.6);
+      window.__timelines["drone"] = tl;
+    })();
+  </script>
+</template>

@@ -1,0 +1,10 @@
+{
+  "name": "film",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "hyperframes preview",
+    "check": "hyperframes check",
+    "render": "hyperframes render --quality delivery --fps 24 --workers 2 -o ../out/spoton_demo.mp4"
+  }
+}

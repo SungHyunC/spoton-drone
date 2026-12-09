@@ -1,0 +1,16 @@
+{
+  "name": "spoton-video",
+  "version": "1.0.0",
+  "private": true,
+  "description": "The SpotOn demo video as a HyperFrames project (film/)",
+  "license": "MIT",
+  "scripts": {
+    "preview": "cd film && hyperframes preview",
+    "lint": "cd film && hyperframes lint",
+    "check": "cd film && hyperframes check",
+    "render": "cd film && hyperframes render --quality delivery --fps 24 --workers 2 -o ../out/spoton_demo.mp4"
+  },
+  "dependencies": {
+    "hyperframes": "0.10.25"
+  }
+}

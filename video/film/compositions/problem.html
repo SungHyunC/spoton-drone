@@ -1,0 +1,148 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      background: #101214;
+      color: #eceff1;
+      font-family: Inter, sans-serif;
+      overflow: hidden;
+    }
+    #pb-all {
+      position: absolute;
+      inset: 0;
+    }
+    #pb-title {
+      position: absolute;
+      left: 80px;
+      top: 52px;
+      font-size: 42px;
+      font-weight: 700;
+      line-height: 50px;
+    }
+    #pb-canvas {
+      position: absolute;
+      left: 0;
+      top: 200px;
+      width: 1920px;
+      height: 600px;
+    }
+    .pb-lab {
+      position: absolute;
+      font-size: 28px;
+      line-height: 34px;
+      color: #c6ccd1;
+    }
+    .pb-c {
+      width: 240px;
+      text-align: center;
+    }
+    #pb-speed {
+      position: absolute;
+      left: 1480px;
+      top: 52px;
+      width: 360px;
+    }
+    #pb-speed-l {
+      font-size: 28px;
+      line-height: 34px;
+      color: #9aa4ab;
+    }
+    #pb-bar {
+      position: relative;
+      width: 360px;
+      height: 14px;
+      margin-top: 10px;
+      background: #262b30;
+    }
+    #pb-bar-fill {
+      position: absolute;
+      left: 0;
+      top: 0;
+      height: 14px;
+      width: 360px;
+      background: #eceff1;
+    }
+    #pb-state {
+      font-size: 28px;
+      line-height: 36px;
+      margin-top: 8px;
+    }
+    .pb-out {
+      position: absolute;
+      left: 1520px;
+      top: 340px;
+      width: 380px;
+      font-size: 28px;
+      line-height: 34px;
+      font-weight: 700;
+    }
+  </style>
+  <div id="root" data-composition-id="problem" data-width="1920" data-height="1080">
+    <div id="pb-all">
+      <div id="pb-title">The problem</div>
+      <div id="pb-speed">
+        <div id="pb-speed-l">track speed</div>
+        <div id="pb-bar"><div id="pb-bar-fill"></div></div>
+        <div id="pb-state">constant</div>
+      </div>
+      <canvas id="pb-canvas" width="1920" height="600" data-layout-allow-overflow></canvas>
+      <div class="pb-lab" id="pb-dir" style="left: 80px; top: 370px">track moves &#8594;</div>
+      <div class="pb-lab pb-c" id="pb-cam" style="left: 300px; top: 370px">camera</div>
+      <div class="pb-lab pb-c" id="pb-valve" style="left: 1260px; top: 370px">valve</div>
+      <div class="pb-lab" id="pb-timer" style="left: 1170px; top: 674px">timer</div>
+      <div class="pb-out" id="pb-out-b" style="color: #f2645a">on target, at this speed</div>
+      <div class="pb-out" id="pb-out-c" style="color: #f2645a">too early: the jet landed before the target arrived</div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      const DUR = 18.0;
+      const canvas = document.getElementById("pb-canvas");
+      const V0 = 300;
+      const track = window.SpotOnTrack(canvas, {
+        V0,
+        V1: 160,
+        tSlow: 11.9,
+        tSlowEnd: 12.9,
+        lag: 0.2,
+        camX: 420,
+        valveX: 1380,
+        x0: 0,
+        x1: 1920,
+        r: 36,
+        camera: { w: 200, top: 216, bottom: 464 },
+        lanes: [{ y: 340, h: 200, mode: "time", timerBar: { x: 1270, y: 482, w: 220 } }],
+        targets: [
+          { seen: 1.4, mode: "plain" },
+          { seen: 6.4, mode: "time", timer: true },
+          { seen: 11.4, mode: "time", timer: true },
+        ],
+      });
+      const fill = document.getElementById("pb-bar-fill");
+      const state = document.getElementById("pb-state");
+      function render(t) {
+        track.draw(t);
+        const v = track.speed(t);
+        fill.style.width = Math.round((360 * v) / V0) + "px";
+        state.textContent = t < 11.9 ? "constant" : t < 12.9 ? "slowing down" : "slower";
+      }
+
+      const shots = track.lanes[0].shots;
+      const passB = shots[1].pass;
+
+      const clock = { t: 0 };
+      const tl = gsap.timeline({ paused: true });
+      tl.to(clock, { t: DUR, duration: DUR, ease: "none", onUpdate: () => render(clock.t) }, 0);
+      tl.fromTo("#pb-all", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 0);
+      tl.fromTo("#pb-timer", { opacity: 0 }, { opacity: 1, duration: 0.3, ease: "power2.out" }, 6.4);
+      tl.fromTo("#pb-out-b", { opacity: 0 }, { opacity: 1, duration: 0.3, ease: "power2.out" }, passB + 0.05);
+      tl.to("#pb-out-b", { opacity: 0, duration: 0.2, ease: "power2.in" }, 12.0);
+      // the timer fires while the target is still far upstream; the ring marks the miss as it passes
+      tl.fromTo("#pb-out-c", { opacity: 0 }, { opacity: 1, duration: 0.3, ease: "power2.out" }, shots[2].off + 0.1);
+      tl.to("#pb-all", { opacity: 0, filter: "blur(8px)", duration: 0.15, ease: "power2.in" }, DUR - 0.15);
+      render(0);
+      window.__timelines["problem"] = tl;
+    })();
+  </script>
+</template>

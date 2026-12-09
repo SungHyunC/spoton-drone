@@ -1,6 +1,6 @@
 # SpotOn Drone: 설계 명세 (SPEC)
 
-- 버전 0.16 (2026-12-09). 이 문서를 고치면 맨 아래 변경 이력에 기록한다.
+- 버전 0.17 (2026-12-09). 이 문서를 고치면 맨 아래 변경 이력에 기록한다.
 - 우선순위 표기:
   - **MUST**: Tier 1. 없으면 출품할 수 없다.
   - **SHOULD**: Tier 2. 점수에 크게 기여한다.
@@ -1248,3 +1248,7 @@ plant:                         # "true" physics, used only by the host evaluator
   - **영상(§13.2를 바꾼다):** 2:54(174 s, 1920x1080, 24 fps, 소리 없음, 영어 자막)를 HyperFrames로 만들었다. 장면, 자막, 수치의 출처는 `docs/video/script.md`에 있다. 문제와 세 트리거 모드는 애니메이션이다. 드론 장면과 고장 장면은 기록한 비행의 Rerun 재생 화면(0.13의 재생 영상에서 잘라 왔다)과 같은 비행 동안 게스트 터미널에 찍힌 출력이고, 분류기 장면은 run S3-stop2-s2(커밋 `09554bc`)의 기록을 반 속도로 그린 것이다. 재생 화면에는 "replay ..., not a result"라고 적었다. 결과 수치는 README *Results at a glance*의 것만 쓰고, 운영체제의 시간 수치와 다른 운영체제와의 비교는 넣지 않았다. 영상 프로젝트는 저장소 밖에 있다.
   - **README 증거 표의 "in the video" 열**을 새 영상의 시각으로 고쳤다. 비어 있던 행 넷(`devctl`, 1 ms 펄스, 드라이버의 워치독 펄스, io-sock의 UDP)에도 시각을 넣었다.
   - `docs/video/shots.md`는 녹화 계획으로 남기고, 새 영상이 그 계획의 3, 4 장면 비행을 재생한다고 적었다.
+- 0.17 (2026-12-09): 데모 영상의 HyperFrames 프로젝트를 저장소에 넣었다(`video/`, 사용법은 `video/README.md`).
+  - 0.16의 "영상 프로젝트는 저장소 밖에 있다"를 바꾼다. 다른 사람이 클론에서 영상을 고치고 다시 렌더할 수 있게 하려는 것이다.
+  - 들어 있는 것: 장면(`video/film/compositions/`), 자막과 장면 시각(`video/tools/build_captions.py`가 `captions.html`과 `index.html`을 쓴다), 분류기 장면의 데이터(`video/tools/export_sorter.py`가 run S3-stop2-s2의 기록에서 뽑은 `sorter_run.js`), 드론·고장 장면의 클립 넷(0.13의 재생 영상에서 잘라 온 것, 약 51 MB), 렌더한 영상을 검사하는 `video/tools/verify.sh`. HyperFrames는 0.10.25로 고정했고, `npm run render`는 공개한 영상과 같은 설정(24 fps, `--quality delivery`)으로 렌더한다.
+  - 영상 규칙(3분 미만, 영어, 로고·음악 없음, 결과 수치는 README *Results at a glance*에서만, 운영체제의 시간 수치와 다른 운영체제와의 비교 없음, *simulation*·*assumption* 표기, 재생 화면은 결과가 아니라고 표기)을 `video/README.md`에 적었다.

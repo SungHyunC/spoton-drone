@@ -1,0 +1,77 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    .cp {
+      position: absolute;
+      left: 0;
+      width: 1920px;
+      bottom: 80px;
+      text-align: center;
+      overflow: visible;
+    }
+    .cp span {
+      display: inline-block;
+      max-width: 1600px;
+      padding: 9px 26px 11px;
+      background: rgba(10, 12, 14, 0.8);
+      border-radius: 4px;
+      color: #f4f6f7;
+      font-family: Inter, sans-serif;
+      font-size: 40px;
+      font-weight: 400;
+      line-height: 52px;
+      text-wrap: balance;
+    }
+  </style>
+  <div id="root" data-composition-id="captions" data-width="1920" data-height="1080">
+    <div class="cp clip" id="cp-00" data-start="4.8" data-duration="5.5" data-track-index="0"><span>A camera sees a target. Further along the track, a valve must act as it passes.</span></div>
+    <div class="cp clip" id="cp-01" data-start="10.4" data-duration="4.9" data-track-index="0"><span>A timer set when the target is seen is right at one speed only.</span></div>
+    <div class="cp clip" id="cp-02" data-start="15.5" data-duration="6.8" data-track-index="0"><span>If the track slows after the target is seen, the timer fires too early and misses.</span></div>
+    <div class="cp clip" id="cp-03" data-start="22.8" data-duration="5.6" data-track-index="0"><span>Three trigger modes run side by side, each on its own valve, with the same detections.</span></div>
+    <div class="cp clip" id="cp-04" data-start="28.5" data-duration="4.4" data-track-index="0"><span>Red is a timer. Orange is a fixed lead, tuned for one speed.</span></div>
+    <div class="cp clip" id="cp-05" data-start="33" data-duration="4.3" data-track-index="0"><span>Green is SpotOn: every millisecond, it predicts where the spray will land.</span></div>
+    <div class="cp clip" id="cp-06" data-start="37.8" data-duration="6" data-track-index="0"><span>One QNX core, two scenes: a drone spraying weeds, and a sorter blowing defects off a belt.</span></div>
+    <div class="cp clip" id="cp-07" data-start="43.9" data-duration="4.4" data-track-index="0"><span>The same three QNX programs run both. Only their configuration file differs.</span></div>
+    <div class="cp clip" id="cp-08" data-start="48.8" data-duration="4.2" data-track-index="0"><span>Vehicle or belt, camera and detector are simulated on the host PC.</span></div>
+    <div class="cp clip" id="cp-09" data-start="53.1" data-duration="6.5" data-track-index="0"><span>The control runs on QNX 8.0 in a QEMU guest: a bridge, and a scheduler with a 1 ms tick.</span></div>
+    <div class="cp clip" id="cp-10" data-start="59.7" data-duration="5.5" data-track-index="0"><span>A resource manager presents the valves as files. SLM restarts any of the three that dies.</span></div>
+    <div class="cp clip" id="cp-11" data-start="66.8" data-duration="4.8" data-track-index="0"><span>A recorded flight, replayed. Right: the valve edges as the QNX guest printed them.</span></div>
+    <div class="cp clip" id="cp-12" data-start="71.8" data-duration="5.2" data-track-index="0"><span>The drone brakes from 7 to 3 m/s. The green strips stay on the weeds.</span></div>
+    <div class="cp clip" id="cp-13" data-start="77.2" data-duration="4.6" data-track-index="0"><span>Each line: guest time, bank, nozzle, new state, cause, window, position.</span></div>
+    <div class="cp clip" id="cp-14" data-start="82.3" data-duration="3.2" data-track-index="0"><span>On the belt, eight air jets blow defects off.</span></div>
+    <div class="cp clip" id="cp-15" data-start="85.6" data-duration="3.2" data-track-index="0"><span>In this run the belt stops for two seconds.</span></div>
+    <div class="cp clip" id="cp-16" data-start="88.9" data-duration="3.9" data-track-index="0"><span>As the belt slows and stops, the timer fires too early.</span></div>
+    <div class="cp clip" id="cp-17" data-start="92.9" data-duration="2.6" data-track-index="0"><span>While the belt stands, no jet fires.</span></div>
+    <div class="cp clip" id="cp-18" data-start="95.6" data-duration="3.8" data-track-index="0"><span>As it starts again, the timer fires too late.</span></div>
+    <div class="cp clip" id="cp-19" data-start="99.5" data-duration="4.4" data-track-index="0"><span>SpotOn's jets follow the belt and blow off every defect in this stretch.</span></div>
+    <div class="cp clip" id="cp-20" data-start="104.3" data-duration="7" data-track-index="0"><span>The scheduler is killed while it sprays. The valve driver sees its connection close and shuts every valve at once.</span></div>
+    <div class="cp clip" id="cp-21" data-start="111.6" data-duration="6.7" data-track-index="0"><span>The valve driver is killed. SLM restarts it, and it closes the valves it finds open in shared memory.</span></div>
+    <div class="cp clip" id="cp-22" data-start="118.6" data-duration="5.2" data-track-index="0"><span>The detector stops. The scheduler finishes its windows and stays closed.</span></div>
+    <div class="cp clip" id="cp-23" data-start="124.2" data-duration="6.6" data-track-index="0"><span>Only the scheduler's group may drive a valve. The bridge may only read the edge log.</span></div>
+    <div class="cp clip" id="cp-24" data-start="131.3" data-duration="5.6" data-track-index="0"><span>On the QNX guest, SpotOn hit 98.9 % of 1,116 weeds and 99.7 % of 728 defects.</span></div>
+    <div class="cp clip" id="cp-25" data-start="137" data-duration="2.5" data-track-index="0"><span>Drone: 6 of 7 targets met.</span></div>
+    <div class="cp clip" id="cp-26" data-start="139.6" data-duration="6.5" data-track-index="0"><span>The missed one, an edge error of at most 5 cm, is out of reach with our assumed valve jitter.</span></div>
+    <div class="cp clip" id="cp-27" data-start="146.2" data-duration="4.6" data-track-index="0"><span>Sorter: all 7 met. Everything is simulated; valve and spray models are assumptions.</span></div>
+    <div class="cp clip" id="cp-28" data-start="151.3" data-duration="7.1" data-track-index="0"><span>A valve cannot outlive its controller: when the scheduler dies, the kernel closes its file and the driver shuts the valves.</span></div>
+    <div class="cp clip" id="cp-29" data-start="158.6" data-duration="6.8" data-track-index="0"><span>Resource manager, devctl, message passing, pulses, sporadic scheduling, path permissions and SLM: the README names the file and function for each.</span></div>
+  </div>
+  <script>
+    (function () {
+      // every spoken line of the film, as a caption; the runtime shows each group only in its window
+      const tl = gsap.timeline({ paused: true });
+      document.querySelectorAll("[data-composition-id='captions'] .cp").forEach((g) => {
+        const a = parseFloat(g.dataset.start);
+        const b = a + parseFloat(g.dataset.duration);
+        const span = g.querySelector("span");
+        tl.fromTo(span, { opacity: 0 }, { opacity: 1, duration: 0.15, ease: "power2.out" }, a);
+        tl.to(span, { opacity: 0, duration: 0.12, ease: "power2.in" }, b - 0.12);
+        tl.set(g, { opacity: 0, visibility: "hidden" }, b);
+      });
+      window.__timelines["captions"] = tl;
+    })();
+  </script>
+</template>

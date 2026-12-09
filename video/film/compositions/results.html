@@ -1,0 +1,210 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      background: #101214;
+      color: #eceff1;
+      font-family: Inter, sans-serif;
+      overflow: hidden;
+    }
+    #rs-all {
+      position: absolute;
+      inset: 0;
+    }
+    #rs-title {
+      position: absolute;
+      left: 80px;
+      top: 40px;
+      font-size: 42px;
+      font-weight: 700;
+      line-height: 50px;
+    }
+    #rs-sub {
+      position: absolute;
+      left: 80px;
+      top: 98px;
+      width: 1760px;
+      font-size: 26px;
+      line-height: 32px;
+      color: #9aa4ab;
+    }
+    .rs-gh {
+      position: absolute;
+      left: 80px;
+      font-size: 32px;
+      font-weight: 700;
+      line-height: 38px;
+    }
+    .rs-gs {
+      position: absolute;
+      left: 80px;
+      font-size: 24px;
+      line-height: 28px;
+      color: #9aa4ab;
+    }
+    .rs-row {
+      position: absolute;
+      left: 80px;
+      width: 1060px;
+      height: 40px;
+    }
+    .rs-lab {
+      position: absolute;
+      left: 0;
+      top: 4px;
+      width: 200px;
+      font-size: 25px;
+      line-height: 32px;
+      font-weight: 700;
+    }
+    .rs-track {
+      position: absolute;
+      left: 210px;
+      top: 2px;
+      width: 700px;
+      height: 36px;
+      background: #1b1f23;
+    }
+    .rs-bar {
+      position: absolute;
+      left: 210px;
+      top: 2px;
+      height: 36px;
+    }
+    .rs-val {
+      position: absolute;
+      top: 2px;
+      font-size: 28px;
+      line-height: 36px;
+      font-weight: 700;
+    }
+    #rs-tg {
+      position: absolute;
+      left: 1210px;
+      top: 182px;
+      width: 630px;
+    }
+    #rs-tg-h {
+      font-size: 32px;
+      font-weight: 700;
+      line-height: 38px;
+    }
+    .rs-tb {
+      margin-top: 26px;
+      font-size: 26px;
+      line-height: 35px;
+      color: #c6ccd1;
+    }
+    .rs-tb b {
+      display: block;
+      font-size: 28px;
+      line-height: 36px;
+      color: #eceff1;
+      margin-bottom: 6px;
+    }
+    #rs-foot {
+      position: absolute;
+      left: 80px;
+      top: 760px;
+      width: 1760px;
+      font-size: 26px;
+      line-height: 34px;
+      color: #9aa4ab;
+      border-top: 1px solid #262b30;
+      padding-top: 16px;
+    }
+  </style>
+  <div id="root" data-composition-id="results" data-width="1920" data-height="1080">
+    <div id="rs-all">
+      <div id="rs-title">Results on the QNX 8.0 guest</div>
+      <div id="rs-sub">
+        Each scene's runs from one commit with a clean work tree. Bars: the share of all the targets in a scene's runs
+        that each trigger mode hit.
+      </div>
+
+      <div class="rs-gh" id="rs-g1" style="top: 178px">Drone: 18 runs, 1,116 weeds</div>
+      <div class="rs-gs" id="rs-g1s" style="top: 222px">constant 3, 5 and 7 m/s, speed steps, a ramp</div>
+      <div class="rs-row" id="rs-r0" style="top: 264px">
+        <div class="rs-lab" style="color: #57d46f">full (SpotOn)</div>
+        <div class="rs-track"></div>
+        <div class="rs-bar" id="rs-b0" style="background: #57d46f; width: 692px"></div>
+        <div class="rs-val" id="rs-v0" style="left: 924px">98.9 %</div>
+      </div>
+      <div class="rs-row" id="rs-r1" style="top: 318px">
+        <div class="rs-lab" style="color: #f2a33a">distance</div>
+        <div class="rs-track"></div>
+        <div class="rs-bar" id="rs-b1" style="background: #f2a33a; width: 173px"></div>
+        <div class="rs-val" id="rs-v1" style="left: 397px">24.7 %</div>
+      </div>
+      <div class="rs-row" id="rs-r2" style="top: 372px">
+        <div class="rs-lab" style="color: #f2645a">time</div>
+        <div class="rs-track"></div>
+        <div class="rs-bar" id="rs-b2" style="background: #f2645a; width: 551px"></div>
+        <div class="rs-val" id="rs-v2" style="left: 775px">78.7 %</div>
+      </div>
+
+      <div class="rs-gh" id="rs-g2" style="top: 478px">Sorter: 21 runs, 728 defects</div>
+      <div class="rs-gs" id="rs-g2s" style="top: 522px">constant 1, 2 and 3 m/s, speed steps, a ramp, a stop</div>
+      <div class="rs-row" id="rs-r3" style="top: 564px">
+        <div class="rs-lab" style="color: #57d46f">full (SpotOn)</div>
+        <div class="rs-track"></div>
+        <div class="rs-bar" id="rs-b3" style="background: #57d46f; width: 698px"></div>
+        <div class="rs-val" id="rs-v3" style="left: 924px">99.7 %</div>
+      </div>
+      <div class="rs-row" id="rs-r4" style="top: 618px">
+        <div class="rs-lab" style="color: #f2a33a">distance</div>
+        <div class="rs-track"></div>
+        <div class="rs-bar" id="rs-b4" style="background: #f2a33a; width: 512px"></div>
+        <div class="rs-val" id="rs-v4" style="left: 736px">73.1 %</div>
+      </div>
+      <div class="rs-row" id="rs-r5" style="top: 672px">
+        <div class="rs-lab" style="color: #f2645a">time</div>
+        <div class="rs-track"></div>
+        <div class="rs-bar" id="rs-b5" style="background: #f2645a; width: 666px"></div>
+        <div class="rs-val" id="rs-v5" style="left: 890px">95.2 %</div>
+      </div>
+
+      <div id="rs-tg">
+        <div id="rs-tg-h">Targets set before the runs</div>
+        <div class="rs-tb" id="rs-tg1">
+          <b>Drone: 6 of 7 met</b>
+          <span id="rs-tg1a">The missed one, edge error p95 at most 5 cm, is out of reach with the valve jitter we assume
+            (5 ms, which alone is 4.9 cm at 5 m/s).</span>
+          <span id="rs-tg1b">The scheduler's own share of the error is under 0.4 cm.</span>
+        </div>
+        <div class="rs-tb" id="rs-tg2">
+          <b>Sorter: all 7 met</b>
+          <span id="rs-tg2a" data-hold>Among them a jet edge error p95 of at most 1 cm (measured: 0.27 to 0.35 cm).</span>
+        </div>
+      </div>
+
+      <div id="rs-foot">
+        Everything is simulated: no sprayer, belt or valve hardware. The valve and spray models are assumptions (README,
+        Assumptions). No comparison between operating systems, and no timing figure of QNX itself.
+      </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      const DUR = 20.0;
+      const W = [692, 173, 551, 698, 512, 666];
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo("#rs-all", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 0);
+      for (let i = 0; i < 6; i++) {
+        const at = (i < 3 ? 0.5 : 1.3) + (i % 3) * 0.12;
+        tl.fromTo("#rs-b" + i, { width: 0 }, { width: W[i], duration: 0.8, ease: "power2.out" }, at);
+        tl.fromTo("#rs-v" + i, { opacity: 0 }, { opacity: 1, duration: 0.3, ease: "power2.out" }, at + 0.6);
+      }
+      // the assumptions are on screen with the numbers; the targets follow the captions
+      tl.fromTo("#rs-foot", { opacity: 0 }, { opacity: 1, duration: 0.4, ease: "power2.out" }, 2.4);
+      tl.fromTo(["#rs-tg-h", "#rs-tg1 b"], { opacity: 0 }, { opacity: 1, duration: 0.4, ease: "power2.out" }, 6.0);
+      tl.fromTo("#rs-tg1a", { opacity: 0 }, { opacity: 1, duration: 0.4, ease: "power2.out" }, 8.6);
+      tl.fromTo("#rs-tg1b", { opacity: 0 }, { opacity: 1, duration: 0.4, ease: "power2.out" }, 11.8);
+      tl.fromTo("#rs-tg2 b", { opacity: 0 }, { opacity: 1, duration: 0.4, ease: "power2.out" }, 15.0);
+      tl.fromTo("#rs-tg2a", { opacity: 0 }, { opacity: 1, duration: 0.4, ease: "power2.out" }, 15.4);
+      tl.to("#rs-all", { opacity: 0, filter: "blur(8px)", duration: 0.15, ease: "power2.in" }, DUR - 0.15);
+      window.__timelines["results"] = tl;
+    })();
+  </script>
+</template>

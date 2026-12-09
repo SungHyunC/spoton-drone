@@ -2,9 +2,9 @@
 
 The demo video is 2:54 long (174 s, 1920x1080, 24 frames per second) and has no sound:
 every line is a caption in the picture. It was made with HyperFrames, as HTML scenes
-animated with GSAP and rendered to MP4; that project and the footage it cuts are not part
-of this repository. This file lists what the video shows and says, and where each part
-comes from.
+animated with GSAP and rendered to MP4; that project, with the footage it cuts, is in
+[`video/`](../../video/README.md). This file lists what the video shows and says, and
+where each part comes from.
 
 What the video keeps to:
 

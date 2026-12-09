@@ -1,0 +1,183 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      background: #101214;
+      color: #eceff1;
+      font-family: Inter, sans-serif;
+      overflow: hidden;
+    }
+    #md-all {
+      position: absolute;
+      inset: 0;
+    }
+    #md-title {
+      position: absolute;
+      left: 80px;
+      top: 52px;
+      font-size: 42px;
+      font-weight: 700;
+      line-height: 50px;
+    }
+    #md-sub {
+      position: absolute;
+      left: 80px;
+      top: 106px;
+      font-size: 28px;
+      line-height: 34px;
+      color: #9aa4ab;
+    }
+    #md-canvas {
+      position: absolute;
+      left: 0;
+      top: 200px;
+      width: 1920px;
+      height: 680px;
+    }
+    .md-lab {
+      position: absolute;
+      left: 80px;
+      width: 262px;
+    }
+    .md-mode {
+      font-size: 32px;
+      font-weight: 700;
+      line-height: 38px;
+    }
+    .md-rule {
+      font-size: 24px;
+      line-height: 29px;
+      color: #9aa4ab;
+      margin-top: 4px;
+    }
+    .md-top {
+      position: absolute;
+      top: 234px;
+      width: 400px;
+      text-align: center;
+      font-size: 26px;
+      line-height: 32px;
+      color: #c6ccd1;
+    }
+    .md-out {
+      position: absolute;
+      left: 1480px;
+      width: 400px;
+      text-align: right;
+      font-size: 26px;
+      line-height: 32px;
+      font-weight: 700;
+    }
+    #md-speed {
+      position: absolute;
+      left: 1480px;
+      top: 52px;
+      width: 360px;
+    }
+    #md-speed-l {
+      font-size: 28px;
+      line-height: 34px;
+      color: #9aa4ab;
+    }
+    #md-bar {
+      position: relative;
+      width: 360px;
+      height: 14px;
+      margin-top: 10px;
+      background: #262b30;
+    }
+    #md-bar-fill {
+      position: absolute;
+      left: 0;
+      top: 0;
+      height: 14px;
+      width: 360px;
+      background: #eceff1;
+    }
+    #md-state {
+      font-size: 28px;
+      line-height: 36px;
+      margin-top: 8px;
+    }
+  </style>
+  <div id="root" data-composition-id="modes" data-width="1920" data-height="1080">
+    <div id="md-all">
+      <div id="md-title">Three trigger modes</div>
+      <div id="md-sub">One target, one camera, the same slowdown. Each mode drives its own valve.</div>
+      <div id="md-speed">
+        <div id="md-speed-l">track speed</div>
+        <div id="md-bar"><div id="md-bar-fill"></div></div>
+        <div id="md-state">constant</div>
+      </div>
+      <canvas id="md-canvas" width="1920" height="680" data-layout-allow-overflow></canvas>
+      <div class="md-top" id="md-cam" style="left: 360px">camera: one, for all three</div>
+      <div class="md-top" id="md-valves" style="left: 1160px">valves: one per mode</div>
+      <div class="md-lab" id="md-lab0" style="top: 292px">
+        <div class="md-mode" style="color: #57d46f">full</div>
+        <div class="md-rule">SpotOn: predicts where the jet lands</div>
+      </div>
+      <div class="md-lab" id="md-lab1" style="top: 512px">
+        <div class="md-mode" style="color: #f2a33a">distance</div>
+        <div class="md-rule">a fixed lead, tuned for one speed</div>
+      </div>
+      <div class="md-lab" id="md-lab2" style="top: 732px">
+        <div class="md-mode" style="color: #f2645a">time</div>
+        <div class="md-rule">a timer set when the camera sees it</div>
+      </div>
+      <div class="md-out" id="md-out0" style="top: 236px; color: #57d46f">on target</div>
+      <div class="md-out" id="md-out1" style="top: 456px; color: #f2a33a">a little early</div>
+      <div class="md-out" id="md-out2" style="top: 676px; color: #ffd60a">too early: missed</div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      const DUR = 15.0;
+      const canvas = document.getElementById("md-canvas");
+      const V0 = 300;
+      const T_SLOW = 5.6;
+      const T_SLOW_END = 6.6;
+      const track = window.SpotOnTrack(canvas, {
+        V0,
+        V1: 100,
+        tSlow: T_SLOW,
+        tSlowEnd: T_SLOW_END,
+        lag: 0.15,
+        camX: 560,
+        valveX: 1360,
+        x0: 360,
+        x1: 1880,
+        r: 26,
+        camera: { w: 150, top: 62, bottom: 658 },
+        lanes: [
+          { y: 140, h: 120, mode: "full" },
+          { y: 360, h: 120, mode: "distance" },
+          { y: 580, h: 120, mode: "time" },
+        ],
+        // the first passes while the speed is constant (all three are right),
+        // the camera sees the second just before the track slows down
+        targets: [{ seen: 1.2 }, { seen: 5.0 }],
+      });
+      const fill = document.getElementById("md-bar-fill");
+      const state = document.getElementById("md-state");
+      function render(t) {
+        track.draw(t);
+        const v = track.speed(t);
+        fill.style.width = Math.round((360 * v) / V0) + "px";
+        state.textContent = t < T_SLOW ? "constant" : t < T_SLOW_END ? "slowing down" : "slower";
+      }
+
+      const clock = { t: 0 };
+      const tl = gsap.timeline({ paused: true });
+      tl.to(clock, { t: DUR, duration: DUR, ease: "none", onUpdate: () => render(clock.t) }, 0);
+      tl.fromTo("#md-all", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 0);
+      for (let i = 0; i < 3; i++) {
+        const pass = track.lanes[i].shots[1].pass;
+        tl.fromTo("#md-out" + i, { opacity: 0 }, { opacity: 1, duration: 0.3, ease: "power2.out" }, pass + 0.05);
+      }
+      tl.to("#md-all", { opacity: 0, filter: "blur(8px)", duration: 0.15, ease: "power2.in" }, DUR - 0.15);
+      render(0);
+      window.__timelines["modes"] = tl;
+    })();
+  </script>
+</template>

@@ -1,0 +1,193 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      background: #101214;
+      color: #eceff1;
+      font-family: Inter, sans-serif;
+      overflow: hidden;
+    }
+    #sc-all {
+      position: absolute;
+      inset: 0;
+    }
+    #sc-title {
+      position: absolute;
+      left: 80px;
+      top: 52px;
+      font-size: 42px;
+      font-weight: 700;
+      line-height: 50px;
+    }
+    .sc-head {
+      position: absolute;
+      top: 132px;
+      width: 860px;
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+    }
+    .sc-name {
+      font-size: 34px;
+      font-weight: 700;
+      line-height: 40px;
+    }
+    .sc-tag {
+      font-size: 22px;
+      line-height: 28px;
+      color: #9aa4ab;
+    }
+    #sc-crop {
+      position: absolute;
+      left: 80px;
+      top: 186px;
+      width: 860px;
+      height: 350px;
+      overflow: hidden;
+      border: 1px solid #262b30;
+    }
+    #sc-drone {
+      position: absolute;
+      left: -3px;
+      top: -56px;
+      width: 1564px;
+      height: 683px;
+    }
+    #sc-beltbox {
+      position: absolute;
+      left: 980px;
+      top: 186px;
+      width: 860px;
+      height: 350px;
+      background: #16191c;
+      border: 1px solid #262b30;
+    }
+    #sc-belt {
+      position: absolute;
+      left: 980px;
+      top: 250px;
+      width: 860px;
+      height: 222px;
+    }
+    .sc-facts {
+      position: absolute;
+      top: 556px;
+      width: 860px;
+      font-size: 26px;
+      line-height: 36px;
+      color: #c6ccd1;
+    }
+    #sc-lines {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1920px;
+      height: 1080px;
+    }
+    #sc-core {
+      position: absolute;
+      left: 560px;
+      top: 700px;
+      width: 800px;
+      height: 140px;
+      background: #16191c;
+      border: 1px solid #262b30;
+      text-align: center;
+    }
+    #sc-core-l {
+      margin-top: 20px;
+      font-size: 24px;
+      line-height: 30px;
+      color: #9aa4ab;
+    }
+    #sc-core-p {
+      margin-top: 10px;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 36px;
+      font-weight: 700;
+      line-height: 46px;
+    }
+    .sc-cfg {
+      position: absolute;
+      top: 646px;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 22px;
+      line-height: 28px;
+      color: #c6ccd1;
+    }
+  </style>
+  <div id="root" data-composition-id="scenes" data-width="1920" data-height="1080">
+    <div id="sc-all">
+      <div id="sc-title">Two scenes, one QNX core</div>
+      <div class="sc-head" id="sc-head-l" style="left: 80px">
+        <div class="sc-name">Drone scene</div>
+        <div class="sc-tag">replay of a recorded flight</div>
+      </div>
+      <div class="sc-head" id="sc-head-r" style="left: 980px">
+        <div class="sc-name">Sorter scene</div>
+        <div class="sc-tag">replay of a recorded run, half speed</div>
+      </div>
+      <div id="sc-crop">
+        <video
+          id="sc-drone"
+          class="clip"
+          data-start="0"
+          data-duration="11"
+          data-media-start="4"
+          data-track-index="1"
+          data-layout-allow-overflow
+          muted
+          playsinline
+          src="assets/video/drone_run.mp4"
+        ></video>
+      </div>
+      <div id="sc-beltbox"></div>
+      <canvas id="sc-belt" width="860" height="222"></canvas>
+      <div class="sc-facts" id="sc-facts-l" style="left: 80px">
+        PX4 SIH quadrotor over a field, 3 to 7 m/s<br />4 spray nozzles, valve lag 60 / 40 ms (assumed)
+      </div>
+      <div class="sc-facts" id="sc-facts-r" style="left: 980px">
+        Belt simulator with an encoder, 1 to 3 m/s<br />8 air jets, valve lag 4 / 3 ms (assumed)
+      </div>
+      <svg id="sc-lines" viewBox="0 0 1920 1080">
+        <path id="sc-line-l" d="M 510 640 L 510 670 L 760 670 L 760 700" fill="none" stroke="#5e6870" stroke-width="2" />
+        <path id="sc-line-r" d="M 1410 640 L 1410 670 L 1160 670 L 1160 700" fill="none" stroke="#5e6870" stroke-width="2" />
+      </svg>
+      <div class="sc-cfg" id="sc-cfg-l" style="left: 250px">config/spoton.yaml</div>
+      <div class="sc-cfg" id="sc-cfg-r" style="left: 1430px">config/sorter.yaml</div>
+      <div id="sc-core">
+        <div id="sc-core-l">QNX 8.0 guest: the same three programs</div>
+        <div id="sc-core-p">bridge · spraysched · boom</div>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      const DUR = 11.0;
+      const belt = window.SpotOnBelt(document.getElementById("sc-belt"), window.SORTER_RUN, {
+        modes: ["full"],
+        scale: 260,
+        barX: 470,
+        top: 0,
+        labelH: 0,
+        gap: 0,
+        railH: 7,
+      });
+      const clock = { t: 0 };
+      const tl = gsap.timeline({ paused: true });
+      // the sorter record from its start, at half speed
+      tl.to(clock, { t: DUR, duration: DUR, ease: "none", onUpdate: () => belt.draw(clock.t * 0.5) }, 0);
+      tl.fromTo("#sc-all", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 0);
+      tl.fromTo(["#sc-facts-l", "#sc-facts-r"], { opacity: 0 }, { opacity: 1, duration: 0.4, stagger: 0.15, ease: "power2.out" }, 1.2);
+      for (const id of ["#sc-line-l", "#sc-line-r"]) {
+        tl.fromTo(id, { strokeDasharray: 420, strokeDashoffset: 420 }, { strokeDashoffset: 0, duration: 0.45, ease: "power2.inOut" }, 6.4);
+      }
+      tl.fromTo(["#sc-cfg-l", "#sc-cfg-r"], { opacity: 0 }, { opacity: 1, duration: 0.3, ease: "power2.out" }, 6.7);
+      tl.fromTo("#sc-core", { opacity: 0 }, { opacity: 1, duration: 0.4, ease: "power2.out" }, 6.8);
+      tl.to("#sc-all", { opacity: 0, filter: "blur(8px)", duration: 0.15, ease: "power2.in" }, DUR - 0.15);
+      belt.draw(0);
+      window.__timelines["scenes"] = tl;
+    })();
+  </script>
+</template>
