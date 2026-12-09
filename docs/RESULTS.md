@@ -492,7 +492,7 @@ sorter's configuration before its first run and back to the drone's after its la
 | E7 | detector killed: fallback `stop` and fallback `blanket` |
 | E8 | scheduler killed (`kill`), and scheduler frozen for 300 ms (`hang`), at a moment when two nozzles are open |
 | E9 | calibration error: true valve lag and drift differ from the configured values |
-| E10 | telemetry cut for 300 ms |
+| E10 | telemetry cut for 300 ms; variant `over-weed`: the same cut at a moment when two nozzles are open (defined, not flown yet: no result in this document) |
 
 The commands expect the Python environment of the README's *Host* section. A flight takes two to three
 minutes with its preparation and evaluation: on our PC the 18 flights of the core suite

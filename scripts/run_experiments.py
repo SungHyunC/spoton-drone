@@ -110,6 +110,11 @@ EXPERIMENTS: list[Exp] = [
         reps=5, vary_seed=False, needs_guest=True, variant="hang"),
     Exp("E10", "telemetry cut for 300 ms", hooks=(f"1:0.5:{FAULT} tel-drop 300",),
         vary_seed=False),
+    # The cut above falls where no valve is open. This one waits for two open nozzles, so the
+    # failsafe has spray to close (armed a third of the way into lane 1, as E6 and E8 are).
+    Exp("E10", "telemetry cut for 300 ms while two nozzles are open",
+        hooks=(f"1:0.35:{FAULT} tel-drop-open 300",), reps=3, vary_seed=False,
+        needs_guest=True, variant="over-weed"),
 ]
 CORE = ("E1", "E2", "E3")
 
