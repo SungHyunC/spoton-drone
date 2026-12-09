@@ -1,268 +1,268 @@
-# SpotOn Drone 제작 키트: 사용법과 프롬프트
+# SpotOn Drone build kit: usage and prompts
 
-이 파일은 **사람이 읽고 복사해 쓰는** 파일이다. 에이전트용 규칙은 `AGENTS.md`, 설계는 `docs/SPEC.md`에 있다.
+This file is **for a person to read and copy from**. The rules for agents are in `AGENTS.md`, and the design is in `docs/SPEC.md`.
 
-## 키트 구성
-| 파일 | 용도 |
+## Contents of the kit
+| File | Purpose |
 |---|---|
-| `AGENTS.md` | 에이전트 규칙. Codex는 자동으로 읽는다 |
-| `CLAUDE.md` | `@AGENTS.md` 한 줄. Claude Code가 같은 규칙을 자동으로 읽게 한다 |
-| `docs/SPEC.md` | 상세 설계: 아키텍처, 프로토콜, 알고리즘, 안전, 실험, 마일스톤, 대안 |
-| `docs/progress/TEMPLATE.md` | 마일스톤 보고 양식 |
-| `scripts/dupcheck.sh` | 매일 하는 GitHub 중복 확인(`gh` 로그인 필요) |
-| `.gitignore` | QNX SDP, VM 이미지, 큰 데이터가 커밋되지 않게 막는다 |
-| `PROMPT.md` | 이 파일 |
+| `AGENTS.md` | Rules for agents. Codex reads it automatically |
+| `CLAUDE.md` | A single line, `@AGENTS.md`. It makes Claude Code read the same rules automatically |
+| `docs/SPEC.md` | The detailed design: architecture, protocol, algorithms, safety, experiments, milestones, alternatives |
+| `docs/progress/TEMPLATE.md` | The milestone report form |
+| `scripts/dupcheck.sh` | The daily GitHub duplicate check (needs a `gh` login) |
+| `.gitignore` | Keeps the QNX SDP, VM images and large data from being committed |
+| `PROMPT.md` | This file |
 
 ---
 
-## 0. 준비 (사람이 직접, 30–60분)
+## 0. Preparation (done by a person, 30–60 minutes)
 
-### 1) GitHub 저장소 만들기
-- 새 저장소를 만든다(예: `spoton-drone`). README와 LICENSE 없이 빈 저장소로 만든다.
-- 해커톤 규칙상 기간 중에 새로 만든 저장소여야 한다. 비공개로 시작해도 되지만 **제출 전에는 반드시 공개**한다.
+### 1) Create the GitHub repository
+- Create a new repository (for example `spoton-drone`). Make it empty, without a README or LICENSE.
+- By the hackathon rules it must be a repository newly created during the period. You may start it private, but **it must be public before submission**.
 
-### 2) Ubuntu PC로 키트 옮기기
-둘 중 하나를 고른다.
-- **zip으로 옮기기:** `spoton-kit.zip`을 USB, 클라우드 드라이브, scp 중 편한 방법으로 PC에 옮긴 뒤 다음을 실행한다.
+### 2) Move the kit to the Ubuntu PC
+Pick one of the two.
+- **Move it as a zip:** move `spoton-kit.zip` to the PC by whatever way is convenient (USB, a cloud drive, scp), and then run the following.
   ```bash
-  git clone https://github.com/<계정>/spoton-drone.git && cd spoton-drone
+  git clone https://github.com/<account>/spoton-drone.git && cd spoton-drone
   mkdir -p /tmp/kit && unzip -o ~/Downloads/spoton-kit.zip -d /tmp/kit
   cp -r /tmp/kit/spoton-kit/. .
   chmod +x scripts/dupcheck.sh
   git add -A && git commit -m "Add agent kit: rules, spec, prompts"
   ```
-- **Mac에서 먼저 push:** 키트를 새 저장소에 넣어 push한 다음, PC에서 clone한다.
+- **Push from the Mac first:** put the kit into the new repository and push, and then clone on the PC.
 
-### 3) QNX SDP 8.0 설치 (본인만 할 수 있다)
-- myQNX 계정을 만들고 QNX Everywhere 무료 비상업 라이선스를 받는다.
-- QNX Software Center(Linux)를 설치한 뒤, SDP 8.0을 `~/qnx800`에 설치한다.
-- 같은 곳에서 QEMU용 Quick Start 패키지(`com.qnx.qnx800.quickstart.qemu`)도 설치한다. M0에서 QNX VM을 가장 빨리 띄우는 방법이다.
-- 아직 안 했어도 괜찮다. M0에서 에이전트가 PC 상태를 보고 할 일을 단계별로 알려준다.
+### 3) Install QNX SDP 8.0 (only you can do this)
+- Create a myQNX account and get the free QNX Everywhere non-commercial licence.
+- Install QNX Software Center (Linux), and then install SDP 8.0 into `~/qnx800`.
+- From the same place, also install the Quick Start package for QEMU (`com.qnx.qnx800.quickstart.qemu`). It is the fastest way to bring up a QNX VM in M0.
+- It is fine if you have not done it yet. In M0 the agent looks at the state of the PC and tells you what to do, step by step.
 
-### 4) 에이전트 CLI 준비
-- Claude Code(`@anthropic-ai/claude-code`)나 Codex CLI(`@openai/codex`) 중 하나 이상을 준비한다.
-- 둘 다 있으면 하나는 구현을, 다른 하나는 리뷰를 맡기면 좋다(§3의 교차 리뷰).
+### 4) Prepare an agent CLI
+- Prepare at least one of Claude Code (`@anthropic-ai/claude-code`) and the Codex CLI (`@openai/codex`).
+- If you have both, it is good to have one do the implementation and the other the review (the cross review of §3).
 
-### 5) 시작
-저장소 루트에서 `claude` 또는 `codex`를 실행하고, 아래 **1번 킥오프 프롬프트**를 붙여넣는다.
+### 5) Start
+Run `claude` or `codex` in the repository root and paste the **kick-off prompt number 1** below.
 
-### 운영 팁
-- **세션 관리:** 마일스톤 하나에 세션 하나를 쓴다. 게이트를 통과하면 세션을 닫고, 다음 마일스톤은 새 세션에서 "이어하기" 프롬프트와 해당 마일스톤 프롬프트를 이어 붙여 시작한다. 컨텍스트가 깨끗할수록 실수가 줄어든다.
-- **승인:** 에이전트가 `sudo`나 `apt`를 요청하면 명령을 읽어보고 승인한다. QNX 로그인과 라이선스 화면은 직접 처리한다.
-- **터미널:** QNX VM, PX4, relay, perception, recorder는 오래 도는 프로세스다. tmux 창을 나눠 띄우게 하면 상태를 보기 쉽다.
-- **중복 확인:** 매일 아침 `scripts/dupcheck.sh`를 돌린다. 2026-12-03 기준으로 QNX를 쓰는 스팟 분사 저장소는 0개였다.
-- **일정:**
-  - 기능 동결: 12/13(일) 12:00
-  - 제출 목표: **12/15(화) 22:00 KST**
-  - 마감: 12/16 04:00 KST
+### Operating tips
+- **Session management:** use one session per milestone. When a gate is passed, close the session, and start the next milestone in a new session with the "continue" prompt followed by the prompt of that milestone. The cleaner the context, the fewer the mistakes.
+- **Approval:** when the agent asks for `sudo` or `apt`, read the command and approve it. Handle the QNX login and licence screens yourself.
+- **Terminals:** the QNX VM, PX4, the relay, perception and the recorder are long-running processes. Having the agent start them in split tmux windows makes the state easy to see.
+- **Duplicate check:** run `scripts/dupcheck.sh` every morning. As of 2026-12-03 there were 0 spot-spraying repositories that used QNX.
+- **Schedule:**
+  - Feature freeze: Sun 12/13 12:00
+  - Submission target: **Tue 12/15 22:00 KST**
+  - Deadline: 12/16 04:00 KST
 
 ---
 
-## 1. 킥오프 프롬프트 (M0: 환경)
+## 1. Kick-off prompt (M0: environment)
 
 ```text
-너는 QNX Global Hackathon 2026 출품작 "SpotOn Drone"의 개발 에이전트다. 마감은 2026-12-16 04:00 KST이고, 우리는 12/15 22:00 KST까지 제출한다.
+You are the development agent of "SpotOn Drone", an entry in the QNX Global Hackathon 2026. The deadline is 2026-12-16 04:00 KST, and we submit by 12/15 22:00 KST.
 
-1. AGENTS.md와 docs/SPEC.md를 처음부터 끝까지 읽어라. 다 읽으면 프로젝트를 5줄 이내로 요약하고, 이해가 안 되거나 서로 모순되는 부분이 있으면 질문 목록으로 정리해라.
-2. 이번 세션에서는 Milestone 0(SPEC §4.0, §11 M0)만 한다. M1 이후 작업은 시작하지 마라.
-3. 먼저 읽기 전용 명령으로 이 PC를 조사해 표로 보여줘라.
-   - Ubuntu 버전
-   - CPU 가상화와 /dev/kvm
-   - NVIDIA 드라이버와 GPU
+1. Read AGENTS.md and docs/SPEC.md from beginning to end. When you have read them, summarise the project in 5 lines or fewer, and put anything you do not understand or that contradicts itself into a list of questions.
+2. In this session do only Milestone 0 (SPEC §4.0, §11 M0). Do not start work on M1 or later.
+3. First investigate this PC with read-only commands and show me a table.
+   - Ubuntu version
+   - CPU virtualisation and /dev/kvm
+   - NVIDIA driver and GPU
    - Python, git, gh, docker, qemu, libvirt/virbr0
-   - ~/qnx800 존재 여부와 qcc 버전
-   - PX4 설치 여부
-   - 디스크 여유 공간
-4. 설치나 설정 변경이 필요하면 목적과 정확한 명령을 묶어서 제안해라. 내가 승인한 뒤에만 실행하고, sudo를 임의로 쓰지 마라.
-5. QNX SDP 설치, myQNX 로그인, 라이선스 수락은 내가 한다. 필요하면 내가 할 일을 단계별로 알려주고 기다려라.
-6. QNX 게스트는 SPEC §4.0의 방법 A(QSTI QEMU 패키지 + mkqnximage --run)로 먼저 띄워라. 30분 안에 안 되면 보고해라. 실제로 쓴 명령은 scripts/run_qnx_vm.sh로 남겨라.
-7. PX4 SIH는 SPEC §4.0의 순서(소스 빌드 → Docker → CI 아티팩트 .deb)대로 시도해라. 문서에서 확인한 명령만 쓰고, 확인한 URL을 docs/progress/M0.md에 적어라. MAVSDK는 SPEC §4.0의 버전 주의를 따라라.
-8. 저장소 골격을 만들어라.
-   - AGENTS.md의 디렉터리 구조
-   - MIT LICENSE(저작권자는 git config user.name)
-   - .gitignore(키트에 있는 파일에 필요한 항목만 추가)
-   - config/spoton.yaml(SPEC §14)
-   - host/.venv와 requirements 파일
-9. M0 게이트 증거 6개(SPEC §4.0)가 모이면 TEMPLATE.md 양식으로 docs/progress/M0.md를 쓰고 커밋한 뒤 멈춰라. 그리고 한국어로 보고해라: 한 일, 증거(명령과 출력 요약), VERIFY 결과, 남은 위험, M1 계획.
+   - Whether ~/qnx800 exists and the qcc version
+   - Whether PX4 is installed
+   - Free disk space
+4. If an installation or a configuration change is needed, propose the purpose and the exact commands together. Run them only after I approve, and do not use sudo on your own.
+5. I do the QNX SDP installation, the myQNX login and the acceptance of the licence. If needed, tell me what I have to do, step by step, and wait.
+6. Bring up the QNX guest first with method A of SPEC §4.0 (the QSTI QEMU package + mkqnximage --run). If it does not work within 30 minutes, report. Leave the commands actually used in scripts/run_qnx_vm.sh.
+7. Try PX4 SIH in the order of SPEC §4.0 (source build → Docker → CI artifact .deb). Use only commands you have checked in the documentation, and write the URLs you checked in docs/progress/M0.md. For MAVSDK, follow the version warning of SPEC §4.0.
+8. Create the repository skeleton.
+   - The directory structure of AGENTS.md
+   - An MIT LICENSE (the copyright holder is git config user.name)
+   - .gitignore (add only the entries you need to the file in the kit)
+   - config/spoton.yaml (SPEC §14)
+   - host/.venv and a requirements file
+9. When the 6 pieces of M0 gate evidence (SPEC §4.0) are gathered, write docs/progress/M0.md in the TEMPLATE.md form, commit, and stop. Then report in Korean: what was done, the evidence (a summary of commands and output), the VERIFY results, the remaining risks, the M1 plan.
 ```
 
 ---
 
-## 2. 마일스톤 프롬프트 (새 세션에서는 "이어하기" 뒤에 붙인다)
+## 2. Milestone prompts (in a new session, append them after "continue")
 
-### M1: 데이터 경로
+### M1: data path
 ```text
-Milestone 1(데이터 경로)을 진행해라. 관련 절: SPEC §4.1, §4.2(골격), §4.7, §5, §6, §11 M1.
+Carry out Milestone 1 (the data path). Relevant sections: SPEC §4.1, §4.2 (skeleton), §4.7, §5, §6, §11 M1.
 
-순서:
-1. host/spoton/mav_relay.py를 만들어라. PX4 GCS 링크와 QNX 게스트 사이를 중계하고, tee 2개를 둔다. PX4가 실제로 어느 포트로 보내는지 먼저 확인해라(ss -ulpn, 패킷 캡처).
-2. third_party/에 mavlink c_library_v2를 넣고 라이선스를 확인해라. 그다음 qnx/bridge의 tel_rx를 만들어라.
-   - MAVLink 파싱
-   - SET_MESSAGE_INTERVAL 요청
-   - 1 Hz HEARTBEAT 송신
-   - 시계 오프셋 추정(§6.4)
-3. qnx/spraysched 골격을 만들어라. executor는 아직 만들지 않는다.
+Order:
+1. Make host/spoton/mav_relay.py. It relays between the PX4 GCS link and the QNX guest, and has 2 tees. First check which port PX4 actually sends to (ss -ulpn, a packet capture).
+2. Put the mavlink c_library_v2 in third_party/ and check its licence. Then build tel_rx of qnx/bridge.
+   - MAVLink parsing
+   - The SET_MESSAGE_INTERVAL request
+   - Sending a 1 Hz HEARTBEAT
+   - Clock offset estimate (§6.4)
+3. Make the skeleton of qnx/spraysched. Do not build the executor yet.
    - name_attach
-   - TEL/DET/HB/CMD/GET_STATUS 처리
-   - seqlock 스냅샷, SPSC 링
-4. bridge의 det_rx와 out_tx(STATUS만)를 만들어라.
-   - 호스트 쪽에는 proto.py와 테스트 송신기(scripts/send_test_det.py)를 만든다.
-   - tests/test_proto.py로 C 구조체 크기와 Python 형식이 일치하는지 검사해라.
-5. 정답 스트림(HIL_STATE_QUATERNION)이 오는지 확인해라. 호버 중 정답 위치와 추정 위치의 차이를 숫자로 남겨라(§6.5).
+   - Handling TEL/DET/HB/CMD/GET_STATUS
+   - The seqlock snapshot, the SPSC ring
+4. Build det_rx and out_tx (STATUS only) of the bridge.
+   - On the host side, make proto.py and a test sender (scripts/send_test_det.py).
+   - Check with tests/test_proto.py that the C struct sizes and the Python formats agree.
+5. Check that the ground-truth stream (HIL_STATE_QUATERNION) arrives. Leave the difference between the ground-truth position and the estimated position during hover as a number (§6.5).
 
-게이트(§11 M1)를 통과하면 docs/progress/M1.md를 쓰고 커밋한 뒤 멈추고 보고해라.
+When the gate (§11 M1) is passed, write docs/progress/M1.md, commit, stop and report.
 ```
 
-### M2: 타이밍 핵심
+### M2: timing core
 ```text
-Milestone 2(타이밍 핵심)를 진행해라. 관련 절: SPEC §4.2, §4.3, §7, §8(1–4), §11 M2.
+Carry out Milestone 2 (the timing core). Relevant sections: SPEC §4.2, §4.3, §7, §8 (1–4), §11 M2.
 
-순서:
-1. qnx/spraysched/plan.c와 plan.h를 OS 의존성 없는 C11로 만들어라.
-   - tests/test_plan.c(§7.6의 8개 테스트)를 호스트 gcc로 통과시켜라.
-   - 테스트가 먼저 실패하는 것을 확인한 다음 구현해라.
-2. qnx/boom 리소스 매니저를 만들어라.
-   - /dev/boom/ctl(devctl), /dev/boom/0..3, /dev/boom/events
-   - shm 가상 레지스터, 50 ms watchdog
-   - qnx/tools/boomctl도 만들어라.
-3. spraysched executor를 만들어라.
-   - 1 ms 펄스 타이머, SPSC 링 소비, plan_step
-   - devctl SET/KEEPALIVE, boom 재연결
-   - 이 경로에서는 malloc, printf, 블로킹 I/O를 쓰지 마라.
-4. bridge out_tx에 EDGE 전송을 추가하고, 호스트에 edges.csv로 받는 최소 수신기를 만들어라.
-5. tests/scenario_const.py를 만들어라. PX4가 const5로 비행하는 동안 가짜 잡초 DET를 주입하고, QNX가 낸 엣지 위치가 오프라인 계산과 2 cm 안에서 맞는지 보여라.
+Order:
+1. Make qnx/spraysched/plan.c and plan.h in C11 with no OS dependency.
+   - Make tests/test_plan.c (the 8 tests of §7.6) pass with host gcc.
+   - Confirm that the tests fail first, and then implement.
+2. Make the qnx/boom resource manager.
+   - /dev/boom/ctl (devctl), /dev/boom/0..3, /dev/boom/events
+   - The shm virtual registers, the 50 ms watchdog
+   - Also make qnx/tools/boomctl.
+3. Make the spraysched executor.
+   - The 1 ms pulse timer, consuming the SPSC ring, plan_step
+   - devctl SET/KEEPALIVE, reconnecting to boom
+   - Do not use malloc, printf or blocking I/O on this path.
+4. Add sending EDGE to bridge out_tx, and make a minimal receiver on the host that writes edges.csv.
+5. Make tests/scenario_const.py. While PX4 flies const5, inject fake weed DET messages and show that the edge positions QNX produced agree with the offline computation to within 2 cm.
 
-게이트를 통과하면 M2.md를 쓰고 커밋한 뒤 보고해라.
+When the gate is passed, write M2.md, commit and report.
 ```
 
-### M3: 처음부터 끝까지
+### M3: end to end
 ```text
-Milestone 3(처음부터 끝까지)을 진행해라. 관련 절: SPEC §4.6, §4.8–§4.11, §10.2, §11 M3.
+Carry out Milestone 3 (end to end). Relevant sections: SPEC §4.6, §4.8–§4.11, §10.2, §11 M3.
 
-순서:
-1. host/spoton/field.py로 밭을 만들어라(seed 고정). 결과는 data/fields/demo01에 둔다.
-2. 인식 경로를 만들어라.
-   - camera.py: 정답 자세로 렌더링하고 추정 자세를 붙인다.
+Order:
+1. Make the field with host/spoton/field.py (fixed seed). Put the result in data/fields/demo01.
+2. Make the perception path.
+   - camera.py: render with the ground-truth pose and attach the estimated pose.
    - detector_hsv.py
-   - perception.py: 별도 프로세스, DET/HB 전송, Rerun 로그
-3. mission.py: profile 비행(const3/5/7, step, ramp)
-4. recorder.py(Rerun 실시간 화면 포함), evaluator.py(plant 모델과 §10.2 지표 전부), report.py
-5. scripts/run_demo.sh --profile const5 하나로 PX4 → relay → perception → recorder → 비행 → 평가가 끝까지 돌게 해라.
+   - perception.py: a separate process, sending DET/HB, Rerun logging
+3. mission.py: profile flights (const3/5/7, step, ramp)
+4. recorder.py (including the Rerun live view), evaluator.py (the plant model and all the metrics of §10.2), report.py
+5. Make one command, scripts/run_demo.sh --profile const5, run PX4 → relay → perception → recorder → flight → evaluation to the end.
 
-게이트:
-- const5 run 하나의 metrics.json(세 bank)
-- full의 hit_rate ≥ 0.9
-- Rerun 스크린샷
+Gate:
+- The metrics.json of one const5 run (three banks)
+- hit_rate of full at least 0.9
+- A Rerun screenshot
 
-목표에 못 미치면 원인을 인식 오차와 타이밍 오차로 나눠 보고해라.
+If the target is not met, report the cause split into perception error and timing error.
 ```
 
-### M4: 안전, QNX 기술, 실험
+### M4: safety, QNX technology, experiments
 ```text
-Milestone 4(안전, QNX 기술, 실험)를 진행해라. 관련 절: SPEC §4.3(권한), §4.4, §4.5, §8, §9, §10, §11 M4.
+Carry out Milestone 4 (safety, QNX technology, experiments). Relevant sections: SPEC §4.3 (permissions), §4.4, §4.5, §8, §9, §10, §11 M4.
 
-순서:
-1. SLM 설정(qnx/slm/spoton-slm.xml)으로 boom → spraysched → bridge 순서로 띄우고, 죽으면 재시작하게 해라.
-   - SDP 8.0 SLM 문서에서 재시작 문법을 확인하고 URL을 남겨라.
-   - 재시작이 안 되면 spotsup으로 대체하자고 제안해라.
-2. §8의 failsafe를 전부 구현하고, 평가기가 불변식을 자동으로 검사하게 해라.
-3. 최소 권한을 적용해라.
-   - boom을 non-root로 실행(procmgr_ability)
-   - 경로 권한 0660/0640
-   - 권한 거부 시연 로그
-4. 고장 주입 도구를 만들어라.
-   - bridge의 det_rx를 SCHED_SPORADIC으로 바꾼다.
-   - qnx/tools/cpuhog(시간 제한 필수)
-   - host의 detflood.py
+Order:
+1. With the SLM configuration (qnx/slm/spoton-slm.xml), start boom → spraysched → bridge in that order and make them restart when they die.
+   - Check the restart syntax in the SDP 8.0 SLM documentation and leave the URL.
+   - If restart does not work, propose replacing it with spotsup.
+2. Implement all the failsafes of §8 and make the evaluator check the invariant automatically.
+3. Apply least privilege.
+   - Run boom as non-root (procmgr_ability)
+   - Path permissions 0660/0640
+   - A log of the permission-denied demo
+4. Make the fault-injection tools.
+   - Change det_rx of the bridge to SCHED_SPORADIC.
+   - qnx/tools/cpuhog (a time limit is mandatory)
+   - detflood.py on the host
    - scripts/fault.sh: kill-boom, kill-sched, kill-bridge, kill-perception, cpuhog
-5. scripts/run_experiments.py --suite core와 --suite faults로 E1–E8을 실행하고, experiments/summary/에 JSON과 그림을 남겨라.
+5. Run E1–E8 with scripts/run_experiments.py --suite core and --suite faults, and leave JSON and figures in experiments/summary/.
 
-보고 규칙(SPEC §10.4)을 지켜라. OS 지연 분포나 QNX 성능 수치는 어디에도 쓰지 마라. 게이트를 통과하면 M4.md를 쓰고 커밋한 뒤 보고해라.
+Follow the reporting rules (SPEC §10.4). Do not write OS latency distributions or QNX performance figures anywhere. When the gate is passed, write M4.md, commit and report.
 ```
 
-### M5: 마감 품질
+### M5: finish quality
 ```text
-Milestone 5(마감 품질)를 진행해라. 관련 절: SPEC §9, §13.1, §11 M5.
+Carry out Milestone 5 (finish quality). Relevant sections: SPEC §9, §13.1, §11 M5.
 
-1. README.md(영문)를 §13.1 골격대로 써라. QNX evidence 표는 실제 파일:함수로 채우고, 각 항목이 정말 그 함수에 있는지 grep으로 확인해라.
-2. 아키텍처 그림(SVG/PNG)과 결과 그림을 docs/media/에 넣어라.
-3. 깨끗한 클론에서 검증해라. /tmp에 새로 clone한 뒤 README 절차만으로 QNX 빌드, 배포, 데모 1회가 되는지 확인하고 로그를 남겨라.
-4. 시간이 남으면 COULD 항목을 NN 검출기 → secpol → codelab 초안 순서로 제안만 해라. 진행은 내가 승인한 뒤에 한다.
+1. Write README.md (English) following the outline of §13.1. Fill the QNX evidence table with real file:function entries, and check with grep that each item is really in that function.
+2. Put the architecture figure (SVG/PNG) and the result figures in docs/media/.
+3. Verify from a clean clone. Clone afresh into /tmp, check that the QNX build, the deployment and one demo run work with the README's steps alone, and leave the log.
+4. If time is left, only propose the COULD items in the order NN detector → secpol → codelab draft. Proceed only after I approve.
 
-기능 동결은 12/13 12:00 KST다. 그 뒤로는 버그 수정과 문서만 한다. 게이트를 통과하면 M5.md를 쓰고 커밋한 뒤 보고해라.
+The feature freeze is 12/13 12:00 KST. After that, only bug fixes and documents. When the gate is passed, write M5.md, commit and report.
 ```
 
-### M6: 영상과 제출 준비
+### M6: video and submission preparation
 ```text
-Milestone 6(영상과 제출 준비)을 진행해라. 관련 절: SPEC §13.2–§13.4.
+Carry out Milestone 6 (video and submission preparation). Relevant sections: SPEC §13.2–§13.4.
 
-1. docs/video/에 영상 대본(영어, 2:50 이내)과 장면별 촬영 체크리스트를 써라. 장면마다 화면 배치, 실행할 명령, 보여줄 지표, 내레이션 문장, 예상 초를 적는다.
-2. 각 장면을 명령 하나로 재현하는 촬영용 스크립트 scripts/demo_scene_*.sh를 만들어라.
-3. docs/devpost.md에 Devpost 설명 초안(영어)을 써라.
+1. In docs/video/, write the video script (English, within 2:50) and a filming checklist for each scene. For each scene, write the screen layout, the commands to run, the metrics to show, the narration sentences and the expected seconds.
+2. Make filming scripts scripts/demo_scene_*.sh that reproduce each scene with one command.
+3. Write the Devpost description draft (English) in docs/devpost.md.
    - Inspiration / What it does / How we built it / Challenges / Accomplishments / What we learned / What's next
-   - Built with 목록
-4. §13.4 제출 체크리스트를 하나씩 실제로 검사하고, 결과를 표로 보고해라.
+   - The Built with list
+4. Check the submission checklist of §13.4 one item at a time for real, and report the result in a table.
 
-YouTube 업로드와 Devpost 제출 버튼은 내가 누른다.
+I press the YouTube upload and the Devpost submit buttons.
 ```
 
 ---
 
-## 3. 상황별 프롬프트
+## 3. Prompts for particular situations
 
-### 이어하기 (새 세션의 첫 메시지)
+### Continue (the first message of a new session)
 ```text
-AGENTS.md와 docs/SPEC.md를 읽어라. 그다음 docs/progress/의 가장 최근 보고서와 git log -n 15를 확인해라. 현재 마일스톤, 통과한 게이트 항목, 남은 항목을 5줄로 요약한 뒤 남은 항목부터 이어서 해라.
+Read AGENTS.md and docs/SPEC.md. Then look at the latest report in docs/progress/ and git log -n 15. Summarise in 5 lines the current milestone, the gate items passed and the items left, and then continue from the items left.
 ```
 
-### 막혔을 때
+### When stuck
 ```text
-지금 막힌 문제를 정리해라: 증상, 재현 명령, 지금까지 시도한 것, 가능한 원인 가설 3개와 각각을 확인하는 방법.
-그다음 SPEC §12에서 해당하는 대안을 찾아, 전환하는 데 드는 시간과 잃는 것을 비교하고 하나를 추천해라. 내가 고르기 전에는 대안으로 전환하지 마라.
+Sort out the problem that is blocking you now: the symptom, the reproduction command, what you have tried so far, 3 possible-cause hypotheses and how to check each.
+Then find the matching alternative in SPEC §12, compare the time needed to switch and what is lost, and recommend one. Do not switch to the alternative before I choose.
 ```
 
-### 목표에 못 미칠 때
+### When a target is missed
 ```text
-목표에 못 미친 지표를 숨기지 말고 표로 보고해라(목표, 측정값, run 수).
-로그를 근거로 원인을 인식 오차와 타이밍 오차로 나눠 분석하고, 개선안 2개를 예상 효과와 소요 시간과 함께 제시해라. 목표값을 바꿔야 한다면 이유를 docs/progress에 남겨라.
+Do not hide the metrics that missed their targets; report them in a table (the target, the measured value, the number of runs).
+Based on the logs, analyse the cause split into perception error and timing error, and give 2 improvement proposals with their expected effect and the time they need. If a target value has to be changed, leave the reason in docs/progress.
 ```
 
-### 교차 리뷰 (Claude Code로 만들었으면 Codex에게, 반대도 마찬가지)
+### Cross review (if it was built with Claude Code, give it to Codex, and the other way round)
 ```text
-이 저장소는 QNX 8.0 해커톤 출품작 SpotOn Drone이다. AGENTS.md와 docs/SPEC.md를 읽고 최근 변경(git log -p -n 10)을 리뷰해라.
-수정하지 말고, 찾은 문제마다 파일:줄, 근거, 심각도(높음/중간/낮음), 고칠 방법을 표로 보고해라.
+This repository is SpotOn Drone, an entry in the QNX 8.0 hackathon. Read AGENTS.md and docs/SPEC.md and review the recent changes (git log -p -n 10).
+Do not modify anything; for each problem you find, report in a table the file:line, the evidence, the severity (high/medium/low) and how to fix it.
 
-중점적으로 볼 것:
-1. 실시간 경로(executor, plan.c, boom devctl)의 블로킹 호출, 동적 할당, 경쟁 조건, 우선순위 설정 실수
-2. spoton_proto.h와 proto.py의 불일치, 엔디언, 패킹
-3. 좌표계와 부호(SPEC §6), 단위 실수
-4. failsafe 불변식(SPEC §8)이 깨질 수 있는 경로
-5. 라이선스 규칙 위반 표현(QNX 성능 수치, 리눅스 비교), 커밋하면 안 되는 파일
+Look especially at:
+1. Blocking calls, dynamic allocation, race conditions and priority-setting mistakes on the real-time path (executor, plan.c, boom devctl)
+2. Mismatches between spoton_proto.h and proto.py, endianness, packing
+3. Coordinate frames and signs (SPEC §6), unit mistakes
+4. Paths on which the failsafe invariant (SPEC §8) could be broken
+5. Expressions that break the licence rule (QNX performance figures, comparison with Linux), and files that must not be committed
 ```
 
-### 비슷한 프로젝트가 나왔을 때
+### When a similar project appears
 ```text
-scripts/dupcheck.sh에서 새로 나온 저장소 <URL>을 조사해라: README, 첫 커밋 날짜, QNX 사용 여부, 기능.
-우리 프로젝트와 겹치는 점과 다른 점을 표로 정리하고, README와 영상에서 강조할 차별점 3개를 제안해라. 판단이 어려우면 사실만 보고해라.
+Investigate the newly found repository <URL> from scripts/dupcheck.sh: its README, the date of its first commit, whether it uses QNX, its features.
+Put what overlaps with our project and what differs in a table, and propose 3 points of difference to stress in the README and the video. If it is hard to judge, report only the facts.
 ```
 
-### 제출 직전 점검
+### Check just before submission
 ```text
-제출 직전 점검을 해라. 고칠 것이 있으면 내가 승인한 뒤에 고친다.
-1. SPEC §13.4 체크리스트를 하나씩 실제 명령으로 검사한다.
-2. git ls-files에서 QNX SDP, VM 이미지, 라이선스 키처럼 커밋하면 안 되는 파일을 찾는다.
-3. README와 docs 전체에서 'latency', 'jitter', 'Linux', 'faster than' 같은 표현을 찾아 라이선스 규칙 위반인지 판단한다.
-4. README의 모든 링크와 명령이 실제로 동작하는지 확인한다.
-5. 결과 표의 숫자가 experiments/summary의 JSON과 일치하는지 대조한다.
-결과를 통과/실패 표로 보고해라.
+Do the check just before submission. If there is anything to fix, fix it after I approve.
+1. Check the checklist of SPEC §13.4 one item at a time with real commands.
+2. In git ls-files, look for files that must not be committed, such as the QNX SDP, VM images and licence keys.
+3. In the README and all of docs, look for expressions such as 'latency', 'jitter', 'Linux' and 'faster than', and judge whether they break the licence rule.
+4. Check that every link and command in the README really works.
+5. Compare the numbers in the results table with the JSON in experiments/summary.
+Report the result in a pass/fail table.
 ```
 
 ---
 
-## 4. 사람이 직접 할 일
-- [ ] GitHub 저장소 만들기(제출 전 공개)
-- [ ] QNX SDP 8.0 설치와 라이선스
-- [ ] 에이전트의 sudo/apt 요청을 읽고 승인
-- [ ] 매일 `scripts/dupcheck.sh` 결과 확인
-- [ ] 영상 녹화(OBS), 내레이션, YouTube 공개 업로드
-- [ ] Devpost 작성과 제출(목표 12/15 22:00 KST)
+## 4. What a person does personally
+- [ ] Create the GitHub repository (public before submission)
+- [ ] Install QNX SDP 8.0 and the licence
+- [ ] Read and approve the agent's sudo/apt requests
+- [ ] Check the result of `scripts/dupcheck.sh` every day
+- [ ] Record the video (OBS), the narration, and a public YouTube upload
+- [ ] Write the Devpost entry and submit it (target 12/15 22:00 KST)
