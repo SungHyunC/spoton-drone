@@ -3,9 +3,9 @@
     #root {
       position: absolute;
       inset: 0;
-      background: #101214;
-      color: #eceff1;
-      font-family: Inter, sans-serif;
+      background: #f2ede2;
+      color: #1f261d;
+      font-family: Lato, sans-serif;
       overflow: hidden;
     }
     #ec-all {
@@ -20,6 +20,7 @@
       font-weight: 900;
       line-height: 160px;
       letter-spacing: -0.02em;
+      font-family: "Playfair Display", serif;
     }
     #ec-url {
       position: absolute;
@@ -37,7 +38,7 @@
       width: 1600px;
       font-size: 32px;
       line-height: 48px;
-      color: #c6ccd1;
+      color: #3b4538;
     }
     #ec-event {
       position: absolute;
@@ -45,7 +46,7 @@
       top: 900px;
       font-size: 30px;
       line-height: 40px;
-      color: #9aa4ab;
+      color: #5c6658;
     }
   </style>
   <div id="root" data-composition-id="endcard" data-width="1920" data-height="1080">
@@ -62,7 +63,7 @@
   <script>
     (function () {
       const tl = gsap.timeline({ paused: true });
-      tl.fromTo("#ec-all", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 0);
+      tl.fromTo("#ec-all", { clipPath: "inset(0% 100% 0% 0%)" }, { clipPath: "inset(0% 0% 0% 0%)", duration: 0.45, ease: "power2.inOut" }, 0);
       tl.fromTo("#ec-lines", { opacity: 0 }, { opacity: 1, duration: 0.4, ease: "power2.out" }, 0.5);
       tl.fromTo("#ec-event", { opacity: 0 }, { opacity: 1, duration: 0.4, ease: "power2.out" }, 0.8);
       window.__timelines["endcard"] = tl;

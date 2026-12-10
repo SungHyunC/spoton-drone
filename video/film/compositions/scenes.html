@@ -3,9 +3,9 @@
     #root {
       position: absolute;
       inset: 0;
-      background: #101214;
-      color: #eceff1;
-      font-family: Inter, sans-serif;
+      background: #f2ede2;
+      color: #1f261d;
+      font-family: Lato, sans-serif;
       overflow: hidden;
     }
     #sc-all {
@@ -19,6 +19,7 @@
       font-size: 42px;
       font-weight: 700;
       line-height: 50px;
+      font-family: "Playfair Display", serif;
     }
     .sc-head {
       position: absolute;
@@ -36,7 +37,7 @@
     .sc-tag {
       font-size: 22px;
       line-height: 28px;
-      color: #9aa4ab;
+      color: #5c6658;
     }
     #sc-crop {
       position: absolute;
@@ -45,7 +46,7 @@
       width: 860px;
       height: 350px;
       overflow: hidden;
-      border: 1px solid #262b30;
+      border: 1px solid #d6cdb9;
     }
     #sc-drone {
       position: absolute;
@@ -60,8 +61,8 @@
       top: 186px;
       width: 860px;
       height: 350px;
-      background: #16191c;
-      border: 1px solid #262b30;
+      background: #e7e0d0;
+      border: 1px solid #d6cdb9;
     }
     #sc-belt {
       position: absolute;
@@ -76,7 +77,7 @@
       width: 860px;
       font-size: 26px;
       line-height: 36px;
-      color: #c6ccd1;
+      color: #3b4538;
     }
     #sc-lines {
       position: absolute;
@@ -91,15 +92,15 @@
       top: 700px;
       width: 800px;
       height: 140px;
-      background: #16191c;
-      border: 1px solid #262b30;
+      background: #e7e0d0;
+      border: 1px solid #d6cdb9;
       text-align: center;
     }
     #sc-core-l {
       margin-top: 20px;
       font-size: 24px;
       line-height: 30px;
-      color: #9aa4ab;
+      color: #5c6658;
     }
     #sc-core-p {
       margin-top: 10px;
@@ -114,7 +115,7 @@
       font-family: "JetBrains Mono", monospace;
       font-size: 22px;
       line-height: 28px;
-      color: #c6ccd1;
+      color: #3b4538;
     }
   </style>
   <div id="root" data-composition-id="scenes" data-width="1920" data-height="1080">
@@ -151,8 +152,8 @@
         Belt simulator with an encoder, 1 to 3 m/s<br />8 air jets, valve lag 4 / 3 ms (assumed)
       </div>
       <svg id="sc-lines" viewBox="0 0 1920 1080">
-        <path id="sc-line-l" d="M 510 640 L 510 670 L 760 670 L 760 700" fill="none" stroke="#5e6870" stroke-width="2" />
-        <path id="sc-line-r" d="M 1410 640 L 1410 670 L 1160 670 L 1160 700" fill="none" stroke="#5e6870" stroke-width="2" />
+        <path id="sc-line-l" d="M 510 640 L 510 670 L 760 670 L 760 700" fill="none" stroke="#9a917d" stroke-width="2" />
+        <path id="sc-line-r" d="M 1410 640 L 1410 670 L 1160 670 L 1160 700" fill="none" stroke="#9a917d" stroke-width="2" />
       </svg>
       <div class="sc-cfg" id="sc-cfg-l" style="left: 250px">config/spoton.yaml</div>
       <div class="sc-cfg" id="sc-cfg-r" style="left: 1430px">config/sorter.yaml</div>
@@ -178,14 +179,14 @@
       const tl = gsap.timeline({ paused: true });
       // the sorter record from its start, at half speed
       tl.to(clock, { t: DUR, duration: DUR, ease: "none", onUpdate: () => belt.draw(clock.t * 0.5) }, 0);
-      tl.fromTo("#sc-all", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 0);
+      tl.fromTo("#sc-all", { clipPath: "inset(0% 100% 0% 0%)" }, { clipPath: "inset(0% 0% 0% 0%)", duration: 0.45, ease: "power2.inOut" }, 0);
       tl.fromTo(["#sc-facts-l", "#sc-facts-r"], { opacity: 0 }, { opacity: 1, duration: 0.4, stagger: 0.15, ease: "power2.out" }, 1.2);
       for (const id of ["#sc-line-l", "#sc-line-r"]) {
         tl.fromTo(id, { strokeDasharray: 420, strokeDashoffset: 420 }, { strokeDashoffset: 0, duration: 0.45, ease: "power2.inOut" }, 6.4);
       }
       tl.fromTo(["#sc-cfg-l", "#sc-cfg-r"], { opacity: 0 }, { opacity: 1, duration: 0.3, ease: "power2.out" }, 6.7);
       tl.fromTo("#sc-core", { opacity: 0 }, { opacity: 1, duration: 0.4, ease: "power2.out" }, 6.8);
-      tl.to("#sc-all", { opacity: 0, filter: "blur(8px)", duration: 0.15, ease: "power2.in" }, DUR - 0.15);
+      tl.to("#sc-all", { clipPath: "inset(0% 0% 0% 100%)", duration: 0.15, ease: "power3.in" }, DUR - 0.15);
       belt.draw(0);
       window.__timelines["scenes"] = tl;
     })();

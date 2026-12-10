@@ -8,15 +8,17 @@ TIME:    174.0 s x 24 = 4,176 frames. Hard limit of the rules: under 180 s.
 SOUND:   none, on purpose: the rules forbid copyrighted music and the first video had none.
          Every spoken line is a caption.
 
-LOOK:    the product's own medium: a graphite engineering console.
-         ground #101214 flat; panels #16191C with a 1 px #262B30 edge; ink #ECEFF1,
-         secondary #9AA4AB, tertiary #5E6870.
-         Only the three trigger modes carry colour, and the same colour everywhere
-         (footage, belt panels, bars, terminal): full #57D46F, distance #F2A33A, time #F2645A.
-         One attention colour, #FFD60A, only for a missed target or a fault being pointed at.
-         Type: Inter 900 for the title (168 px), Inter 700 for scene titles (38-44 px),
-         Inter 400 for body and captions (40 px); JetBrains Mono for terminal and code
-         (18-26 px; terminal lines are a stream, not meant to be read word by word).
+LOOK:    (redesign branch) a field notebook: warm paper, dark ink, serif headings; the
+         guest's screens and the recorded footage stay dark, like photos pasted in.
+         ground #F2EDE2 flat; panels #E7E0D0 with a 1 px #D6CDB9 edge; ink #1F261D,
+         secondary #3B4538, tertiary #5C6658.
+         The three trigger modes keep their colours where they fill (footage, belt panels,
+         bars, terminal): full #57D46F, distance #F2A33A, time #F2645A; as text on paper they
+         are darkened to #23813A, #A8650D and #B83A30. Attention #9A6F00 on paper,
+         #FFD60A on the dark panels.
+         Type: Playfair Display for the title and scene titles (36 px and up), Lato for body
+         and captions (40 px, ink on paper at 92 %); JetBrains Mono for terminal and code.
+         BANNED: graphite grounds, blur swaps between scenes.
 OBJECTS: belt = dark rubber #37393B with metal rails #8E9498; good items orange discs,
          defects green discs (as data/fields/belt_*/ortho.png draws them); ejector bar =
          black bar with 8 round nozzles that light in the bank's colour while open;
@@ -24,7 +26,8 @@ OBJECTS: belt = dark rubber #37393B with metal rails #8E9498; good items orange 
          and guest terminal, cropped, untouched.
 MOTION:  arrivals expo.out 0.5 s, exits power2.in 0.2 s, diagram strokes power2.inOut 0.45 s;
          data playback is linear in run time (0.5x for the sorter, said on screen).
-         Scene seams: blur swap (0.15 s) between text scenes, hard cut into footage.
+         Scene seams: a wipe from left to right, the way the track moves (in 0.45 s
+         power2.inOut, out 0.15 s power3.in), hard cut into footage.
 
 SHOTS (film seconds; compositions/<id>.html, captions in tools/build_captions.py):
   s01   0.0-  4.5  title

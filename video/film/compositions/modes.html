@@ -3,9 +3,9 @@
     #root {
       position: absolute;
       inset: 0;
-      background: #101214;
-      color: #eceff1;
-      font-family: Inter, sans-serif;
+      background: #f2ede2;
+      color: #1f261d;
+      font-family: Lato, sans-serif;
       overflow: hidden;
     }
     #md-all {
@@ -19,6 +19,7 @@
       font-size: 42px;
       font-weight: 700;
       line-height: 50px;
+      font-family: "Playfair Display", serif;
     }
     #md-sub {
       position: absolute;
@@ -26,7 +27,7 @@
       top: 106px;
       font-size: 28px;
       line-height: 34px;
-      color: #9aa4ab;
+      color: #5c6658;
     }
     #md-canvas {
       position: absolute;
@@ -48,7 +49,7 @@
     .md-rule {
       font-size: 24px;
       line-height: 29px;
-      color: #9aa4ab;
+      color: #5c6658;
       margin-top: 4px;
     }
     .md-top {
@@ -58,7 +59,7 @@
       text-align: center;
       font-size: 26px;
       line-height: 32px;
-      color: #c6ccd1;
+      color: #3b4538;
     }
     .md-out {
       position: absolute;
@@ -78,14 +79,14 @@
     #md-speed-l {
       font-size: 28px;
       line-height: 34px;
-      color: #9aa4ab;
+      color: #5c6658;
     }
     #md-bar {
       position: relative;
       width: 360px;
       height: 14px;
       margin-top: 10px;
-      background: #262b30;
+      background: #d9d1bf;
     }
     #md-bar-fill {
       position: absolute;
@@ -114,20 +115,20 @@
       <div class="md-top" id="md-cam" style="left: 360px">camera: one, for all three</div>
       <div class="md-top" id="md-valves" style="left: 1160px">valves: one per mode</div>
       <div class="md-lab" id="md-lab0" style="top: 292px">
-        <div class="md-mode" style="color: #57d46f">full</div>
+        <div class="md-mode" style="color: #23813a">full</div>
         <div class="md-rule">SpotOn: predicts where the jet lands</div>
       </div>
       <div class="md-lab" id="md-lab1" style="top: 512px">
-        <div class="md-mode" style="color: #f2a33a">distance</div>
+        <div class="md-mode" style="color: #a8650d">distance</div>
         <div class="md-rule">a fixed lead, tuned for one speed</div>
       </div>
       <div class="md-lab" id="md-lab2" style="top: 732px">
-        <div class="md-mode" style="color: #f2645a">time</div>
+        <div class="md-mode" style="color: #b83a30">time</div>
         <div class="md-rule">a timer set when the camera sees it</div>
       </div>
-      <div class="md-out" id="md-out0" style="top: 236px; color: #57d46f">on target</div>
-      <div class="md-out" id="md-out1" style="top: 456px; color: #f2a33a">a little early</div>
-      <div class="md-out" id="md-out2" style="top: 676px; color: #ffd60a">too early: missed</div>
+      <div class="md-out" id="md-out0" style="top: 236px; color: #23813a">on target</div>
+      <div class="md-out" id="md-out1" style="top: 456px; color: #a8650d">a little early</div>
+      <div class="md-out" id="md-out2" style="top: 676px; color: #9a6f00">too early: missed</div>
     </div>
   </div>
   <script>
@@ -170,12 +171,12 @@
       const clock = { t: 0 };
       const tl = gsap.timeline({ paused: true });
       tl.to(clock, { t: DUR, duration: DUR, ease: "none", onUpdate: () => render(clock.t) }, 0);
-      tl.fromTo("#md-all", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 0);
+      tl.fromTo("#md-all", { clipPath: "inset(0% 100% 0% 0%)" }, { clipPath: "inset(0% 0% 0% 0%)", duration: 0.45, ease: "power2.inOut" }, 0);
       for (let i = 0; i < 3; i++) {
         const pass = track.lanes[i].shots[1].pass;
         tl.fromTo("#md-out" + i, { opacity: 0 }, { opacity: 1, duration: 0.3, ease: "power2.out" }, pass + 0.05);
       }
-      tl.to("#md-all", { opacity: 0, filter: "blur(8px)", duration: 0.15, ease: "power2.in" }, DUR - 0.15);
+      tl.to("#md-all", { clipPath: "inset(0% 0% 0% 100%)", duration: 0.15, ease: "power3.in" }, DUR - 0.15);
       render(0);
       window.__timelines["modes"] = tl;
     })();

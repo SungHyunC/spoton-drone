@@ -3,9 +3,9 @@
     #root {
       position: absolute;
       inset: 0;
-      background: #101214;
-      color: #eceff1;
-      font-family: Inter, sans-serif;
+      background: #f2ede2;
+      color: #1f261d;
+      font-family: Lato, sans-serif;
       overflow: hidden;
     }
     #pb-all {
@@ -19,6 +19,7 @@
       font-size: 42px;
       font-weight: 700;
       line-height: 50px;
+      font-family: "Playfair Display", serif;
     }
     #pb-canvas {
       position: absolute;
@@ -31,7 +32,7 @@
       position: absolute;
       font-size: 28px;
       line-height: 34px;
-      color: #c6ccd1;
+      color: #3b4538;
     }
     .pb-c {
       width: 240px;
@@ -46,14 +47,14 @@
     #pb-speed-l {
       font-size: 28px;
       line-height: 34px;
-      color: #9aa4ab;
+      color: #5c6658;
     }
     #pb-bar {
       position: relative;
       width: 360px;
       height: 14px;
       margin-top: 10px;
-      background: #262b30;
+      background: #d9d1bf;
     }
     #pb-bar-fill {
       position: absolute;
@@ -91,8 +92,8 @@
       <div class="pb-lab pb-c" id="pb-cam" style="left: 300px; top: 370px">camera</div>
       <div class="pb-lab pb-c" id="pb-valve" style="left: 1260px; top: 370px">valve</div>
       <div class="pb-lab" id="pb-timer" style="left: 1170px; top: 674px">timer</div>
-      <div class="pb-out" id="pb-out-b" style="color: #f2645a">on target, at this speed</div>
-      <div class="pb-out" id="pb-out-c" style="color: #f2645a">too early: the jet landed before the target arrived</div>
+      <div class="pb-out" id="pb-out-b" style="color: #b83a30">on target, at this speed</div>
+      <div class="pb-out" id="pb-out-c" style="color: #b83a30">too early: the jet landed before the target arrived</div>
     </div>
   </div>
   <script>
@@ -134,13 +135,13 @@
       const clock = { t: 0 };
       const tl = gsap.timeline({ paused: true });
       tl.to(clock, { t: DUR, duration: DUR, ease: "none", onUpdate: () => render(clock.t) }, 0);
-      tl.fromTo("#pb-all", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 0);
+      tl.fromTo("#pb-all", { clipPath: "inset(0% 100% 0% 0%)" }, { clipPath: "inset(0% 0% 0% 0%)", duration: 0.45, ease: "power2.inOut" }, 0);
       tl.fromTo("#pb-timer", { opacity: 0 }, { opacity: 1, duration: 0.3, ease: "power2.out" }, 6.4);
       tl.fromTo("#pb-out-b", { opacity: 0 }, { opacity: 1, duration: 0.3, ease: "power2.out" }, passB + 0.05);
       tl.to("#pb-out-b", { opacity: 0, duration: 0.2, ease: "power2.in" }, 12.0);
       // the timer fires while the target is still far upstream; the ring marks the miss as it passes
       tl.fromTo("#pb-out-c", { opacity: 0 }, { opacity: 1, duration: 0.3, ease: "power2.out" }, shots[2].off + 0.1);
-      tl.to("#pb-all", { opacity: 0, filter: "blur(8px)", duration: 0.15, ease: "power2.in" }, DUR - 0.15);
+      tl.to("#pb-all", { clipPath: "inset(0% 0% 0% 100%)", duration: 0.15, ease: "power3.in" }, DUR - 0.15);
       render(0);
       window.__timelines["problem"] = tl;
     })();

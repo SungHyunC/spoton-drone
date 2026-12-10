@@ -3,9 +3,9 @@
     #root {
       position: absolute;
       inset: 0;
-      background: #101214;
-      color: #eceff1;
-      font-family: Inter, sans-serif;
+      background: #f2ede2;
+      color: #1f261d;
+      font-family: Lato, sans-serif;
       overflow: hidden;
     }
     #wq-p1,
@@ -20,13 +20,14 @@
       font-size: 42px;
       font-weight: 700;
       line-height: 50px;
+      font-family: "Playfair Display", serif;
     }
     .wq-box {
       position: absolute;
       top: 250px;
       height: 130px;
-      background: #16191c;
-      border: 1px solid #2f353b;
+      background: #e7e0d0;
+      border: 1px solid #cbc2ad;
       padding: 18px 24px;
     }
     .wq-bn {
@@ -38,7 +39,7 @@
     .wq-bs {
       font-size: 23px;
       line-height: 30px;
-      color: #9aa4ab;
+      color: #5c6658;
       margin-top: 6px;
     }
     #wq-svg {
@@ -52,7 +53,7 @@
       position: absolute;
       font-size: 26px;
       line-height: 32px;
-      color: #c6ccd1;
+      color: #3b4538;
     }
     .wq-mono {
       font-family: "JetBrains Mono", monospace;
@@ -61,7 +62,7 @@
       position: absolute;
       left: 180px;
       top: 400px;
-      color: #ffd60a;
+      color: #9a6f00;
       font-size: 28px;
       line-height: 34px;
       font-weight: 700;
@@ -87,10 +88,10 @@
       width: 1640px;
       font-size: 26px;
       line-height: 36px;
-      color: #9aa4ab;
+      color: #5c6658;
     }
     #wq-ref b {
-      color: #eceff1;
+      color: #1f261d;
       font-family: "JetBrains Mono", monospace;
       font-weight: 400;
     }
@@ -102,7 +103,7 @@
     }
     .wq-row {
       height: 70px;
-      border-top: 1px solid #262b30;
+      border-top: 1px solid #d6cdb9;
       padding-top: 7px;
     }
     .wq-f {
@@ -113,7 +114,7 @@
       font-family: "JetBrains Mono", monospace;
       font-size: 19px;
       line-height: 26px;
-      color: #9aa4ab;
+      color: #5c6658;
     }
     #wq-term {
       position: absolute;
@@ -150,7 +151,7 @@
       width: 620px;
       font-size: 24px;
       line-height: 32px;
-      color: #9aa4ab;
+      color: #5c6658;
     }
   </style>
   <div id="root" data-composition-id="whyqnx" data-width="1920" data-height="1080">
@@ -166,18 +167,18 @@
       </div>
       <svg id="wq-svg" viewBox="0 0 1920 1080">
         <line id="wq-link" x1="540" y1="315" x2="1060" y2="315" stroke="#c6ccd1" stroke-width="4" />
-        <line id="wq-x1" x1="170" y1="240" x2="510" y2="390" stroke="#ffd60a" stroke-width="6" />
-        <line id="wq-x2" x1="510" y1="240" x2="170" y2="390" stroke="#ffd60a" stroke-width="6" />
+        <line id="wq-x1" x1="170" y1="240" x2="510" y2="390" stroke="#c99a00" stroke-width="6" />
+        <line id="wq-x2" x1="510" y1="240" x2="170" y2="390" stroke="#c99a00" stroke-width="6" />
       </svg>
       <div class="wq-l wq-mono" id="wq-link-l" style="left: 590px; top: 268px">an open file on /dev/boom</div>
-      <div class="wq-l" id="wq-kernel" style="left: 590px; top: 332px; color: #eceff1">the kernel closes it</div>
+      <div class="wq-l" id="wq-kernel" style="left: 590px; top: 332px; color: #1f261d">the kernel closes it</div>
       <div id="wq-kill">killed, however it dies</div>
       <div class="wq-nz wq-on" id="wq-n0" style="left: 1100px"></div>
       <div class="wq-nz wq-on" id="wq-n1" style="left: 1210px"></div>
       <div class="wq-nz wq-on" id="wq-n2" style="left: 1320px"></div>
       <div class="wq-nz wq-on" id="wq-n3" style="left: 1430px"></div>
       <div class="wq-l" id="wq-valves" style="left: 1100px; top: 540px">valves, open while it sprays</div>
-      <div class="wq-l" id="wq-shut" style="left: 1100px; top: 580px; color: #eceff1; font-weight: 700">
+      <div class="wq-l" id="wq-shut" style="left: 1100px; top: 580px; color: #1f261d; font-weight: 700">
         the close handler shuts them all at once
       </div>
       <div id="wq-ref">
@@ -220,7 +221,7 @@ bridge      status    20f</div>
       const DUR = 16.0;
       const P2 = 7.5;
       const tl = gsap.timeline({ paused: true });
-      tl.fromTo("#wq-p1", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 0);
+      tl.fromTo("#wq-p1", { clipPath: "inset(0% 100% 0% 0%)" }, { clipPath: "inset(0% 0% 0% 0%)", duration: 0.45, ease: "power2.inOut" }, 0);
       tl.fromTo(["#wq-x1", "#wq-x2"], { opacity: 0 }, { opacity: 1, duration: 0.12, ease: "none" }, 2.0);
       tl.fromTo("#wq-kill", { opacity: 0 }, { opacity: 1, duration: 0.2, ease: "power2.out" }, 2.0);
       tl.fromTo("#wq-sched", { opacity: 1 }, { opacity: 0.35, duration: 0.3, ease: "power2.out" }, 2.1);
@@ -234,9 +235,9 @@ bridge      status    20f</div>
       tl.fromTo("#wq-shut", { opacity: 0 }, { opacity: 1, duration: 0.3, ease: "power2.out" }, 3.15);
       tl.fromTo("#wq-ref1", { opacity: 0 }, { opacity: 1, duration: 0.4, ease: "power2.out" }, 1.0);
       tl.fromTo("#wq-ref2", { opacity: 0 }, { opacity: 1, duration: 0.4, ease: "power2.out" }, 4.2);
-      tl.to("#wq-p1", { opacity: 0, filter: "blur(8px)", duration: 0.15, ease: "power2.in" }, P2 - 0.15);
+      tl.to("#wq-p1", { clipPath: "inset(0% 0% 0% 100%)", duration: 0.15, ease: "power3.in" }, P2 - 0.15);
 
-      tl.fromTo("#wq-p2", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, P2);
+      tl.fromTo("#wq-p2", { clipPath: "inset(0% 100% 0% 0%)" }, { clipPath: "inset(0% 0% 0% 0%)", duration: 0.45, ease: "power2.inOut" }, P2);
       tl.fromTo(".wq-row", { opacity: 0 }, { opacity: 1, duration: 0.3, stagger: 0.08, ease: "power2.out" }, P2 + 0.1);
       tl.fromTo(["#wq-term", "#wq-term-n"], { opacity: 0 }, { opacity: 1, duration: 0.4, stagger: 0.2, ease: "power2.out" }, P2 + 1.0);
       // walk through the rows in three groups, as the caption names them: the driver, the scheduler, the system
@@ -249,7 +250,7 @@ bridge      status    20f</div>
         });
       });
       tl.to(rows, { opacity: 1, duration: 0.25, ease: "power2.out" }, P2 + 8.0);
-      tl.to("#wq-p2", { opacity: 0, filter: "blur(8px)", duration: 0.15, ease: "power2.in" }, DUR - 0.15);
+      tl.to("#wq-p2", { clipPath: "inset(0% 0% 0% 100%)", duration: 0.15, ease: "power3.in" }, DUR - 0.15);
       window.__timelines["whyqnx"] = tl;
     })();
   </script>

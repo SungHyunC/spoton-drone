@@ -3,9 +3,9 @@
     #root {
       position: absolute;
       inset: 0;
-      background: #101214;
-      color: #eceff1;
-      font-family: Inter, sans-serif;
+      background: #f2ede2;
+      color: #1f261d;
+      font-family: Lato, sans-serif;
       overflow: hidden;
     }
     #tt-all {
@@ -20,6 +20,7 @@
       font-weight: 900;
       line-height: 190px;
       letter-spacing: -0.02em;
+      font-family: "Playfair Display", serif;
     }
     #tt-sub {
       position: absolute;
@@ -28,6 +29,7 @@
       font-size: 54px;
       font-weight: 700;
       line-height: 64px;
+      font-family: "Playfair Display", serif;
     }
     #tt-sub2 {
       position: absolute;
@@ -35,7 +37,8 @@
       top: 548px;
       font-size: 36px;
       line-height: 46px;
-      color: #9aa4ab;
+      color: #5c6658;
+      font-family: "Playfair Display", serif;
     }
     #tt-track {
       position: absolute;
@@ -43,7 +46,7 @@
       top: 700px;
       width: 1594px;
       height: 4px;
-      background: #5e6870;
+      background: #8f8775;
     }
     #tt-ticks {
       position: absolute;
@@ -59,8 +62,8 @@
       top: 676px;
       width: 8px;
       height: 52px;
-      background: #0b0d0f;
-      border: 1px solid #5e6870;
+      background: #f2ede2;
+      border: 1px solid #9a917d;
     }
     #tt-target {
       position: absolute;
@@ -87,7 +90,7 @@
       top: 900px;
       font-size: 30px;
       line-height: 40px;
-      color: #9aa4ab;
+      color: #5c6658;
     }
   </style>
   <div id="root" data-composition-id="title" data-width="1920" data-height="1080">
@@ -119,7 +122,7 @@
       const tPass = 1.0 + (3.2 * (1386 - 150)) / 1590;
       tl.fromTo("#tt-jet", { opacity: 0 }, { opacity: 1, duration: 0.06, ease: "none" }, tPass - 0.08);
       tl.to("#tt-jet", { opacity: 0, duration: 0.3, ease: "power2.in" }, tPass + 0.12);
-      tl.to("#tt-all", { opacity: 0, filter: "blur(8px)", duration: 0.15, ease: "power2.in" }, DUR - 0.15);
+      tl.to("#tt-all", { clipPath: "inset(0% 0% 0% 100%)", duration: 0.15, ease: "power3.in" }, DUR - 0.15);
       window.__timelines["title"] = tl;
     })();
   </script>
