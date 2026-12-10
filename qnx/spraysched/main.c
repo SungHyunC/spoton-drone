@@ -322,8 +322,11 @@ static void on_tel(const ipc_tel_t *m)
     /* A constant lag of the PX4 estimate is not compensated on purpose: detections
      * are georeferenced with the same estimate, so it cancels between seeing a weed
      * and spraying it. */
-    t.state.t_sample_ns = (int64_t)m->t_sample_px4_us * 1000LL + m->offset_ns;
-    plan_accel_update(&accel, &t.state, ACCEL_TAU_S); /* only used when planner.accel_gain > 0 */
+    t.state.t_sample_ns = (int64_t)m->t_sample_px4_us * 1000LL;
+    /* on the PX4 clock, so that a step of offset_ns does not change the estimator's dt;
+     * only used when planner.accel_gain > 0 */
+    plan_accel_update(&accel, &t.state, ACCEL_TAU_S);
+    t.state.t_sample_ns += m->offset_ns;
     seqlock_write(&tel_lock, &tel_shared, &t, sizeof(t));
     atomic_store_explicit(&offset_ns, m->offset_ns, memory_order_relaxed);
     atomic_fetch_add_explicit(&tel_rx, 1, memory_order_relaxed);

@@ -655,9 +655,7 @@ static double accel_landing_error(double gain)
     plan_init(&pl, &c);
     memset(&est, 0, sizeof(est));
     for (i = 0; i <= 2000; i++) {
-        const double t = i / 1000.0;
         const double ts = (double)(i / 10 * 10) / 1000.0; /* 100 Hz samples */
-        const double tc = i / 1000.0 + lag;
 
         memset(&s, 0, sizeof(s));
         s.n_m = v0 * ts + 0.5 * a * ts * ts;
@@ -671,12 +669,11 @@ static double accel_landing_error(double gain)
         }
         plan_step(&pl, 0, &s, (int64_t)i * MS, &out);
         if (i > 600 && ((out.set_mask >> 2) & 1u)) {
-            const double tl = tc;
+            const double tl = i / 1000.0 + lag;
             const double land = v0 * tl + 0.5 * a * tl * tl + (v0 + a * tl) * c.drift_tau_s;
 
             return land - (d.n_m - d.radius_m - c.margin_m);
         }
-        (void)t;
     }
     return 1e9;
 }

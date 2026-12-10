@@ -157,7 +157,10 @@ static int edge_due(const plan_t *pl, int mode, const plan_win_t *w, const kin_t
     a_al = k->an * w->u_n + k->ae * w->u_e;
     /* The vehicle travels v t + a t^2 / 2 until the valve has moved, and the spray then drifts
      * (v + a t) tau: the acceleration adds a (t^2 / 2 + t tau) to the constant-speed landing. */
-    return s_now + v_al * (t_fly + c->drift_tau_s) + a_al * (0.5 * t_fly * t_fly + t_fly * c->drift_tau_s) >= s_edge;
+    /* the constant-speed sum keeps its own order, so that gain 0 gives the same bits */
+    return s_now + v_al * (lag_s + c->drift_tau_s + ahead_s + 0.5 * c->tick_s) +
+               a_al * (0.5 * t_fly * t_fly + t_fly * c->drift_tau_s) >=
+           s_edge;
 }
 
 static void remove_window(plan_nozzle_t *z, int i)
