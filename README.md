@@ -340,7 +340,7 @@ scripts/               guest VM, PX4, deploy, demo, experiments, fault injection
 tests/                 unit tests (host gcc and pytest)
 codelab/               the resource manager codelab
 experiments/           summaries of the experiments (summary/, summary_sorter/)
-docs/                  RESULTS, CLOCKS, SORTER, QNX_EVIDENCE; specification (Korean) and
+docs/                  RESULTS, CLOCKS, SORTER, QNX_EVIDENCE; the specification and the
                        progress notes
 video/                 the demo video as a HyperFrames project: scenes, captions, footage
 ```

@@ -1,6 +1,6 @@
 # SpotOn Drone: Design Specification (SPEC)
 
-- Version 0.17 (2026-12-09). When you change this document, record it in the change history at the bottom.
+- Version 0.18 (2026-12-09). When you change this document, record it in the change history at the bottom.
 - Priority labels:
   - **MUST**: Tier 1. Without it we cannot submit.
   - **SHOULD**: Tier 2. It adds a lot to the score.
