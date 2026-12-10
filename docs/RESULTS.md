@@ -496,8 +496,7 @@ sorter's configuration before its first run and back to the drone's after its la
 
 In E10 `over-weed` the cut does not start at the instant the nozzles open: the guest reports
 the opening over SSH and the host then sends the cut, so it starts about one SSH return
-later. That delay has not been measured. At the first flight, compare the start of the cut
-with the valve events in the run's logs and state the delay here.
+later. That delay has not been measured.
 
 The commands expect the Python environment of the README's *Host* section. A flight takes two to three
 minutes with its preparation and evaluation: on our PC the 18 flights of the core suite
