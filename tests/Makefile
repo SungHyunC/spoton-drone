@@ -44,7 +44,7 @@ $(BUILD)/proto_sizes: proto_sizes.c $(HDRS) | $(BUILD)
 $(BUILD)/libspotplan.so: $(PLAN) $(CORE) $(SCONF) $(CONF) $(CSYNC) $(HDRS) | $(BUILD)
 	$(CC) $(CFLAGS) -fPIC -shared -o $@ $(PLAN) $(CORE) $(SCONF) $(CONF) $(CSYNC) -lm
 
-# packet validation and MAVLink parsing of the bridge, loaded by tests/test_bridge_parse.py
+# packet validation and MAVLink parsing of the bridge, loaded by tests/test_guest_c.py
 $(BUILD)/libspotbridge.so: $(BRIDGE) $(HDRS) | $(BUILD)
 	@test -f $(MAVLINK)/common/mavlink.h || { echo "run scripts/fetch_mavlink.sh first"; exit 1; }
 	$(CC) $(CFLAGS) -I$(MAVLINK) -fPIC -shared -o $@ $(BRIDGE) -lm

@@ -1,27 +1,27 @@
-# Mx: <제목> 진행 보고
+# Mx: <title> progress report
 
-- 날짜: 2026-12-xx (KST)
-- 상태: 진행 중 | 게이트 통과 | 막힘
+- Date: 2026-12-xx (KST)
+- Status: in progress | gate passed | blocked
 
-## 한 일
+## What was done
 -
 
-## 게이트 증거
-| # | 항목 | 명령 | 결과 요약 | 판정 |
+## Gate evidence
+| # | Item | Command | Result summary | Verdict |
 |---|---|---|---|---|
 | 1 | | | | ✅ / ❌ |
 
-## 확인한 사실 (SPEC의 VERIFY 항목)
-- 무엇을, 어디서(문서 URL 또는 실행한 명령) 확인했는지 적는다.
+## Facts checked (the VERIFY items of the SPEC)
+- Write what was checked and where (a documentation URL or the command that was run).
 
-## 바뀐 결정과 이유
-- SPEC을 바꿨다면 SPEC 맨 아래 변경 이력에도 적는다.
+## Decisions changed, and why
+- If the SPEC was changed, also write it in the change history at the bottom of the SPEC.
 
-## 남은 위험
+## Remaining risks
 -
 
-## 다음 단계
+## Next steps
 -
 
-## 커밋
+## Commits
 - `<hash>` <message>
