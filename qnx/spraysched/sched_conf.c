@@ -58,7 +58,11 @@ int sched_conf_to_core(conf_t *conf, core_cfg_t *cfg, char *err, size_t err_size
         const double lo = conf_double(conf, "planner.blanket_n_min_m", NAN);
         const double hi = conf_double(conf, "planner.blanket_n_max_m", NAN);
 
-        cfg->blanket_bounded = !isnan(lo) && !isnan(hi);
+        if (isnan(lo) != isnan(hi) || lo >= hi) { /* a NaN compares false: unset passes */
+            if (err) snprintf(err, err_size, "planner.blanket_n_min_m/max_m: need both, min < max");
+            return -1;
+        }
+        cfg->blanket_bounded = !isnan(lo);
         cfg->blanket_n_min_m = cfg->blanket_bounded ? lo : 0.0;
         cfg->blanket_n_max_m = cfg->blanket_bounded ? hi : 0.0;
     }

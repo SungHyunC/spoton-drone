@@ -126,7 +126,6 @@ void core_tick(core_t *c, const core_tel_t *tel, int64_t now_ns, plan_out_t out[
             c->blanket_on = 1;
         } else {
             force_all(c, in_field ? CAUSE_SLOW : CAUSE_BLANKET, out); /* too slow, or outside the field */
-            c->blanket_on = 0;
         }
         c->failsafe = FAILSAFE_DET_STALE;
     } else {
