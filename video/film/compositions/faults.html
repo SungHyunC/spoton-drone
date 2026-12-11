@@ -404,12 +404,13 @@ nrw-r-----  1 801 802 0 2026-12-06 02:52 events
       const tl = gsap.timeline({ paused: true });
       tl.to(clock, { u: 20, duration: 20, ease: "none", onUpdate: () => render(clock.u) }, 0);
       render(0);
-      // permissions: the listing, then the attempts, one block at a time
+      // permissions: the listing, then the attempts, one block at a time; the scene ends 5.5 s
+      // after the listing, so the user and group IDs come early enough to be read
       tl.fromTo("#fa-pterm", { opacity: 0 }, { opacity: 1, duration: 0.3, ease: "power2.out" }, 20.0);
-      tl.fromTo(".fa-at", { opacity: 0 }, { opacity: 1, duration: 0.15, stagger: 0.45, ease: "none" }, 21.0);
-      tl.fromTo("#fa-who-h", { opacity: 0 }, { opacity: 1, duration: 0.3, ease: "power2.out" }, 22.0);
-      tl.fromTo("#fa-who-ids", { opacity: 0 }, { opacity: 1, duration: 0.3, ease: "power2.out" }, 22.4);
-      tl.fromTo("#fa-who p", { opacity: 0 }, { opacity: 1, duration: 0.3, ease: "power2.out" }, 23.0);
+      tl.fromTo(".fa-at", { opacity: 0 }, { opacity: 1, duration: 0.15, stagger: 0.4, ease: "none" }, 20.5);
+      tl.fromTo("#fa-who-h", { opacity: 0 }, { opacity: 1, duration: 0.3, ease: "power2.out" }, 21.2);
+      tl.fromTo("#fa-who-ids", { opacity: 0 }, { opacity: 1, duration: 0.3, ease: "power2.out" }, 21.5);
+      tl.fromTo("#fa-who p", { opacity: 0 }, { opacity: 1, duration: 0.3, ease: "power2.out" }, 21.8);
       window.__timelines["faults"] = tl;
     })();
   </script>

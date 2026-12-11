@@ -54,3 +54,6 @@ video/node_modules/
 video/out/
 video/film/.hyperframes/
 video/film/renders/
+
+# takes of the narration (video/tools/make_voice.py)
+video/.media/

@@ -21,7 +21,7 @@ px4_time timeline of the run's Rerun recordings.
 
 Run it from the repository root with the repository's Python environment:
   PYTHONPATH=host python video/tools/export_drone.py RUN_DIR \
-      --guest video/material/guest_run.txt --clip drone:63.708333:79.208333 \
+      --guest video/material/guest_run.txt --clip drone:63.708333:80.708333 \
       --var DRONE_RUN --out video/film/assets/data/drone_run.js
 The film's two calls are in video/README.md.
 """
