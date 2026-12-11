@@ -218,10 +218,10 @@ bridge      status    20f</div>
   <script>
     (function () {
       const DUR = 16.5;
-      // the close handler as the narration tells it (voice/times.json, captions 28 and 29):
-      // "when the scheduler dies" 3.3 s, "the kernel closes its file" 4.0 s; the valves shut as it
-      // says "file" (4.5 s, the narration names it at 5.9 s), so the label stays long enough to
-      // read; the second panel comes with caption 29
+      // the close handler as the narration tells it (voice/times.json, the scene's first
+      // caption): "when the scheduler dies" 3.3 s, "the kernel closes its file" 4.0 s; the
+      // valves shut as it says "file" (4.5 s, the narration names it at 5.9 s), so the label
+      // stays long enough to read; the second panel comes with the scene's second caption
       const P2 = 7.0;
       const tl = gsap.timeline({ paused: true });
       tl.fromTo("#wq-p1", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 0);

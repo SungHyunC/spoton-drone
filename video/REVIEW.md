@@ -3,7 +3,9 @@
 Reviewed 2026-12-09 on the render first published at https://youtu.be/zzO64lg0NW0
 (`out/spoton_demo.mp4`; `npm run render` uses the same settings). The video on YouTube
 since 2026-12-11, https://youtu.be/2QsVePLtRvc, is a render made after PR #5; what
-changed and how it was checked is in the last section.
+changed and how it was checked is in *Rendered again after PR #5*. The two sections after
+it describe what changed on 2026-12-12, the 3D replays and the narration; the video on
+YouTube has neither.
 
 ## The file
 
@@ -149,3 +151,87 @@ Known limits of the 3D replays:
   by side are a display convention. The header of each drawing file lists what is data
   and what is not.
 - The drone scene still opens as the drone enters the field after its turn, as recorded.
+
+## Narrated (2026-12-12)
+
+Every caption is now spoken, word for word, by ElevenLabs' premade voice River (model
+`eleven_v4`, through its text-to-speech API on a paid plan); nobody recorded it, and there
+is no music or other sound. `tools/make_voice.py` makes the narration and
+`tools/build_captions.py` times the captions to its words; the film's README describes
+how (*The narration*). Caption texts and every figure on screen are unchanged. The film
+was rendered from the tree committed as `c93b1cb`.
+
+What changed to make room for the voice:
+
+- The film is 177.000 s (2:57), 3 s longer. Scenes whose words did not fit gained time;
+  the others gave back what they did not need:
+
+  | scene | before (s) | now (s) |
+  |---|---|---|
+  | problem | 18.0 | 17.5 |
+  | two scenes | 11.0 | 11.5 |
+  | architecture | 18.0 | 17.5 |
+  | drone | 15.5 | 17.0 |
+  | faults | 27.0 | 25.5 |
+  | results | 20.0 | 23.5 |
+  | why QNX | 16.0 | 16.5 |
+  | end card | 7.0 | 6.5 |
+
+  The title (4.5 s), the trigger modes (15 s) and the sorter (22 s) kept their length. The
+  drone replay shows 1.5 s more of the same flight (PX4 time 63.7-80.7 s).
+- The voice keeps its own pace where its words fit and is up to 14 % faster where they
+  did not (ffmpeg's rubberband filter, pitch kept): problem and faults 1.00, sorter 1.01,
+  two scenes 1.09, drone 1.11, architecture and results 1.12, trigger modes 1.13, why QNX
+  1.14. Pauses over 0.38 s after a full stop, 0.22 s after a comma and 0.25 s between two
+  words are shortened, by cutting silence only.
+- Each caption is on from 0.12 s before its first word to 0.6 s after its last (1 s for a
+  scene's last caption), unless the next one comes sooner, and at least three quarters of
+  the reading floor of `hyperframes check`. The last caption (30) is spoken
+  right after caption 29, from 161.0 s, before its time in `CAPS` (`voice.json` gives it
+  an `at`), and the why-QNX scene's second panel comes with it.
+- Pictures that wait for the words that name them: the parts of the architecture (the
+  guest, the bridge, the scheduler, the driver, SLM); the results' bars (the drone's at
+  "SpotOn hit", the sorter's at "and 99.7") and the targets (at "Drone", "The missed one",
+  "Sorter"); the close handler of *Why QNX* ("when the scheduler dies", "the kernel closes
+  its file") and its evidence rows in three groups. In the fault scene, which is 1.5 s
+  shorter, the permission attempts and the user and group IDs come sooner.
+
+Checks:
+
+- `hyperframes lint`: 0 errors, one warning kept (`timeline_track_too_dense` on
+  `captions.html`). `hyperframes check`: 0 errors; its audio checks pass and `film_silent`
+  is gone; the other warnings are those kept in the section above (the console warning of
+  Three.js, `line_unread` on `#fa-pterm-b`, `text_below_floor` in 8 groups).
+- Whisper (large-v3 turbo) over the rendered film's sound, cut at each caption's on and off
+  times, hears all 30 captions with no wrong word (numbers and units read either way).
+  The sound between captions is digital silence.
+- Each scene's narration is -16.1 to -16.2 LUFS with a true peak of at most -2.5 dBTP. The
+  film (ffmpeg's `ebur128`): -16.1 LUFS integrated, a loudness range of 1.6 LU, a true peak
+  of -5.2 dBFS.
+- Each caption's take is the first one made (seed 7). The narration took 2,475 characters
+  of the ElevenLabs plan; the takes are cached in `.media/voice/` (ignored by git), so
+  placing them again costs nothing.
+
+The film was rendered with the settings of `npm run render` (2 min 50 s): 177.000 s, 4,248
+frames, 1920x1080, 24 fps, H.264 High, yuv420p, BT.709; sound AAC-LC, 48 kHz, stereo,
+166 kbit/s; 113.4 MB (5.1 Mbit/s). `tools/verify.sh` marks the architecture scene building
+up on the dark ground (48.5-50.5 s) as before; the two 0.125 s moments of the silent film
+(53.0, 158.5 s) are no longer marked. It finds four still stretches instead of seven: the
+title (1.0-4.4 s), the results while the voice reads the drone's missed target
+(142.8-146.0 s) and the sorter's targets and the assumptions (149.1-153.8 s), and the end
+card (from 171.3 s). The architecture before the driver and the why-QNX diagram are no
+longer still: their parts now come with the words. Frames looked at: snapshots during the
+work at 21.8, 48.2, 55, 58.6, 61, 64, 82.7, 127.5, 132.8, 137.5, 141, 149.5, 157.6, 159.2,
+162, 164.5 and 176.5 s, and from the MP4 the middle of every scene, both sides of every
+cut and the 360 px sheet.
+
+Known limits of the narration:
+
+- Where its words did not fit, the voice is up to 14 % faster than its own pace and
+  pauses are shorter than it made them; the trigger modes, the architecture, the results
+  and *Why QNX* sound brisk.
+- The voice is synthetic. The film does not say so on screen; this folder's README does,
+  and so does `docs/video/script.md`.
+- The *in the video* times of the README's *QNX evidence* table point at the video on
+  YouTube; in this film most of those moments come 1-4 s later. They change with the link
+  when this film is uploaded.

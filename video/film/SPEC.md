@@ -3,10 +3,12 @@
 GOAL:    a judge understands in under three minutes what SpotOn does, sees it run on the
          QNX 8.0 guest in both scenes (drone, conveyor sorter), sees how it fails safe, and
          leaves with the honest results and where the QNX evidence is in the code.
-OUTPUT:  HyperFrames 0.10.25, 1920 x 1080, 24 fps, H.264, no sound.
-TIME:    174.0 s x 24 = 4,176 frames. Hard limit of the rules: under 180 s.
-SOUND:   none, on purpose: the rules forbid copyrighted music and the first video had none.
-         Every spoken line is a caption.
+OUTPUT:  HyperFrames 0.10.25, 1920 x 1080, 24 fps, H.264, with the narration (AAC).
+TIME:    177.0 s x 24 = 4,248 frames. Hard limit of the rules: under 180 s.
+SOUND:   the narration only: a synthetic voice (ElevenLabs, the premade voice River) says
+         every caption word for word, at -16 LUFS (voice/voice.json, tools/make_voice.py).
+         No music and no effects: the rules forbid copyrighted music. Captions are timed to
+         the words; a few pictures wait for the word that names them.
 
 LOOK:    the product's own medium: a graphite engineering console.
          ground #101214 flat; panels #16191C with a 1 px #262B30 edge; ink #ECEFF1,
@@ -38,21 +40,22 @@ MOTION:  arrivals expo.out 0.5 s, exits power2.in 0.2 s, diagram strokes power2.
 
 SHOTS (film seconds; compositions/<id>.html, captions in tools/build_captions.py):
   s01   0.0-  4.5  title
-  s02   4.5- 22.5  problem: one track, a timer right at one speed, early when it slows
-  s03  22.5- 37.5  modes: three lanes, same detections, same slowdown; red early, orange
+  s02   4.5- 22.0  problem: one track, a timer right at one speed, early when it slows
+  s03  22.0- 37.0  modes: three lanes, same detections, same slowdown; red early, orange
                    a little early, green on target
-  s04  37.5- 48.5  scenes: two scenes, one QNX core (drone flight and belt, both 3D replays)
-  s05  48.5- 66.5  arch: architecture, growing part by part
-  s06  66.5- 82.0  drone: recorded speed-step flight + captured guest terminal
-  s07  82.0-104.0  sorter: run S3-stop2-s2, belt stops 2 s; three banks; edge stream
-  s08 104.0-131.0  faults: scheduler killed, valve driver killed, detector stops; permissions
-  s09 131.0-151.0  results: bars, targets, assumptions
-  s10 151.0-167.0  whyqnx: the close handler; evidence rows + captured thread list
-  s11 167.0-174.0  endcard
+  s04  37.0- 48.5  scenes: two scenes, one QNX core (drone flight and belt, both 3D replays)
+  s05  48.5- 66.0  arch: architecture, growing part by part as the voice names the parts
+  s06  66.0- 83.0  drone: recorded speed-step flight + captured guest terminal
+  s07  83.0-105.0  sorter: run S3-stop2-s2, belt stops 2 s; three banks; edge stream
+  s08 105.0-130.5  faults: scheduler killed, valve driver killed, detector stops; permissions
+  s09 130.5-154.0  results: bars, targets, assumptions
+  s10 154.0-170.5  whyqnx: the close handler; evidence rows + captured thread list
+  s11 170.5-177.0  endcard
 
 BANNED:  OS timing figures and any comparison with another OS (hackathon licence rule);
          result numbers (shares, counts, edge errors) that are not in README "Results at a glance";
          reading numbers off the replayed runs as results (S3-stop2-s2 is shown as one run);
          glow, gradients, glass cards, pills, corner brackets, KPI grids, logo in a corner;
          everything fading and sliding up; text that moves while it is read.
-QA:      every scene mid-frame; the seams; 360 px phone sheet; ffprobe 174.000 s, 4,176 frames.
+QA:      every scene mid-frame; the seams; 360 px phone sheet; ffprobe 177.000 s, 4,248 frames;
+         the narration's loudness (-16 LUFS) and Whisper over the rendered sound.
