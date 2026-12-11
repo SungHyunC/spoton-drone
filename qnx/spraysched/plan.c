@@ -28,6 +28,7 @@ typedef struct {
     double p_n, p_e; /* last sample position */
     double x_n, x_e; /* position extrapolated to now (full mode) */
     double vn, ve;
+    double an, ae; /* acceleration used by the prediction (accel_gain applied) */
     double cy, sy;
 } kin_t;
 
@@ -59,8 +60,44 @@ static void kin_from_state(const plan_t *pl, const plan_state_t *s, int64_t now_
     }
     k->p_n = s->n_m;
     k->p_e = s->e_m;
-    k->x_n = s->n_m + k->vn * dt;
-    k->x_e = s->e_m + k->ve * dt;
+    k->an = c->accel_gain * s->an_mps2;
+    k->ae = c->accel_gain * s->ae_mps2;
+    k->x_n = s->n_m + k->vn * dt + 0.5 * k->an * dt * dt;
+    k->x_e = s->e_m + k->ve * dt + 0.5 * k->ae * dt * dt;
+}
+
+void plan_accel_update(plan_accel_t *a, plan_state_t *s, double tau_s)
+{
+    /* a NaN would stay in the estimate and reach the landing sum even at gain 0
+     * (0 * NaN is NaN), so a non-finite sample leaves the estimator untouched */
+    if (!isfinite(s->vn_mps) || !isfinite(s->ve_mps)) {
+        s->an_mps2 = a->an;
+        s->ae_mps2 = a->ae;
+        return;
+    }
+    if (a->have) {
+        double dt = (double)(s->t_sample_ns - a->t_ns) / NS_PER_S;
+
+        if (dt > 0.0 && dt <= 0.5) {
+            double alpha = dt / (tau_s + dt);
+
+            a->an += alpha * ((s->vn_mps - a->vn) / dt - a->an);
+            a->ae += alpha * ((s->ve_mps - a->ve) / dt - a->ae);
+        } else if (dt != 0.0) {
+            a->an = a->ae = 0.0; /* a gap or a sample from the past: start again */
+        }
+        if (dt == 0.0) { /* the same sample again: keep the estimate */
+            s->an_mps2 = a->an;
+            s->ae_mps2 = a->ae;
+            return;
+        }
+    }
+    a->have = 1;
+    a->t_ns = s->t_sample_ns;
+    a->vn = s->vn_mps;
+    a->ve = s->ve_mps;
+    s->an_mps2 = a->an;
+    s->ae_mps2 = a->ae;
 }
 
 /* Body-frame nozzle offset rotated into NED: R(yaw) * [x_boom, y_k]. */
@@ -108,7 +145,7 @@ static int edge_due(const plan_t *pl, int mode, const plan_win_t *w, const kin_t
                     int64_t now_ns, double s_edge, double lag_s, double ahead_s)
 {
     const plan_cfg_t *c = &pl->cfg;
-    double off_n, off_e, v_al, s_now;
+    double off_n, off_e, v_al, a_al, t_fly, s_now;
 
     if (mode == PLAN_MODE_TIME)
         return now_ns + s_to_ns(ahead_s) >= time_mode_fire_ns(c, w, s_edge, lag_s);
@@ -123,7 +160,14 @@ static int edge_due(const plan_t *pl, int mode, const plan_win_t *w, const kin_t
 
     /* full: landing point of a command issued now, fired on the nearest tick */
     s_now = (k->x_n + off_n) * w->u_n + (k->x_e + off_e) * w->u_e;
-    return s_now + v_al * (lag_s + c->drift_tau_s + ahead_s + 0.5 * c->tick_s) >= s_edge;
+    t_fly = lag_s + ahead_s + 0.5 * c->tick_s; /* from now until the valve has moved */
+    a_al = k->an * w->u_n + k->ae * w->u_e;
+    /* The vehicle travels v t + a t^2 / 2 until the valve has moved, and the spray then drifts
+     * (v + a t) tau: the acceleration adds a (t^2 / 2 + t tau) to the constant-speed landing. */
+    /* the constant-speed sum keeps its own order, so that gain 0 gives the same bits */
+    return s_now + v_al * (lag_s + c->drift_tau_s + ahead_s + 0.5 * c->tick_s) +
+               a_al * (0.5 * t_fly * t_fly + t_fly * c->drift_tau_s) >=
+           s_edge;
 }
 
 static void remove_window(plan_nozzle_t *z, int i)

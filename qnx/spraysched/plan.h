@@ -39,6 +39,9 @@ typedef struct {
     double heading_tol_deg, heading_drop_s;
     double extrap_max_s;
     double conf_min;
+    /* full mode only: share of the measured acceleration the prediction uses (0 = off,
+     * the default; 1 = all of it). See plan_accel_update(). */
+    double accel_gain;
 } plan_cfg_t;
 
 /* Latest vehicle sample. t_sample_ns is the sample time on the caller's clock. */
@@ -47,6 +50,7 @@ typedef struct {
     double  vn_mps, ve_mps;
     double  yaw_rad;
     int64_t t_sample_ns;
+    double  an_mps2, ae_mps2; /* acceleration estimate, 0 if unknown (see plan_accel_update) */
 } plan_state_t;
 
 typedef struct {
@@ -122,6 +126,20 @@ void plan_blanket(plan_t *pl, int bank, plan_out_t *out);
 
 /* Number of windows of a bank that are pending or open. */
 uint32_t plan_windows_active(const plan_t *pl, int bank);
+
+/*
+ * Acceleration estimate from successive velocity samples: the finite difference of the
+ * velocity, low-passed with time constant tau_s. Call once per telemetry sample, in
+ * order; it fills s->an_mps2 and s->ae_mps2. A gap longer than 0.5 s or a sample that
+ * goes back in time restarts the estimate at 0. A non-finite velocity sample is ignored.
+ */
+typedef struct {
+    int     have;
+    int64_t t_ns;
+    double  vn, ve, an, ae;
+} plan_accel_t;
+
+void plan_accel_update(plan_accel_t *a, plan_state_t *s, double tau_s);
 
 /* Along-track distance needed between seeing a weed and commanding the valve. */
 double plan_lookahead_need_m(const plan_t *pl, double speed_mps);
