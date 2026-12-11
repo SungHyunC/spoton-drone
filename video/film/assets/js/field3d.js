@@ -17,7 +17,9 @@
  *   - the shapes of the drone, the crops and the weeds are illustration.
  *
  * opt: {width, height, fov, center: [px, py], cam(t, p) -> {p: [x, y, z], t: [x, y, z], fov},
- *       targets: bool, since: PX4 s (strips that began before it are drawn faded)}
+ *       targets: bool, since: PX4 s or a function of t (strips that began before it, an
+ *       earlier lane, are drawn faded), missed: bool (a weed that the evaluator found not
+ *       covered by `full` keeps a yellow ring for 6 s after the boom passed it)}
  */
 (function () {
   "use strict";
@@ -299,14 +301,15 @@
         polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
     });
     var SW = (band / 3) * 0.85;
-    // strips that began before opt.since (an earlier pass) are drawn faded
-    var since = opt.since === undefined ? -Infinity : opt.since;
+    // strips that began before opt.since (an earlier lane) are drawn faded
+    var sinceAt = typeof opt.since === "function" ? opt.since
+      : (function (v) { return function () { return v; }; })(opt.since === undefined ? -Infinity : opt.since);
     var stripOld = modes.map(function (m) {
       return new T3.MeshBasicMaterial({ color: MODE[m], transparent: true, opacity: 0.2, depthWrite: false,
         polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
     });
     var strips = D.strips.map(function (s) {
-      var m = new T3.Mesh(stripGeo, s.t_on < since ? stripOld[s.bank] : stripMat[s.bank]);
+      var m = new T3.Mesh(stripGeo, stripMat[s.bank]);
       m.position.y = 0.004 + 0.001 * s.bank;
       m.renderOrder = 1;
       m.visible = false;
@@ -336,8 +339,9 @@
       sc.add(dm);
       detPool.push(dm);
     }
+    var RING = flat(0xffffff, 0.85), MISSED = flat(0xffd60a, 0.95);
     var targets = D.weeds.map(function (w) {
-      var m = new T3.Mesh(ring, flat(0xffffff, 0.85));
+      var m = new T3.Mesh(ring, RING);
       m.position.set(w.n, 0.012, w.e);
       var r = w.r + 0.07;
       m.scale.set(r, 1, r);
@@ -410,11 +414,12 @@
       rotors.forEach(function (r, j) { r.hub.rotation.y = r.dir * (t * 2 * Math.PI * 7.3 + j); });
 
       // valves open now, and their spray
-      var open = [];
+      var open = [], since = sinceAt(t);
       for (var q = 0; q < nb; q++) open.push([false, false, false, false]);
       for (var i2 = 0; i2 < strips.length; i2++) {
         var S = strips[i2], s = S.s;
         if (s.t_on > t) { S.m.visible = false; continue; }
+        S.m.material = s.t_on < since ? stripOld[s.bank] : stripMat[s.bank];
         var dn = S.k * s.axis[0], de = S.k * s.axis[1], end;
         if (t >= s.t_off) end = [s.n_off + dn, s.e_off + de];
         else { end = land(p, s.nozzle, s.bank); open[s.bank][s.nozzle] = true; }
@@ -465,12 +470,14 @@
       for (; used < detPool.length; used++) detPool[used].visible = false;
       targets.forEach(function (g) {
         var w = g.w;
-        var on2 = false;
+        var on2 = false, miss = false;
         for (var q2 = 0; q2 < w.passes.length && !on2; q2++) {
           var ps = w.passes[q2];
           on2 = ps[0] !== null && t >= ps[0] && t < ps[1] + 0.15;
+          if (opt.missed && !w.hit.full && t >= ps[1] + 0.15 && t < ps[1] + 6) on2 = miss = true;
         }
         g.m.visible = opt.targets !== false && on2;
+        g.m.material = miss ? MISSED : RING;
       });
 
       var c = opt.cam(t, p);
@@ -496,21 +503,26 @@
     return { draw: draw, pose: pose, project: project, camera: camera, canvas: cv, last: function () { return last; } };
   };
 
-  /* a camera that follows the vehicle. Keys [[t, {dist, az, el, up, ahead, side, fov}], ...]:
+  /* a camera that follows the vehicle. Keys [[t, {dist, az, el, up, ahead, side, fov, pin, pn}], ...]:
    * it looks at a point `ahead` metres in front of the vehicle (along the lane), `side` to its
    * right, `up` metres above the ground, from `dist` metres away, `az` degrees round from
    * straight behind towards the vehicle's right and `el` degrees above the ground; eased
-   * between keys (quintic). The lane's direction is used, not the vehicle's small heading wobble. */
+   * between keys (quintic). With `pin` (0 to 1) the point slides that far towards the place
+   * `pn` (metres north) on the lane, which stays in the picture while the vehicle flies on.
+   * The lane's direction is used, not the vehicle's small heading wobble. */
   window.SpotOnField.follow = function (keys) {
     // a key names only what changes: the rest carries over from the key before it
-    var base = { ahead: 0, side: 0, up: 1.2 };
+    var base = { ahead: 0, side: 0, up: 1.2, pin: 0 };
     keys = keys.map(function (k) {
       base = Object.assign({}, base, k[1]);
       return [k[0], base];
     });
     function mix(a, b, e) {
       var o = {};
-      Object.keys(a).forEach(function (q) { o[q] = a[q] + ((b[q] === undefined ? a[q] : b[q]) - a[q]) * e; });
+      Object.keys(Object.assign({}, a, b)).forEach(function (q) {
+        var av = a[q] === undefined ? b[q] : a[q], bv = b[q] === undefined ? av : b[q];
+        o[q] = av + (bv - av) * e;
+      });
       return o;
     }
     return function (t, p) {
@@ -527,6 +539,7 @@
       }
       var c = p.c >= 0 ? 1 : -1;                    // +1 northbound, -1 southbound
       var tn = p.n + c * (k.ahead || 0), te = p.e + c * (k.side || 0), ty = k.up === undefined ? 1.2 : k.up;
+      if (k.pin > 0) tn += (k.pn - tn) * k.pin;
       var az = (k.az * Math.PI) / 180, el = (k.el * Math.PI) / 180;
       var back = k.dist * Math.cos(el) * Math.cos(az), right = k.dist * Math.cos(el) * Math.sin(az);
       return { p: [tn - c * back, ty + k.dist * Math.sin(el), te + c * right], t: [tn, ty, te], fov: k.fov };

@@ -8,46 +8,162 @@
       font-family: Inter, sans-serif;
       overflow: hidden;
     }
-    .fa-title {
+    #fa-replay {
       position: absolute;
-      left: 101px;
-      top: 20px;
-      font-size: 38px;
-      font-weight: 700;
-      line-height: 46px;
+      left: 0;
+      top: 0;
+      width: 1920px;
+      height: 1080px;
     }
-    .fa-note {
+    #fa-stage {
       position: absolute;
-      top: 74px;
-      font-size: 24px;
-      line-height: 30px;
+      left: 0;
+      top: 0;
+      width: 1920px;
+      height: 1080px;
+    }
+    .fa-panel {
+      position: absolute;
+      background: #16191c;
+      border: 1px solid #262b30;
+    }
+    #fa-head {
+      left: 48px;
+      top: 36px;
+      padding: 18px 26px 16px;
+    }
+    #fa-title {
+      font-size: 36px;
+      font-weight: 700;
+      line-height: 44px;
+      white-space: nowrap;
+    }
+    #fa-note {
+      margin-top: 6px;
+      font-size: 22px;
+      line-height: 28px;
+      color: #9aa4ab;
+      white-space: nowrap;
+    }
+    #fa-legend {
+      display: flex;
+      gap: 22px;
+      margin-top: 12px;
+      font-size: 22px;
+      line-height: 28px;
+      color: #c6ccd1;
+      white-space: nowrap;
+    }
+    .fa-sw {
+      display: inline-block;
+      width: 16px;
+      height: 16px;
+      margin-right: 8px;
+      vertical-align: -1px;
+    }
+    .fa-ring {
+      display: inline-block;
+      width: 14px;
+      height: 14px;
+      margin-right: 8px;
+      border: 3px solid #ffd60a;
+      border-radius: 50%;
+      vertical-align: -2px;
+    }
+    #fa-ev {
+      left: 48px;
+      top: 206px;
+      width: 640px;
+      padding: 14px 20px 16px;
+    }
+    #fa-ev-h {
+      display: flex;
+      justify-content: space-between;
+      font-size: 20px;
+      line-height: 26px;
       color: #9aa4ab;
     }
-    .fa-video {
-      position: absolute;
-      left: 101px;
-      top: 112px;
-      width: 1718px;
-      height: 750px;
-    }
     #fa-fs {
-      position: absolute;
-      left: 347px;
-      top: 634px;
-      width: 226px;
-      height: 33px;
-      border: 3px solid #ffd60a;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 19px;
+      color: #9aa4ab;
     }
-    #fa-fs-l {
-      position: absolute;
-      left: 586px;
-      top: 634px;
-      padding: 2px 10px;
-      background: #0b0d0f;
-      color: #ffd60a;
-      font-size: 20px;
-      line-height: 27px;
+    #fa-fs.fa-on {
+      color: #101214;
+      background: #ffd60a;
+      padding: 0 8px;
       font-weight: 700;
+    }
+    .fa-e {
+      margin-top: 10px;
+      font-size: 22px;
+      line-height: 28px;
+      color: #eceff1;
+    }
+    .fa-e.fa-hot {
+      color: #ffd60a;
+    }
+    #fa-term {
+      left: 1262px;
+      top: 36px;
+      width: 610px;
+      height: 818px;
+      background: #0a0c0e;
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    #fa-term-h {
+      height: 40px;
+      padding: 0 14px;
+      background: #1a1e22;
+      font-size: 19px;
+      line-height: 40px;
+      color: #c6ccd1;
+      white-space: nowrap;
+    }
+    #fa-term-b {
+      position: absolute;
+      left: 12px;
+      right: 8px;
+      bottom: 8px;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 15.5px;
+      line-height: 20.5px;
+      white-space: pre;
+    }
+    /* the fault's lines of the last seconds, kept over the oldest lines (guestterm.js) */
+    #fa-term-b .gt-held {
+      position: absolute;
+      left: -12px;
+      right: -8px;
+      top: 0;
+      padding: 8px 12px 10px;
+      background: #1d1a08;
+      border-bottom: 2px solid #ffd60a;
+      color: #ffd60a;
+    }
+    #fa-term-b .gt-held .gt-l {
+      font-size: 14px;
+      line-height: 19px;
+      white-space: pre-wrap;
+    }
+    #fa-term-b .gt-held-h {
+      font-family: Inter, sans-serif;
+      font-size: 17px;
+      line-height: 24px;
+      color: #c6ccd1;
+      white-space: normal;
+    }
+    #fa-src {
+      position: absolute;
+      left: 48px;
+      bottom: 10px;
+      padding: 2px 10px;
+      background: rgba(16, 18, 20, 0.82);
+      font-size: 19px;
+      line-height: 24px;
+      color: #9aa4ab;
+      white-space: nowrap;
     }
     #fa-perm {
       position: absolute;
@@ -55,8 +171,17 @@
       top: 0;
       width: 1920px;
       height: 1080px;
+      background: #101214;
     }
-    #fa-term {
+    .fa-ptitle {
+      position: absolute;
+      left: 101px;
+      top: 20px;
+      font-size: 38px;
+      font-weight: 700;
+      line-height: 46px;
+    }
+    #fa-pterm {
       position: absolute;
       left: 160px;
       top: 112px;
@@ -67,7 +192,7 @@
       border-radius: 6px;
       overflow: hidden;
     }
-    #fa-term-h {
+    #fa-pterm-h {
       height: 46px;
       padding: 0 18px;
       background: #1a1e22;
@@ -75,7 +200,7 @@
       line-height: 46px;
       color: #c6ccd1;
     }
-    #fa-term-b {
+    #fa-pterm-b {
       padding: 16px 24px;
       font-family: "JetBrains Mono", monospace;
       font-size: 23px;
@@ -117,77 +242,36 @@
       font-family: "JetBrains Mono", monospace;
       font-weight: 400;
     }
-    /* the viewer's "Software rasterizer" badge (the host PC's GPU fallback): toolbar colour over it */
-    .rr-badge {
-      position: absolute;
-      left: 158px;
-      top: 121px;
-      width: 116px;
-      height: 22px;
-      background: rgb(10, 12, 9);
-    }
   </style>
   <div id="root" data-composition-id="faults" data-width="1920" data-height="1080">
-    <div class="fa-title clip" id="fa-t1" data-start="0" data-duration="7.5" data-track-index="2">
-      Fault 1: the scheduler is killed while it sprays
-    </div>
-    <div class="fa-title clip" id="fa-t2" data-start="7.5" data-duration="7" data-track-index="2">
-      Fault 2: the valve driver is killed
-    </div>
-    <div class="fa-title clip" id="fa-t3" data-start="14.5" data-duration="5.5" data-track-index="2">
-      Fault 3: the detector stops
-    </div>
-    <div class="fa-title clip" id="fa-t4" data-start="20" data-duration="7" data-track-index="2">
-      Who may drive a valve
-    </div>
-    <div class="fa-note clip" id="fa-n1" data-start="0" data-duration="20" data-track-index="3" style="left: 101px">
-      Replay of a recorded simulated flight at 5 m/s in the Rerun viewer, not a result
-    </div>
-    <div class="fa-note clip" id="fa-n2" data-start="0" data-duration="20" data-track-index="4" style="left: 1074px">
-      Terminal as captured on the QNX 8.0 guest
+    <div id="fa-replay" class="clip" data-start="0" data-duration="20" data-track-index="1">
+      <div id="fa-stage" data-layout-allow-overlap data-layout-allow-overflow></div>
+      <div id="fa-head" class="fa-panel">
+        <div id="fa-title"></div>
+        <div id="fa-note">Replay of a recorded simulated flight at 5 m/s, drawn from its record, not a result</div>
+        <div id="fa-legend">
+          <div><span class="fa-sw" style="background: #57d46f"></span>full (SpotOn)</div>
+          <div><span class="fa-sw" style="background: #f2a33a"></span>distance</div>
+          <div><span class="fa-sw" style="background: #f2645a"></span>time</div>
+          <div><span class="fa-ring"></span>weed that full missed</div>
+        </div>
+      </div>
+      <div id="fa-ev" class="fa-panel">
+        <div id="fa-ev-h"><span>In the record</span><span id="fa-fs"></span></div>
+        <div id="fa-ev-l"></div>
+      </div>
+      <div id="fa-term" class="fa-panel">
+        <div id="fa-term-h">Terminal as captured on the QNX 8.0 guest</div>
+        <div id="fa-term-b"></div>
+      </div>
+      <div id="fa-src"></div>
     </div>
 
-    <video
-      id="fa-v1"
-      data-hf-media-start-basis="local"
-      class="fa-video clip"
-      data-start="0"
-      data-duration="7.5"
-      data-track-index="1"
-      muted
-      playsinline
-      src="assets/video/fault_sched.mp4"
-    ></video>
-    <video
-      id="fa-v2"
-      data-hf-media-start-basis="local"
-      class="fa-video clip"
-      data-start="7.5"
-      data-duration="7"
-      data-track-index="1"
-      muted
-      playsinline
-      src="assets/video/fault_boom.mp4"
-    ></video>
-    <video
-      id="fa-v3"
-      data-hf-media-start-basis="local"
-      class="fa-video clip"
-      data-start="14.5"
-      data-duration="5.5"
-      data-track-index="1"
-      muted
-      playsinline
-      src="assets/video/fault_det.mp4"
-    ></video>
-    <div class="rr-badge clip" data-start="0" data-duration="20" data-track-index="9"></div>
-    <div id="fa-fs"></div>
-    <div id="fa-fs-l">no detections: failsafe</div>
-
-    <div id="fa-perm" class="clip" data-start="20" data-duration="7" data-track-index="1">
-      <div id="fa-term">
-        <div id="fa-term-h">QNX 8.0 guest · scripts/qnx_perms_demo.sh, as captured</div>
-        <div id="fa-term-b"><span class="fa-dim"># ls -l /dev/boom</span>
+    <div id="fa-perm" class="clip" data-start="20" data-duration="7" data-track-index="2">
+      <div class="fa-ptitle">Who may drive a valve</div>
+      <div id="fa-pterm">
+        <div id="fa-pterm-h">QNX 8.0 guest · scripts/qnx_perms_demo.sh, as captured</div>
+        <div id="fa-pterm-b"><span class="fa-dim"># ls -l /dev/boom</span>
 nrw-rw----  1 801 801 0 2026-12-06 02:52 0
 nrw-rw----  1 801 801 0 2026-12-06 02:52 1
 nrw-rw----  1 801 801 0 2026-12-06 02:52 2
@@ -217,12 +301,107 @@ nrw-r-----  1 801 802 0 2026-12-06 02:52 events
   </div>
   <script>
     (function () {
+      const D = window.FAULTS_RUN;
+      const CL = D.clips; // PX4 s of the three stretches the first video showed
+      // scene time -> the stretch and its PX4 time: each plays at its recorded speed
+      const PARTS = [
+        { at: 0, len: 7.5, clip: CL.sched, title: "Fault 1: the scheduler is killed while it sprays" },
+        { at: 7.5, len: 7, clip: CL.boom, title: "Fault 2: the valve driver is killed" },
+        { at: 14.5, len: 5.5, clip: CL.det, title: "Fault 3: the detector stops" },
+      ];
+      const partOf = (u) => (u < 7.5 ? PARTS[0] : u < 14.5 ? PARTS[1] : PARTS[2]);
+      const partAtPx4 = (t) => (t < CL.boom[0] - 1 ? PARTS[0] : t < CL.det[0] - 1 ? PARTS[1] : PARTS[2]);
+
+      // the moments, found in the record itself
+      const first = (re, a, b) => {
+        for (const [t, l] of D.term.lines) if (t >= a && t <= b && re.test(l)) return t;
+        return null;
+      };
+      const tKill = first(/cause CTRL_GONE/, CL.sched[0], CL.sched[1]);
+      const tBack = first(/cause PLAN window 1 s/, tKill, CL.sched[1]);
+      const tGone = first(/^--- the edge stream ended/, CL.boom[0], CL.boom[1]);
+      const tOffR = first(/OFF cause RESTART/, tGone, CL.boom[1]);
+      const tOnR = first(/ON {2}cause RESTART/, tGone, CL.boom[1]);
+      const tStale = D.failsafe.find((f) => f[1] === "DET_STALE")[0];
+      const tLastDet = Math.max(...D.dets.filter((d) => d.t < tStale).map((d) => d.t));
+      PARTS[0].events = [
+        [tKill, true, "Every valve closes at once: OFF, cause CTRL_GONE"],
+        [tBack, false, "The restarted scheduler plans again from window 1"],
+      ];
+      PARTS[1].events = [
+        [tGone, true, "The edge stream ends: the valve driver went away"],
+        [tOffR, true, "The new driver closes what it found open: OFF, cause RESTART"],
+        [tOnR, false, "The scheduler opens again what its plan wants: ON, cause RESTART"],
+      ];
+      PARTS[2].events = [
+        [tLastDet, false, "The last detection"],
+        [tStale, true, "Failsafe DET_STALE: no new windows"],
+      ];
+
+      const F = window.SpotOnField;
+      let cams = [];
+      const field = F(document.getElementById("fa-stage"), D, {
+        center: [640, 630],
+        fov: 30,
+        missed: true,
+        // the lanes flown before the stretch's own are drawn faded
+        since: (t) => partAtPx4(t).clip[0] - 10,
+        cam: (t, p) => cams[PARTS.indexOf(partAtPx4(t))](t, p),
+      });
+      const nAt = (t) => field.pose(t).n;
+      // from the drone's right side, as in the drone scene. At a fault the camera stops on the
+      // place where it happened and the drone flies on out of the picture; in fault 3 it stays
+      // with the drone, whose missed weeds come after the moment.
+      cams = [
+        F.follow([
+          [CL.sched[0], { dist: 13, az: 86, el: 62, up: 0, ahead: -1.6 }],
+          [tKill - 0.3, { az: 88, pin: 0, pn: nAt(tKill + 0.25) }],
+          [tKill + 0.9, { pin: 1 }],
+          [CL.sched[1], { az: 82, dist: 15 }],
+        ]),
+        F.follow([
+          [CL.boom[0], { dist: 13, az: 86, el: 62, up: 0, ahead: -1.6 }],
+          [tOffR - 0.3, { az: 88, pin: 0, pn: nAt(tOffR + 0.2) }],
+          [tOffR + 0.9, { pin: 1 }],
+          [CL.boom[1], { az: 82, dist: 15 }],
+        ]),
+        F.follow([
+          [CL.det[0], { dist: 13, az: 86, el: 62, up: 0, ahead: -2.4 }],
+          [CL.det[1], { az: 92, dist: 14 }],
+        ]),
+      ];
+      const term = window.SpotOnTerm(document.getElementById("fa-term-b"), D, { rows: 37, hold: 6 });
+      document.getElementById("fa-src").textContent =
+        "Run " + D.run_id + " (commit " + D.git + "). Strips: where each valve's spray landed, with the assumed valve lag, jitter and drift.";
+
+      const titleEl = document.getElementById("fa-title");
+      const evEl = document.getElementById("fa-ev-l");
+      const fsEl = document.getElementById("fa-fs");
+      let shown = "";
+      function render(u) {
+        const part = partOf(Math.min(u, 19.999));
+        const t = part.clip[0] + (Math.min(u, 19.999) - part.at);
+        field.draw(t);
+        term(t);
+        if (titleEl.textContent !== part.title) titleEl.textContent = part.title;
+        const evs = part.events.filter((e) => e[0] !== null && t >= e[0]);
+        const key = part.title + evs.length;
+        if (key !== shown) {
+          shown = key;
+          evEl.innerHTML = evs.map((e) => '<div class="fa-e' + (e[1] ? " fa-hot" : "") + '">' + e[2] + "</div>").join("");
+        }
+        let fs = "NONE";
+        for (const f of D.failsafe) if (f[0] <= t) fs = f[1];
+        fsEl.textContent = "guest failsafe " + fs;
+        fsEl.className = fs === "NONE" ? "" : "fa-on";
+      }
+
+      const clock = { u: 0 };
       const tl = gsap.timeline({ paused: true });
-      // fault 3: the status panel switches to DET_STALE 1.1 s into its clip
-      tl.fromTo(["#fa-fs", "#fa-fs-l"], { opacity: 0 }, { opacity: 1, duration: 0.25, ease: "power2.out" }, 15.65);
-      tl.to(["#fa-fs", "#fa-fs-l"], { opacity: 0, duration: 0.15, ease: "power2.in" }, 19.8);
+      tl.to(clock, { u: 20, duration: 20, ease: "none", onUpdate: () => render(clock.u) }, 0);
+      render(0);
       // permissions: the listing, then the attempts, one block at a time
-      tl.fromTo("#fa-term", { opacity: 0 }, { opacity: 1, duration: 0.3, ease: "power2.out" }, 20.0);
+      tl.fromTo("#fa-pterm", { opacity: 0 }, { opacity: 1, duration: 0.3, ease: "power2.out" }, 20.0);
       tl.fromTo(".fa-at", { opacity: 0 }, { opacity: 1, duration: 0.15, stagger: 0.45, ease: "none" }, 21.0);
       tl.fromTo("#fa-who-h", { opacity: 0 }, { opacity: 1, duration: 0.3, ease: "power2.out" }, 22.0);
       tl.fromTo("#fa-who-ids", { opacity: 0 }, { opacity: 1, duration: 0.3, ease: "power2.out" }, 22.4);
