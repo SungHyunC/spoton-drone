@@ -1,6 +1,6 @@
 # SpotOn Drone: Design Specification (SPEC)
 
-- Version 0.18 (2026-12-09). When you change this document, record it in the change history at the bottom.
+- Version 0.19 (2026-12-12). When you change this document, record it in the change history at the bottom.
 - Priority labels:
   - **MUST**: Tier 1. Without it we cannot submit.
   - **SHOULD**: Tier 2. It adds a lot to the score.
@@ -1254,3 +1254,7 @@ Copy `docs/progress/TEMPLATE.md` and use it as `Mx.md`.
   - We wrote the video rules (under 3 minutes, English, no logos or music, result figures only from the README *Results at a glance*, no operating-system timing figures and no comparison with another operating system, *simulation* and *assumption* marked, replay screens marked as not results) in `video/README.md`.
   - Check: we cloned commit `89e6218` afresh and ran `npm ci`, `npm run check` (0 errors; the warnings are the same as those written in `video/REVIEW.md`) and `npm run render` (3 min 19 s). Of 4,176 frames, 3,287 are bit-identical to the published video, and the other 889 differ by a few levels per pixel in the three scenes drawn with canvas (the three trigger modes, the two scenes, the sorter) (PSNR 48.7 dB or higher).
 - 0.18 (2026-12-09): The Korean documents were translated to English (`docs/SPEC.md`, `docs/progress/`, `AGENTS.md`, `PROMPT.md`). No figure, command or section number changed.
+- 0.19 (2026-12-12): The demo video's replays are drawn in 3D from the records.
+  - The drone scene, the first 20 s of the fault scene, the sorter scene and the two panels of the overview are now 3D scale models (Three.js 0.160.0) drawn from the records of the runs they show, as a function of the run's time. `video/tools/export_drone.py` exports the two flights with the evaluator (the true path, the field, the detections, each valve's open intervals and where the spray landed, the failsafe state) together with the guest terminal output captured during the same flights, put on the PX4 clock. The sorter scene still draws `sorter_run.js`.
+  - It changes the sentence of 0.16, "the drone scene and the fault scene are the Rerun replay screens of recorded flights", and the clips of 0.17: the four clips cut from the replay video of 0.13 are removed from `video/`.
+  - Captions, scene times and the figures on screen did not change, so the times in the README's evidence table still hold. The checks and the render are in `video/REVIEW.md`.

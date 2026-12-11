@@ -107,3 +107,45 @@ and 131.0-151.0 s). The badge patch is small, so the drone and fault frames stay
 do so by a few levels per pixel (PSNR at least 48.6 dB): the canvas scenes, as in the
 section above, and frames next to the changed scenes. `tools/verify.sh` reports the same
 black and frozen stretches as above, and YouTube's copyright check found no issues.
+
+## The replays in 3D (2026-12-12)
+
+The replays are now drawn as 3D scale models from the records of the runs they show
+(Three.js 0.160.0; `film/assets/js/field3d.js` and `belt3d.js`), in place of the four
+clips of the Rerun screen and the 2D belt. Captions, scene times and every figure on
+screen are unchanged.
+
+- Drone (66.5-82 s): the same flight, from its record: the true path, the field, the
+  detections, where each valve's spray landed, the true speed with the step marked, and
+  the guest terminal as captured, each line at the time it carries.
+- Faults (104-124 s): the same three faults, from the faults flight's record. The camera
+  holds on the place where the first two faults hit; the panel "In the record" names the
+  record's events as they happen (`CTRL_GONE`, the restarted scheduler's first window,
+  the end of the edge stream, `RESTART`, the last detection, the guest's `DET_STALE`
+  failsafe); weeds that `full` missed keep a yellow ring for 6 s. The terminal keeps a
+  fault's lines in a box under its header, which takes the room of the oldest lines.
+- Sorter (82-104 s): run S3-stop2-s2 on three belts in 3D, one per mode, with the belt
+  speed and its stop marked; the counts and the edge stream are the record's, as before.
+- Overview (37.5-48.5 s): both panels in 3D, from the same two records.
+
+Checks: `hyperframes lint` 0 errors, one warning kept (`timeline_track_too_dense` on
+`captions.html`). `hyperframes check` 0 errors; the warnings kept are `film_silent`, a
+console warning of Three.js (its classic script build is deprecated; the scenes load it
+as a plain script), `line_unread` on the permission capture (`#fa-pterm-b`, as above) and
+`text_below_floor` (8 groups; the terminal streams are now 14-16 px).
+
+The film was rendered from commit `9441eb6` with the settings of `npm run render`
+(2 min 58 s): 174.000 s, 4,176 frames, 1920x1080, 24 fps, H.264 High, yuv420p, BT.709, no
+sound, 106.5 MB (4.9 Mbit/s; the detail of the 3D field costs bits). `tools/verify.sh`
+reports the same black and frozen stretches as above, none of them in the replays.
+Frames looked at: snapshots of every replay scene during the work (among them 38.5, 42.5,
+47, 67, 70, 72.5, 78, 81.5, 84, 88, 95, 103, 104.3, 106.4, 110.5, 114.4, 116, 119 and
+121.5 s), and from the MP4 the middle of every scene and both sides of every cut.
+
+Known limits of the 3D replays:
+
+- The shapes of the drone, the crops, the weeds, the belt machine and the items are
+  illustration, and so is the arc of a blown-off defect; the three valve banks drawn side
+  by side are a display convention. The header of each drawing file lists what is data
+  and what is not.
+- The drone scene still opens as the drone enters the field after its turn, as recorded.

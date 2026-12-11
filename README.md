@@ -342,7 +342,7 @@ codelab/               the resource manager codelab
 experiments/           summaries of the experiments (summary/, summary_sorter/)
 docs/                  RESULTS, CLOCKS, SORTER, QNX_EVIDENCE; the specification and the
                        progress notes
-video/                 the demo video as a HyperFrames project: scenes, captions, footage
+video/                 the demo video as a HyperFrames project: scenes, captions, replay data
 ```
 
 ## License
