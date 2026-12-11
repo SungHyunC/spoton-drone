@@ -8,104 +8,232 @@
       font-family: Inter, sans-serif;
       overflow: hidden;
     }
-    #dr-title {
+    #dr-stage {
       position: absolute;
-      left: 101px;
-      top: 20px;
-      font-size: 38px;
+      left: 0;
+      top: 0;
+      width: 1920px;
+      height: 1080px;
+    }
+    .dr-panel {
+      position: absolute;
+      background: #16191c;
+      border: 1px solid #262b30;
+    }
+    #dr-head {
+      left: 48px;
+      top: 36px;
+      padding: 18px 26px 16px;
+    }
+    #dr-title {
+      font-size: 36px;
       font-weight: 700;
-      line-height: 46px;
+      line-height: 44px;
+      white-space: nowrap;
+    }
+    #dr-note {
+      margin-top: 6px;
+      font-size: 22px;
+      line-height: 28px;
+      color: #9aa4ab;
+      white-space: nowrap;
     }
     #dr-legend {
-      position: absolute;
-      right: 101px;
-      top: 28px;
       display: flex;
-      gap: 26px;
-      font-size: 24px;
-      line-height: 30px;
+      gap: 22px;
+      margin-top: 12px;
+      font-size: 22px;
+      line-height: 28px;
       color: #c6ccd1;
+      white-space: nowrap;
     }
     .dr-sw {
       display: inline-block;
-      width: 18px;
-      height: 18px;
+      width: 16px;
+      height: 16px;
       margin-right: 8px;
-      vertical-align: -2px;
+      vertical-align: -1px;
     }
-    .dr-note {
-      position: absolute;
-      top: 74px;
-      font-size: 24px;
-      line-height: 30px;
+    #dr-speed {
+      left: 48px;
+      top: 206px;
+      width: 420px;
+      height: 178px;
+      padding: 14px 20px;
+    }
+    #dr-speed-h {
+      font-size: 20px;
+      line-height: 26px;
       color: #9aa4ab;
     }
-    #dr-video {
+    #dr-v {
       position: absolute;
-      left: 101px;
-      top: 112px;
-      width: 1718px;
-      height: 750px;
-    }
-    #dr-step {
-      position: absolute;
-      left: 650px;
-      top: 556px;
-      width: 404px;
-      height: 280px;
-      border: 3px solid #eceff1;
-    }
-    #dr-step-l {
-      position: absolute;
-      left: 650px;
-      top: 516px;
-      padding: 4px 10px;
-      background: #0b0d0f;
-      font-size: 22px;
-      line-height: 28px;
+      right: 20px;
+      top: 8px;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 34px;
       font-weight: 700;
+      line-height: 40px;
     }
-    /* the viewer's "Software rasterizer" badge (the host PC's GPU fallback): toolbar colour over it */
-    .rr-badge {
+    #dr-chart {
       position: absolute;
-      left: 158px;
-      top: 121px;
-      width: 116px;
-      height: 22px;
-      background: rgb(10, 12, 9);
+      left: 20px;
+      top: 58px;
+      width: 380px;
+      height: 104px;
+      overflow: visible;
+    }
+    #dr-term {
+      left: 1262px;
+      top: 36px;
+      width: 610px;
+      height: 818px;
+      background: #0a0c0e;
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    #dr-term-h {
+      height: 40px;
+      padding: 0 14px;
+      background: #1a1e22;
+      font-size: 19px;
+      line-height: 40px;
+      color: #c6ccd1;
+      white-space: nowrap;
+    }
+    #dr-term-b {
+      position: absolute;
+      left: 12px;
+      right: 8px;
+      bottom: 8px;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 15.5px;
+      line-height: 20.5px;
+      white-space: pre;
+    }
+    #dr-src {
+      position: absolute;
+      left: 48px;
+      bottom: 10px;
+      padding: 2px 10px;
+      background: rgba(16, 18, 20, 0.82);
+      font-size: 19px;
+      line-height: 24px;
+      color: #9aa4ab;
+      white-space: nowrap;
     }
   </style>
   <div id="root" data-composition-id="drone" data-width="1920" data-height="1080">
-    <div id="dr-title">Drone scene: a flight with a speed step, 7 → 3 m/s</div>
-    <div id="dr-legend">
-      <div><span class="dr-sw" style="background: #57d46f"></span>full (SpotOn)</div>
-      <div><span class="dr-sw" style="background: #f2a33a"></span>distance</div>
-      <div><span class="dr-sw" style="background: #f2645a"></span>time</div>
+    <div id="dr-stage" data-layout-allow-overlap data-layout-allow-overflow></div>
+    <div id="dr-head" class="dr-panel">
+      <div id="dr-title">Drone scene: a flight with a speed step, 7 → 3 m/s</div>
+      <div id="dr-note">Replay of a recorded simulated flight, drawn from its record, not a result</div>
+      <div id="dr-legend">
+        <div><span class="dr-sw" style="background: #57d46f"></span>full (SpotOn)</div>
+        <div><span class="dr-sw" style="background: #f2a33a"></span>distance</div>
+        <div><span class="dr-sw" style="background: #f2645a"></span>time</div>
+      </div>
     </div>
-    <div class="dr-note" id="dr-note-l" style="left: 101px">
-      Replay of a recorded simulated flight in the Rerun viewer, not a result
+    <div id="dr-speed" class="dr-panel">
+      <div id="dr-speed-h">speed, m/s (PX4 ground truth)</div>
+      <div id="dr-v"></div>
+      <svg id="dr-chart" viewBox="0 0 380 104"></svg>
     </div>
-    <div class="dr-note" id="dr-note-r" style="left: 1074px">Terminal as captured on the QNX 8.0 guest</div>
-    <video
-      id="dr-video"
-      class="clip"
-      data-start="0"
-      data-duration="15.5"
-      data-track-index="1"
-      muted
-      playsinline
-      src="assets/video/drone_run.mp4"
-    ></video>
-    <div class="rr-badge"></div>
-    <div id="dr-step"></div>
-    <div id="dr-step-l">the speed step</div>
+    <div id="dr-term" class="dr-panel">
+      <div id="dr-term-h">Terminal as captured on the QNX 8.0 guest</div>
+      <div id="dr-term-b"></div>
+    </div>
+    <div id="dr-src"></div>
   </div>
   <script>
     (function () {
+      const D = window.DRONE_RUN;
+      const DUR = 15.5;
+      const T0 = D.clips.drone[0]; // PX4 s: the stretch the first video showed
+      const field = window.SpotOnField(document.getElementById("dr-stage"), D, {
+        center: [640, 630],
+        fov: 30,
+        since: T0 - 4, // the strips of the lane flown before this one are drawn faded
+        // from the drone's right side, looking down on the ground under it: the drone flies to the
+        // right. First its camera's view ahead is in the picture; while it is fast it runs on to
+        // the right of the frame, so that from the speed step on, the strips it leaves on the
+        // ground stay in the picture on its left.
+        cam: window.SpotOnField.follow([
+          [T0, { dist: 13, az: 84, el: 60, up: 0, ahead: 0 }],
+          [T0 + 3.4, { az: 86 }],
+          [T0 + 6.4, { ahead: -2.6, az: 89, el: 62 }],
+          [T0 + 9.5, { ahead: -2.2, az: 92 }],
+          [T0 + DUR, { ahead: -2.5, az: 97, dist: 12.6 }],
+        ]),
+      });
+      const term = window.SpotOnTerm(document.getElementById("dr-term-b"), D, { rows: 37, hold: 0 });
+      document.getElementById("dr-src").textContent =
+        "Run " + D.run_id + " (commit " + D.git + "). Strips: where each valve's spray landed, with the assumed valve lag, jitter and drift.";
+
+      // the speed over the scene, with the step marked
+      const svg = document.getElementById("dr-chart");
+      const NS = "http://www.w3.org/2000/svg";
+      const VMAX = 9;
+      const xs = (t) => ((t - T0) / DUR) * 380;
+      const ys = (v) => 104 - (v / VMAX) * 104;
+      let pts = "";
+      // the step: from where the speed leaves 7 m/s (0.3 above it) to where it first reaches 3 m/s
+      let tA = null;
+      let tB = null;
+      for (let i = 0; i < D.traj.t.length; i++) {
+        const t = D.traj.t[i];
+        if (t < T0 || t > T0 + DUR) continue;
+        const v = Math.hypot(D.traj.vn[i], D.traj.ve[i]);
+        if (tA === null && t > T0 + 4.5 && v < 7.3) tA = t;
+        if (tA !== null && tB === null && v <= 3.0) tB = t;
+        pts += xs(t).toFixed(1) + "," + ys(v).toFixed(1) + " ";
+      }
+      const step = document.createElementNS(NS, "rect");
+      step.setAttribute("x", xs(tA)); step.setAttribute("width", xs(tB) - xs(tA));
+      step.setAttribute("y", 0); step.setAttribute("height", 104);
+      step.setAttribute("fill", "#ffd60a"); step.setAttribute("opacity", 0.16);
+      svg.appendChild(step);
+      const stepL = document.createElementNS(NS, "text");
+      stepL.setAttribute("x", (xs(tA) + xs(tB)) / 2); stepL.setAttribute("y", -5); stepL.setAttribute("text-anchor", "middle");
+      stepL.setAttribute("fill", "#ffd60a"); stepL.setAttribute("font-size", 17); stepL.textContent = "step";
+      svg.appendChild(stepL);
+      [3, 7].forEach((v) => {
+        const g = document.createElementNS(NS, "line");
+        g.setAttribute("x1", 0); g.setAttribute("x2", 380); g.setAttribute("y1", ys(v)); g.setAttribute("y2", ys(v));
+        g.setAttribute("stroke", "#262b30"); g.setAttribute("stroke-width", 1.5);
+        svg.appendChild(g);
+        const l = document.createElementNS(NS, "text");
+        l.setAttribute("x", -6); l.setAttribute("y", ys(v) + 6); l.setAttribute("text-anchor", "end");
+        l.setAttribute("fill", "#5e6870"); l.setAttribute("font-size", 17); l.textContent = v;
+        svg.appendChild(l);
+      });
+      const line = document.createElementNS(NS, "polyline");
+      line.setAttribute("points", pts.trim());
+      line.setAttribute("fill", "none"); line.setAttribute("stroke", "#eceff1"); line.setAttribute("stroke-width", 2.5);
+      svg.appendChild(line);
+      const cur = document.createElementNS(NS, "line");
+      cur.setAttribute("y1", 0); cur.setAttribute("y2", 104); cur.setAttribute("stroke", "#9aa4ab"); cur.setAttribute("stroke-width", 1.5);
+      svg.appendChild(cur);
+      const dot = document.createElementNS(NS, "circle");
+      dot.setAttribute("r", 5); dot.setAttribute("fill", "#eceff1");
+      svg.appendChild(dot);
+      const vEl = document.getElementById("dr-v");
+
+      function render(u) {
+        const t = T0 + u;
+        const p = field.draw(t);
+        term(t);
+        vEl.textContent = p.v.toFixed(1);
+        vEl.style.color = t >= tA && t <= tB + 0.6 ? "#ffd60a" : "#eceff1";
+        const x = xs(t).toFixed(1);
+        cur.setAttribute("x1", x); cur.setAttribute("x2", x);
+        dot.setAttribute("cx", x); dot.setAttribute("cy", ys(p.v).toFixed(1));
+      }
+
+      const clock = { u: 0 };
       const tl = gsap.timeline({ paused: true });
-      // a hard cut into the footage; only the speed plot is pointed at, while the drone brakes
-      tl.fromTo(["#dr-step", "#dr-step-l"], { opacity: 0 }, { opacity: 1, duration: 0.25, ease: "power2.out" }, 6.6);
-      tl.to(["#dr-step", "#dr-step-l"], { opacity: 0, duration: 0.2, ease: "power2.in" }, 10.6);
+      tl.to(clock, { u: DUR, duration: DUR, ease: "none", onUpdate: () => render(clock.u) }, 0);
+      render(0);
       window.__timelines["drone"] = tl;
     })();
   </script>
