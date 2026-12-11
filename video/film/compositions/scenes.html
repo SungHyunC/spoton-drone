@@ -49,10 +49,10 @@
     }
     #sc-drone {
       position: absolute;
-      left: -3px;
-      top: -56px;
-      width: 1564px;
-      height: 683px;
+      left: 0;
+      top: 0;
+      width: 860px;
+      height: 350px;
     }
     #sc-beltbox {
       position: absolute;
@@ -65,10 +65,10 @@
     }
     #sc-belt {
       position: absolute;
-      left: 980px;
-      top: 250px;
+      left: 0;
+      top: 0;
       width: 860px;
-      height: 222px;
+      height: 350px;
     }
     .sc-facts {
       position: absolute;
@@ -128,22 +128,8 @@
         <div class="sc-name">Sorter scene</div>
         <div class="sc-tag">replay of a recorded run, half speed</div>
       </div>
-      <div id="sc-crop">
-        <video
-          id="sc-drone"
-          class="clip"
-          data-start="0"
-          data-duration="11"
-          data-media-start="4"
-          data-track-index="1"
-          data-layout-allow-overflow
-          muted
-          playsinline
-          src="assets/video/drone_run.mp4"
-        ></video>
-      </div>
-      <div id="sc-beltbox"></div>
-      <canvas id="sc-belt" width="860" height="222"></canvas>
+      <div id="sc-crop"><div id="sc-drone" data-layout-allow-overflow></div></div>
+      <div id="sc-beltbox"><div id="sc-belt" data-layout-allow-overflow></div></div>
       <div class="sc-facts" id="sc-facts-l" style="left: 80px">
         PX4 SIH quadrotor over a field, 3 to 7 m/s<br />4 spray nozzles, valve lag 60 / 40 ms (assumed)
       </div>
@@ -165,19 +151,36 @@
   <script>
     (function () {
       const DUR = 11.0;
-      const belt = window.SpotOnBelt(document.getElementById("sc-belt"), window.SORTER_RUN, {
-        modes: ["full"],
-        scale: 260,
-        barX: 470,
-        top: 0,
-        labelH: 0,
-        gap: 0,
-        railH: 7,
+      // the drone scene's flight (its speed step included), as drawn there
+      const D = window.DRONE_RUN;
+      const T0 = D.clips.scenes[0];
+      const field = window.SpotOnField(document.getElementById("sc-drone"), D, {
+        width: 860,
+        height: 350,
+        center: [470, 250],
+        fov: 30,
+        since: T0 - 8,
+        cam: window.SpotOnField.follow([
+          [T0, { dist: 9.5, az: 86, el: 52, up: 0, ahead: -2.4 }],
+          [T0 + DUR, { az: 94 }],
+        ]),
       });
+      // the sorter run's belt with the SpotOn bank (full) only, at half speed
+      const belt = window.SpotOnBelt3D(document.getElementById("sc-belt"), window.SORTER_RUN, {
+        modes: ["full"],
+        width: 860,
+        height: 350,
+        center: [470, 178],
+        fov: 20,
+        cam: { p: [-0.3, 2.22, 1.86], t: [-0.3, 0, 0] },
+      });
+      function render(u) {
+        field.draw(T0 + u);
+        belt.draw(u * 0.5);
+      }
       const clock = { t: 0 };
       const tl = gsap.timeline({ paused: true });
-      // the sorter record from its start, at half speed
-      tl.to(clock, { t: DUR, duration: DUR, ease: "none", onUpdate: () => belt.draw(clock.t * 0.5) }, 0);
+      tl.to(clock, { t: DUR, duration: DUR, ease: "none", onUpdate: () => render(clock.t) }, 0);
       tl.fromTo("#sc-all", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 0);
       tl.fromTo(["#sc-facts-l", "#sc-facts-r"], { opacity: 0 }, { opacity: 1, duration: 0.4, stagger: 0.15, ease: "power2.out" }, 1.2);
       for (const id of ["#sc-line-l", "#sc-line-r"]) {
@@ -186,7 +189,7 @@
       tl.fromTo(["#sc-cfg-l", "#sc-cfg-r"], { opacity: 0 }, { opacity: 1, duration: 0.3, ease: "power2.out" }, 6.7);
       tl.fromTo("#sc-core", { opacity: 0 }, { opacity: 1, duration: 0.4, ease: "power2.out" }, 6.8);
       tl.to("#sc-all", { opacity: 0, filter: "blur(8px)", duration: 0.15, ease: "power2.in" }, DUR - 0.15);
-      belt.draw(0);
+      render(0);
       window.__timelines["scenes"] = tl;
     })();
   </script>
