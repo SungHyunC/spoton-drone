@@ -6,7 +6,8 @@
  * message of the follower itself, "read: ..." or "--- ...") is marked; with opt.hold > 0
  * the marked lines of the last opt.hold seconds are also kept in a box at the top, one of
  * each kind with its count, as in the first draft of the video: otherwise a fault's lines
- * leave the screen within half a second.
+ * leave the screen within half a second. The box takes the room of the oldest lines (whole
+ * rows of el's line height), so the two never overlap.
  */
 (function () {
   "use strict";
@@ -30,7 +31,7 @@
     var styled = lines.map(function (x) { return style(x[1]); });
     el.innerHTML = '<div class="gt-held"></div><div class="gt-lines"></div>';
     var heldEl = el.firstChild, linesEl = el.lastChild;
-    var lastKey = "";
+    var lastKey = "", lineH = 0;
 
     function upto(t) {
       var lo = 0, hi = times.length;
@@ -47,15 +48,6 @@
       var key = n + ":" + a;
       if (key === lastKey) return;
       lastKey = key;
-      var html = "", from = Math.max(0, n - rows), extra = rows - (n - from);
-      head.slice(Math.max(0, head.length - extra)).forEach(function (ln) {
-        if (extra > 0) html += '<div class="gt-l" style="color:#8C969D">' + (esc(ln) || "&nbsp;") + "</div>";
-      });
-      for (var i = from; i < n; i++) {
-        var s = styled[i], ln = lines[i][1];
-        html += '<div class="gt-l' + (s.hot ? " gt-hot" : "") + '" style="color:' + (s.hot ? "#FFD60A" : s.ink) + '">' + (esc(ln) || "&nbsp;") + "</div>";
-      }
-      linesEl.innerHTML = html;
       // the marked lines of the last `hold` seconds, one of each kind ("OFF cause RESTART") with its count
       var kinds = {}, order = [];
       for (var j = a; j < n; j++) {
@@ -65,17 +57,29 @@
         if (!kinds[k]) { kinds[k] = [l2, 0]; order.push(k); }
         kinds[k][1]++;
       }
-      if (!order.length) {
+      var room = rows;
+      if (order.length) {
+        var h = '<div class="gt-held-h">kept here for reading: the lines of the last seconds whose cause is not PLAN</div>';
+        order.forEach(function (k) {
+          var e = kinds[k];
+          h += '<div class="gt-l">' + esc(e[0]) + (e[1] > 1 ? "  x" + e[1] : "") + "</div>";
+        });
+        heldEl.innerHTML = h;
+        heldEl.style.display = "";
+        if (!lineH) lineH = parseFloat(getComputedStyle(el).lineHeight) || 20;
+        room = Math.max(0, rows - Math.ceil(heldEl.offsetHeight / lineH - 0.01));
+      } else {
         heldEl.style.display = "none";
-        return;
       }
-      var h = '<div class="gt-held-h">kept here for reading: the lines of the last seconds whose cause is not PLAN</div>';
-      order.forEach(function (k) {
-        var e = kinds[k];
-        h += '<div class="gt-l">' + esc(e[0]) + (e[1] > 1 ? "  x" + e[1] : "") + "</div>";
+      var html = "", from = Math.max(0, n - room), extra = room - (n - from);
+      head.slice(Math.max(0, head.length - extra)).forEach(function (ln) {
+        if (extra > 0) html += '<div class="gt-l" style="color:#8C969D">' + (esc(ln) || "&nbsp;") + "</div>";
       });
-      heldEl.innerHTML = h;
-      heldEl.style.display = "";
+      for (var i = from; i < n; i++) {
+        var s = styled[i], ln = lines[i][1];
+        html += '<div class="gt-l' + (s.hot ? " gt-hot" : "") + '" style="color:' + (s.hot ? "#FFD60A" : s.ink) + '">' + (esc(ln) || "&nbsp;") + "</div>";
+      }
+      linesEl.innerHTML = html;
     }
     return render;
   };

@@ -125,18 +125,22 @@
       position: absolute;
       left: 12px;
       right: 8px;
+      top: 40px;
       bottom: 8px;
+      display: flex;
+      flex-direction: column;
       font-family: "JetBrains Mono", monospace;
-      font-size: 15.5px;
+      font-size: 15px;
       line-height: 20.5px;
       white-space: pre;
     }
-    /* the fault's lines of the last seconds, kept over the oldest lines (guestterm.js) */
+    #fa-term-b .gt-lines {
+      margin-top: auto;
+    }
+    /* the fault's lines of the last seconds, in the room of the oldest lines (guestterm.js) */
     #fa-term-b .gt-held {
-      position: absolute;
-      left: -12px;
-      right: -8px;
-      top: 0;
+      flex: none;
+      margin: 0 -8px 0 -12px;
       padding: 8px 12px 10px;
       background: #1d1a08;
       border-bottom: 2px solid #ffd60a;
