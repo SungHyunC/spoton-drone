@@ -705,6 +705,13 @@ static void test_accel_estimator(void)
     CHECK_NEAR(s.an_mps2, 2.0, 0.05);
     plan_accel_update(&est, &s, 0.15); /* the same sample again */
     CHECK_NEAR(s.an_mps2, 2.0, 0.05);
+    s.vn_mps = NAN; /* a broken sample leaves the estimate as it is */
+    s.t_sample_ns += 10 * MS;
+    plan_accel_update(&est, &s, 0.15);
+    CHECK_NEAR(s.an_mps2, 2.0, 0.05);
+    s.vn_mps = 5.0 + 2.0 * 0.01; /* and the next good one carries on from the last good one */
+    plan_accel_update(&est, &s, 0.15);
+    CHECK_NEAR(s.an_mps2, 2.0, 0.1);
     s.t_sample_ns += 1000 * MS; /* a gap of 1 s */
     plan_accel_update(&est, &s, 0.15);
     CHECK_NEAR(s.an_mps2, 0.0, 1e-12);

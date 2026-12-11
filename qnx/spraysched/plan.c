@@ -68,6 +68,13 @@ static void kin_from_state(const plan_t *pl, const plan_state_t *s, int64_t now_
 
 void plan_accel_update(plan_accel_t *a, plan_state_t *s, double tau_s)
 {
+    /* a NaN would stay in the estimate and reach the landing sum even at gain 0
+     * (0 * NaN is NaN), so a non-finite sample leaves the estimator untouched */
+    if (!isfinite(s->vn_mps) || !isfinite(s->ve_mps)) {
+        s->an_mps2 = a->an;
+        s->ae_mps2 = a->ae;
+        return;
+    }
     if (a->have) {
         double dt = (double)(s->t_sample_ns - a->t_ns) / NS_PER_S;
 

@@ -131,7 +131,7 @@ uint32_t plan_windows_active(const plan_t *pl, int bank);
  * Acceleration estimate from successive velocity samples: the finite difference of the
  * velocity, low-passed with time constant tau_s. Call once per telemetry sample, in
  * order; it fills s->an_mps2 and s->ae_mps2. A gap longer than 0.5 s or a sample that
- * goes back in time restarts the estimate at 0.
+ * goes back in time restarts the estimate at 0. A non-finite velocity sample is ignored.
  */
 typedef struct {
     int     have;
