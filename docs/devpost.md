@@ -8,7 +8,7 @@
 - Category: Robotics & Medical
 - Bonus: Best use of QNX-specific Technologies (see the README section *QNX evidence*)
 - Codelab: https://github.com/SungHyunC/spoton-drone/tree/main/codelab
-- Video (2:54, public on YouTube): https://youtu.be/2QsVePLtRvc
+- Video (2:57, public on YouTube): https://youtu.be/98Hl1IZbfvo
 - Built with: qnx, qemu, px4, mavlink, c, python, opencv, rerun, conveyor, real-time
 
 The numbers are those of `docs/RESULTS.md`: 54 drone flights (commit `49fb382`) and

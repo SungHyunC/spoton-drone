@@ -10,7 +10,7 @@ Entry for the QNX Global Hackathon 2026, category *Robotics & Medical*. Built fo
 hackathon: every commit dates from 2026-12-05 or later. Everything is simulated, and
 the valve and spray models are assumptions (*Assumptions* below).
 
-**Demo video (2:54):** https://youtu.be/2QsVePLtRvc (source: [`video/`](video/README.md))
+**Demo video (2:57):** https://youtu.be/98Hl1IZbfvo (source: [`video/`](video/README.md))
 
 ![One stretch of a recorded flight: the vehicle passes and three trigger modes spray](docs/media/sprayanim.gif)
 
@@ -63,20 +63,20 @@ The [codelab](codelab/README.md) builds the first of these from scratch in one f
 
 | QNX feature | open this file: function | in the video |
 |---|---|---|
-| Resource manager (`resmgr_attach`, `iofunc_*`, `dispatch_*`): valves are files | `qnx/boom/boom.c`: `main`, `attach_path` | 0:59, 2:04 |
-| Close handler as the fail-safe, also when the client is killed | `qnx/boom/boom.c`: `io_close_ocb` | 1:44, 2:31 |
-| Custom `devctl` commands | `qnx/common/boom_api.h`; `qnx/boom/boom.c`: `io_devctl` | 1:00 |
-| Deferred replies to blocking reads (`_RESMGR_NOREPLY`, `MsgReply`), unblock (`_NTO_MI_UNBLOCK_REQ`) | `qnx/boom/boom.c`: `io_read`, `serve_waiters`, `io_unblock` | 1:07, 1:22 |
+| Resource manager (`resmgr_attach`, `iofunc_*`, `dispatch_*`): valves are files | `qnx/boom/boom.c`: `main`, `attach_path` | 1:00, 2:05 |
+| Close handler as the fail-safe, also when the client is killed | `qnx/boom/boom.c`: `io_close_ocb` | 1:45, 2:34 |
+| Custom `devctl` commands | `qnx/common/boom_api.h`; `qnx/boom/boom.c`: `io_devctl` | 1:01 |
+| Deferred replies to blocking reads (`_RESMGR_NOREPLY`, `MsgReply`), unblock (`_NTO_MI_UNBLOCK_REQ`) | `qnx/boom/boom.c`: `io_read`, `serve_waiters`, `io_unblock` | 1:06, 1:23 |
 | Extended OCB (`ocb_calloc`, `ocb_free`) | `qnx/boom/boom.c`: `boom_ocb_calloc`, `boom_ocb_free` | |
-| Message passing (`name_attach`, `MsgReceive`, `MsgReply`; `name_open`, `MsgSend`) | `qnx/spraysched/main.c`: `rx_loop`; `qnx/bridge/bridge.c`: `sched_send` | 0:56 |
-| Pulses and a timer: the 1 ms tick | `qnx/spraysched/main.c`: `exec_thread` | 0:55 |
-| Pulse handler in a dispatch loop: the driver's watchdog | `qnx/boom/boom.c`: `start_watchdog`, `watchdog_pulse` | 2:35 |
+| Message passing (`name_attach`, `MsgReceive`, `MsgReply`; `name_open`, `MsgSend`) | `qnx/spraysched/main.c`: `rx_loop`; `qnx/bridge/bridge.c`: `sched_send` | 0:58 |
+| Pulses and a timer: the 1 ms tick | `qnx/spraysched/main.c`: `exec_thread` | 0:58 |
+| Pulse handler in a dispatch loop: the driver's watchdog | `qnx/boom/boom.c`: `start_watchdog`, `watchdog_pulse` | 2:36 |
 | Kernel timeout on a message (`TimerTimeout`) | `qnx/spraysched/main.c`: `boom_call` | |
-| `SCHED_FIFO` priorities, `SCHED_SPORADIC` budget | `qnx/common/qutil.c`: `fifo_attr`; `qnx/bridge/bridge.c`: `start_det_sporadic` | 0:54, 2:40 |
-| `procmgr_ability`, dropping root; path permissions | `qnx/common/qutil.c`: `drop_privileges`; `qnx/boom/boom.c`: `attach_path` | 2:04 |
+| `SCHED_FIFO` priorities, `SCHED_SPORADIC` budget | `qnx/common/qutil.c`: `fifo_attr`; `qnx/bridge/bridge.c`: `start_det_sporadic` | 0:57, 2:42 |
+| `procmgr_ability`, dropping root; path permissions | `qnx/common/qutil.c`: `drop_privileges`; `qnx/boom/boom.c`: `attach_path` | 2:05 |
 | Shared memory object (`shm_open`, `mmap`) | `qnx/boom/boom.c`: `map_hardware` | 1:52 |
 | System Launch and Monitor | `qnx/slm/spoton-slm.xml` | 1:03, 1:52 |
-| UDP sockets on io-sock | `qnx/bridge/bridge.c`: `udp_socket` | 0:54 |
+| UDP sockets on io-sock | `qnx/bridge/bridge.c`: `udp_socket` | 0:58 |
 
 Times are in the demo video. Every row is explained in
 [`docs/QNX_EVIDENCE.md`](docs/QNX_EVIDENCE.md).

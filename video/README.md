@@ -4,9 +4,9 @@ The demo video (2:57, 1920x1080, 24 fps) is rendered from this folder. A synthet
 speaks every caption word for word (see *The narration*); there is no music. It is a
 [HyperFrames](https://hyperframes.heygen.com) project: every scene is an HTML page animated
 with GSAP, and the `hyperframes` command-line tool plays the pages in headless Chrome and
-encodes the frames and the narration to MP4. The film on
-[YouTube](https://youtu.be/2QsVePLtRvc) (2:54, no sound) is an earlier, silent render of
-this folder, from before the 3D replays and the narration.
+encodes the frames and the narration to MP4. This render is on
+[YouTube](https://youtu.be/98Hl1IZbfvo) since 2026-12-12; the earlier, silent renders that
+were published are listed in [`REVIEW.md`](REVIEW.md).
 
 What the video shows and says, and where each number on screen comes from, is in
 [`docs/video/script.md`](../docs/video/script.md). How the published render was checked is
@@ -180,9 +180,11 @@ These come from the hackathon and from this repository. Keep them when you chang
    wait for a spoken word (see *The narration*).
 2. Render it, run `tools/verify.sh` and look at the contact sheets.
 3. Update together: `docs/video/script.md` (scenes and captions with their times),
-   `film/SPEC.md`, and the *in the video* column of the README's *QNX evidence* table.
-4. A new upload has a new link: change it at the top of the README, in `docs/devpost.md`,
-   and set the chapters in the YouTube description to the new scene times.
+   `film/SPEC.md`, the *in the video* column of the README's *QNX evidence* table and the
+   two times in `docs/video/shots.md`.
+4. A new upload has a new link: change it at the top of the README, in `docs/devpost.md`
+   and at the top of this file, and set the chapters in the YouTube description to the new
+   scene times.
 
 ## Licence
 

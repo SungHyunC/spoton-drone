@@ -1,11 +1,10 @@
 # Review: SpotOn demo film (HyperFrames)
 
 Reviewed 2026-12-09 on the render first published at https://youtu.be/zzO64lg0NW0
-(`out/spoton_demo.mp4`; `npm run render` uses the same settings). The video on YouTube
-since 2026-12-11, https://youtu.be/2QsVePLtRvc, is a render made after PR #5; what
-changed and how it was checked is in *Rendered again after PR #5*. The two sections after
-it describe what changed on 2026-12-12, the 3D replays and the narration; the video on
-YouTube has neither.
+(`out/spoton_demo.mp4`; `npm run render` uses the same settings). Two renders followed it
+on YouTube: one made after PR #5 (2026-12-11, https://youtu.be/2QsVePLtRvc) and the
+narrated one with the 3D replays (2026-12-12, https://youtu.be/98Hl1IZbfvo). What changed
+each time and how it was checked is in the last three sections.
 
 ## The file
 
@@ -225,13 +224,17 @@ work at 21.8, 48.2, 55, 58.6, 61, 64, 82.7, 127.5, 132.8, 137.5, 141, 149.5, 157
 162, 164.5 and 176.5 s, and from the MP4 the middle of every scene, both sides of every
 cut and the 360 px sheet.
 
+Uploaded on 2026-12-12 as https://youtu.be/98Hl1IZbfvo, public, with the title of the
+earlier uploads and a description that names the 3D replays and the synthetic narration;
+the chapters follow the new scene times. YouTube's copyright check found no issues, and
+its watch page gives the length as 2:57. The README's link and the *in the video* times
+of its *QNX evidence* table moved to this film (most moments come 1-4 s later than in the
+silent film), and so did `docs/devpost.md` and `docs/video/shots.md`.
+
 Known limits of the narration:
 
 - Where its words did not fit, the voice is up to 14 % faster than its own pace and
   pauses are shorter than it made them; the trigger modes, the architecture, the results
   and *Why QNX* sound brisk.
-- The voice is synthetic. The film does not say so on screen; this folder's README does,
-  and so does `docs/video/script.md`.
-- The *in the video* times of the README's *QNX evidence* table point at the video on
-  YouTube; in this film most of those moments come 1-4 s later. They change with the link
-  when this film is uploaded.
+- The voice is synthetic. The film does not say so on screen; the YouTube description,
+  this folder's README and `docs/video/script.md` do.
