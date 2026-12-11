@@ -1,7 +1,7 @@
 /* field3d.js: one recorded drone flight as a 3D scale model, drawn as a function of PX4 time.
  *
  * SpotOnField(host, D, opt) builds the set in the element `host` and returns
- * {draw, pose, project, camera}. D comes from tools/export_drone.py (window.DRONE_RUN,
+ * {draw, pose, project}. D comes from tools/export_drone.py (window.DRONE_RUN,
  * window.FAULTS_RUN). draw(t) draws the flight at PX4 time t in seconds and keeps no state
  * between frames, so any frame can be drawn on its own, in any order.
  *
@@ -404,7 +404,6 @@
 
     var VA = new T3.Vector3(), VB = new T3.Vector3(), VX = new T3.Vector3(), VY = new T3.Vector3(), VZ = new T3.Vector3();
     var P = new T3.Vector3();
-    var last = null;
 
     function draw(t) {
       var p = pose(t);
@@ -491,7 +490,6 @@
       sun.target.position.set(c.t[0], 0, c.t[2]);
       sun.target.updateMatrixWorld();
       R.render(sc, camera);
-      last = p;
       return p;
     }
 
@@ -500,7 +498,7 @@
       P.set(x, y, z).project(camera);
       return { x: (P.x + 1) * W / 2, y: (1 - P.y) * H / 2, on: P.z < 1 && Math.abs(P.x) < 1 && Math.abs(P.y) < 1 };
     }
-    return { draw: draw, pose: pose, project: project, camera: camera, canvas: cv, last: function () { return last; } };
+    return { draw: draw, pose: pose, project: project };
   };
 
   /* a camera that follows the vehicle. Keys [[t, {dist, az, el, up, ahead, side, fov, pin, pn}], ...]:

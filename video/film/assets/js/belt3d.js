@@ -1,18 +1,19 @@
 /* belt3d.js: one recorded sorter run as a 3D scale model, drawn as a function of run time.
  *
  * SpotOnBelt3D(host, D, opt) builds the set in the element `host` and returns
- * {draw, tally, speed, state, project}. D comes from tools/export_sorter.py (window.SORTER_RUN):
- * the belt's true travel, the items, the detections, and each bank's air pulses as the
- * evaluator lands them (the plant's valve lag and jitter). draw(t) draws the run at time t
- * (seconds from the start of the stretch) and keeps no state between frames.
+ * {draw, tally, speed, project, zOf, half, camY}. D comes from tools/export_sorter.py
+ * (window.SORTER_RUN): the belt's true travel, the items, the detections, and each bank's air
+ * pulses as the evaluator lands them (the plant's valve lag and jitter). draw(t) draws the
+ * run at time t (seconds from the start of the stretch) and keeps no state between frames.
  *
  * Metres. The ejector bar is at x = 0 and the belt runs towards +x; across the belt, z is the
- * belt's e (east towards the viewer). As in belt.js, the three banks, one per trigger mode,
- * are drawn on three belts that carry the same items, one bank each: a display convention,
- * as are the shapes of the machine and the items. The items' places and radii, the belt's
- * travel, the detections, the pulses and which defect each bank blew off are the record's.
+ * belt's e (east towards the viewer). The three banks, one per trigger mode, are drawn on
+ * three belts that carry the same items, one bank each, opt.pitch apart: a display
+ * convention, as are the shapes of the machine and the items. The items' places and radii,
+ * the belt's travel, the detections, the pulses and which defect each bank blew off are the
+ * record's.
  *
- * opt: {modes, width, height, center: [px, py], fov, cam: {p: [x, y, z], t: [x, y, z]}}
+ * opt: {modes, pitch, width, height, center: [px, py], fov, cam: {p: [x, y, z], t: [x, y, z]}}
  */
 (function () {
   "use strict";
