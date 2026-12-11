@@ -77,7 +77,8 @@ Times are seconds in the video.
 | sorter: all 7 targets met; jet edge error p95 at most 1 cm, measured 0.27 to 0.35 cm | *Targets set before the runs* |
 
 The other numbers on screen are settings, assumptions or one run's record, not results:
-the speeds (7 to 3 m/s in the flight shown, 1 to 3 m/s on the belt), the assumed valve
-lags (60 / 40 ms on the drone, 4 / 3 ms on the sorter), the scheduler's 1 ms tick, the
-thread priorities in the captured thread list, and the counters of the replayed sorter
-run.
+the speeds (7 to 3 m/s in the flight shown, 1 to 3 m/s on the belt), the speed the
+`distance` mode's fixed lead is set for (`planner.v_nom_mps`: 5 m/s on the drone, 2 m/s
+on the sorter), the assumed valve lags (60 / 40 ms on the drone, 4 / 3 ms on the
+sorter), the scheduler's 1 ms tick, the thread priorities in the captured thread list,
+and the counters of the replayed sorter run.

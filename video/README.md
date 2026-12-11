@@ -1,6 +1,6 @@
 # Demo video source
 
-The demo video ([YouTube](https://youtu.be/zzO64lg0NW0), 2:54, 1920x1080, 24 fps, no
+The demo video ([YouTube](https://youtu.be/2QsVePLtRvc), 2:54, 1920x1080, 24 fps, no
 sound) is rendered from this folder. It is a [HyperFrames](https://hyperframes.heygen.com)
 project: every scene is an HTML page animated with GSAP, and the `hyperframes` command-line
 tool plays the pages in headless Chrome and encodes the frames to MP4.

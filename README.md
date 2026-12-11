@@ -10,7 +10,7 @@ Entry for the QNX Global Hackathon 2026, category *Robotics & Medical*. Built fo
 hackathon: every commit dates from 2026-12-05 or later. Everything is simulated, and
 the valve and spray models are assumptions (*Assumptions* below).
 
-**Demo video (2:54):** https://youtu.be/zzO64lg0NW0 (source: [`video/`](video/README.md))
+**Demo video (2:54):** https://youtu.be/2QsVePLtRvc (source: [`video/`](video/README.md))
 
 ![One stretch of a recorded flight: the vehicle passes and three trigger modes spray](docs/media/sprayanim.gif)
 

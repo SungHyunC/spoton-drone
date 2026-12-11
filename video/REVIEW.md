@@ -1,7 +1,9 @@
 # Review: SpotOn demo film (HyperFrames)
 
-Reviewed 2026-12-09 on the render published at https://youtu.be/zzO64lg0NW0
-(`out/spoton_demo.mp4`; `npm run render` uses the same settings).
+Reviewed 2026-12-09 on the render first published at https://youtu.be/zzO64lg0NW0
+(`out/spoton_demo.mp4`; `npm run render` uses the same settings). The video on YouTube
+since 2026-12-11, https://youtu.be/2QsVePLtRvc, is a render made after PR #5; what
+changed and how it was checked is in the last section.
 
 ## The file
 
@@ -80,3 +82,28 @@ a few levels per pixel: PSNR at least 48.7 dB, SSIM 0.9994 over the whole film. 
 frames of the four replay clips and of every other scene are identical, so this is most
 likely the GPU's canvas drawing, which is not exact to the bit from one run to the next.
 `tools/verify.sh` on that render reports the same black and frozen stretches as above.
+
+## Rendered again after PR #5 (on YouTube since 2026-12-11)
+
+On 2026-12-11 the film was rendered from commit bcc9ee6, the merge of PR #5, with the
+settings of `npm run render` (2 min 45 s), and uploaded as https://youtu.be/2QsVePLtRvc
+with the same title, description and settings as the first upload. PR #5 changed what
+three scenes show; captions and scene times did not change, and `hyperframes check`
+passed on the branch before the merge.
+
+- Results: each scene's sub-line ends with the distance mode's setting, "a fixed lead
+  for 5 m/s, early at 3, late at 7" on the drone and "a fixed lead for 2 m/s" on the
+  sorter (`planner.v_nom_mps` in `config/spoton.yaml` and `config/sorter.yaml`).
+- Trigger modes: the label "camera: one, for all three" sits above the dashed camera box
+  instead of across it.
+- Drone and faults: a dark patch hides the Rerun viewer's "Software rasterizer" badge
+  while the replay clips play (the whole drone scene, the first 20 s of the fault scene).
+
+The file has the same length, format and size as in the table above. Compared with the
+2026-12-09 render frame by frame, 1,598 of the 4,176 frames are identical bit for bit,
+and frames below 45 dB PSNR are only in the two scenes whose text changed (22.5-37.5 s
+and 131.0-151.0 s). The badge patch is small, so the drone and fault frames stay above
+45 dB; frames cut out at 70 s and 106 s show the badge gone. The other frames that differ
+do so by a few levels per pixel (PSNR at least 48.6 dB): the canvas scenes, as in the
+section above, and frames next to the changed scenes. `tools/verify.sh` reports the same
+black and frozen stretches as above, and YouTube's copyright check found no issues.
