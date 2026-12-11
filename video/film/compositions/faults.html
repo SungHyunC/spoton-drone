@@ -117,6 +117,15 @@
       font-family: "JetBrains Mono", monospace;
       font-weight: 400;
     }
+    /* the viewer's "Software rasterizer" badge (the host PC's GPU fallback): toolbar colour over it */
+    .rr-badge {
+      position: absolute;
+      left: 158px;
+      top: 121px;
+      width: 116px;
+      height: 22px;
+      background: rgb(10, 12, 9);
+    }
   </style>
   <div id="root" data-composition-id="faults" data-width="1920" data-height="1080">
     <div class="fa-title clip" id="fa-t1" data-start="0" data-duration="7.5" data-track-index="2">
@@ -171,6 +180,7 @@
       playsinline
       src="assets/video/fault_det.mp4"
     ></video>
+    <div class="rr-badge clip" data-start="0" data-duration="20" data-track-index="9"></div>
     <div id="fa-fs"></div>
     <div id="fa-fs-l">no detections: failsafe</div>
 
