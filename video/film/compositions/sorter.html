@@ -8,51 +8,78 @@
       font-family: Inter, sans-serif;
       overflow: hidden;
     }
-    #so-head {
+    #so-stage {
       position: absolute;
-      left: 60px;
-      top: 26px;
-      width: 1560px;
+      left: 0;
+      top: 0;
+      width: 1920px;
+      height: 1080px;
+    }
+    .so-panel {
+      position: absolute;
+      background: #16191c;
+      border: 1px solid #262b30;
+    }
+    #so-head {
+      left: 48px;
+      top: 36px;
+      padding: 18px 26px 16px;
     }
     #so-title {
-      font-size: 38px;
+      font-size: 36px;
       font-weight: 700;
-      letter-spacing: -0.01em;
-      line-height: 46px;
+      line-height: 44px;
+      white-space: nowrap;
     }
     .so-meta {
-      font-size: 24px;
+      margin-top: 6px;
+      font-size: 22px;
       line-height: 28px;
       color: #9aa4ab;
+      white-space: nowrap;
     }
     #so-speed {
-      position: absolute;
-      right: 60px;
-      top: 24px;
-      text-align: right;
+      left: 1206px;
+      top: 36px;
+      width: 654px;
+      height: 112px;
+      padding: 12px 20px;
     }
-    #so-v {
-      font-family: "JetBrains Mono", monospace;
-      font-size: 40px;
-      font-weight: 700;
-      line-height: 48px;
-    }
-    #so-state {
-      font-size: 24px;
-      line-height: 30px;
+    #so-speed-h {
+      font-size: 20px;
+      line-height: 26px;
       color: #9aa4ab;
     }
-    #so-canvas {
+    #so-v {
+      position: absolute;
+      left: 20px;
+      top: 42px;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 34px;
+      font-weight: 700;
+      line-height: 40px;
+    }
+    #so-state {
+      position: absolute;
+      left: 20px;
+      top: 82px;
+      font-size: 20px;
+      line-height: 24px;
+      color: #c6ccd1;
+    }
+    #so-chart {
       position: absolute;
       left: 300px;
-      top: 162px;
-      width: 880px;
-      height: 694px;
+      top: 18px;
+      width: 330px;
+      height: 80px;
+      overflow: visible;
     }
     .so-lab {
       position: absolute;
-      left: 60px;
-      width: 222px;
+      left: 48px;
+      width: 252px;
+      padding: 12px 16px 14px;
     }
     .so-mode {
       font-size: 30px;
@@ -60,16 +87,16 @@
       line-height: 36px;
     }
     .so-rule {
-      font-size: 23px;
-      line-height: 28px;
+      font-size: 21px;
+      line-height: 26px;
       color: #9aa4ab;
       margin-top: 4px;
     }
     .so-count {
       font-family: "JetBrains Mono", monospace;
-      font-size: 24px;
-      line-height: 31px;
-      margin-top: 12px;
+      font-size: 23px;
+      line-height: 30px;
+      margin-top: 10px;
       color: #eceff1;
     }
     .so-count b {
@@ -79,13 +106,11 @@
       color: #ffd60a;
     }
     #so-term {
-      position: absolute;
       left: 1206px;
       top: 162px;
       width: 654px;
       height: 694px;
       background: #0a0c0e;
-      border: 1px solid #262b30;
       border-radius: 6px;
       overflow: hidden;
     }
@@ -108,50 +133,59 @@
       line-height: 22px;
       white-space: pre;
     }
-    .so-cam {
+    #so-src {
       position: absolute;
-      top: 132px;
-      width: 160px;
+      left: 48px;
+      bottom: 10px;
+      padding: 2px 10px;
+      background: rgba(16, 18, 20, 0.82);
+      font-size: 19px;
+      line-height: 24px;
+      color: #9aa4ab;
+      white-space: nowrap;
+    }
+    .so-tag {
+      position: absolute;
+      padding: 2px 10px;
+      background: rgba(16, 18, 20, 0.85);
       font-size: 22px;
       line-height: 28px;
       color: #c6ccd1;
-      text-align: center;
+      white-space: nowrap;
     }
   </style>
   <div id="root" data-composition-id="sorter" data-width="1920" data-height="1080">
-    <div id="so-head">
+    <div id="so-stage" data-layout-allow-overlap data-layout-allow-overflow></div>
+    <div id="so-head" class="so-panel">
       <div id="so-title">Sorter scene: the belt stops for 2 s, then restarts</div>
-      <div class="so-meta" id="so-meta1">
-        Replay of run S3-stop2-s2 on the QNX 8.0 guest (commit 09554bc), drawn from its record at half speed, not a result.
-      </div>
-      <div class="so-meta" id="so-meta2">
-        Strips: where each bank's air pulses landed (evaluator; valve lag and jitter assumed).
-      </div>
+      <div class="so-meta">Replay of a recorded run on the QNX 8.0 guest at half speed, drawn from its record, not a result</div>
     </div>
-    <div id="so-speed">
-      <div id="so-v">2.00 m/s</div>
+    <div id="so-speed" class="so-panel">
+      <div id="so-speed-h">belt speed, m/s</div>
+      <div id="so-v">2.00</div>
       <div id="so-state">belt running</div>
+      <svg id="so-chart" viewBox="0 0 330 80"></svg>
     </div>
-    <div class="so-cam" id="so-dir-l" style="left: 300px; text-align: left">belt moves &#8594;</div>
-    <div class="so-cam" id="so-cam-l">camera</div>
-    <div class="so-cam" id="so-bar-l">8 air jets</div>
-    <canvas id="so-canvas" width="880" height="694"></canvas>
-    <div class="so-lab" id="so-lab0" style="top: 166px">
+    <div class="so-tag" id="so-dir-l">belt moves &#8594;</div>
+    <div class="so-tag" id="so-cam-l">camera</div>
+    <div class="so-tag" id="so-bar-l">8 air jets</div>
+    <div class="so-lab so-panel" id="so-lab0">
       <div class="so-mode" style="color: #57d46f">full</div>
       <div class="so-rule">SpotOn: plans in distance, every 1 ms</div>
       <div class="so-count" id="so-c0"></div>
     </div>
-    <div class="so-lab" id="so-lab1" style="top: 402px">
+    <div class="so-lab so-panel" id="so-lab1">
       <div class="so-mode" style="color: #f2a33a">distance</div>
       <div class="so-rule">a fixed lead, tuned for 2 m/s</div>
       <div class="so-count" id="so-c1"></div>
     </div>
-    <div class="so-lab" id="so-lab2" style="top: 638px">
+    <div class="so-lab so-panel" id="so-lab2">
       <div class="so-mode" style="color: #f2645a">time</div>
       <div class="so-rule">a timer set when the camera saw the defect</div>
       <div class="so-count" id="so-c2"></div>
     </div>
-    <div id="so-term">
+    <div id="so-src"></div>
+    <div id="so-term" class="so-panel">
       <div id="so-term-head">QNX 8.0 guest · /dev/boom edge stream, from the run's record</div>
       <div id="so-lines"></div>
     </div>
@@ -165,17 +199,67 @@
       const LEN = data.window.length;
       const W = data.window;
       const modes = ["full", "distance", "time"];
-      const canvas = document.getElementById("so-canvas");
-      const belt = window.SpotOnBelt(canvas, data, {
+      // a fixed camera in front of the three belts, looking down on them; the machine stands
+      // and the belts move
+      const belt = window.SpotOnBelt3D(document.getElementById("so-stage"), data, {
         modes,
-        scale: 260,
-        barX: 470,
-        top: 0,
-        labelH: 0,
-        gap: 14,
-        railH: 7,
-        ejectDur: 0.16,
+        pitch: 1.15,
+        center: [840, 565],
+        fov: 26,
+        cam: { p: [-0.3, 7.7, 5.39], t: [-0.3, 0, 0] },
       });
+      document.getElementById("so-src").textContent =
+        "Run " + data.run_id + " (commit " + data.git + "). Strips: where each bank's air pulses landed, with the assumed valve lag and jitter.";
+
+      // the labels sit by what they name, measured once from the fixed camera
+      const H = belt.half;
+      for (let k = 0; k < 3; k++) {
+        const lab = document.getElementById("so-lab" + k);
+        const y = belt.project(-2.4, 0, belt.zOf(k)).y;
+        lab.style.top = Math.round(y - 92) + "px";
+      }
+      // the tags over the back belt: its camera bridge, its jets, the way it runs
+      const camP = belt.project(-data.geometry.camera_ahead, belt.camY, belt.zOf(0) - H - 0.07);
+      const camL = document.getElementById("so-cam-l");
+      camL.style.left = Math.round(camP.x - 52) + "px";
+      camL.style.top = Math.round(camP.y - 40) + "px";
+      const barP = belt.project(0, 0.17, belt.zOf(0) - H - 0.07);
+      const barL = document.getElementById("so-bar-l");
+      barL.style.left = Math.round(barP.x - 20) + "px";
+      barL.style.top = Math.round(barP.y - 40) + "px";
+      const dirP = belt.project(-1.5, 0, belt.zOf(0) - H);
+      const dirL = document.getElementById("so-dir-l");
+      dirL.style.left = Math.round(dirP.x - 80) + "px";
+      dirL.style.top = Math.round(dirP.y - 40) + "px";
+
+      // the belt's speed over the stretch, the stop marked
+      const svg = document.getElementById("so-chart");
+      const NS = "http://www.w3.org/2000/svg";
+      const VMAX = 2.4;
+      const xs = (t) => (t / LEN) * 330;
+      const ys = (v) => 80 - (v / VMAX) * 80;
+      const stopR = document.createElementNS(NS, "rect");
+      stopR.setAttribute("x", xs(W.t_slow)); stopR.setAttribute("width", xs(W.t_back) - xs(W.t_slow));
+      stopR.setAttribute("y", 0); stopR.setAttribute("height", 80);
+      stopR.setAttribute("fill", "#ffd60a"); stopR.setAttribute("opacity", 0.14);
+      svg.appendChild(stopR);
+      let pts = "";
+      for (let i = 0; i < data.traj.t.length; i++) {
+        const t = data.traj.t[i];
+        if (t < 0 || t > LEN) continue;
+        pts += xs(t).toFixed(1) + "," + ys(data.traj.v[i]).toFixed(1) + " ";
+      }
+      const line = document.createElementNS(NS, "polyline");
+      line.setAttribute("points", pts.trim());
+      line.setAttribute("fill", "none"); line.setAttribute("stroke", "#eceff1"); line.setAttribute("stroke-width", 2.5);
+      svg.appendChild(line);
+      const cur = document.createElementNS(NS, "line");
+      cur.setAttribute("y1", 0); cur.setAttribute("y2", 80); cur.setAttribute("stroke", "#9aa4ab"); cur.setAttribute("stroke-width", 1.5);
+      svg.appendChild(cur);
+      const dot = document.createElementNS(NS, "circle");
+      dot.setAttribute("r", 5); dot.setAttribute("fill", "#eceff1");
+      svg.appendChild(dot);
+
       const counts = [0, 1, 2].map((i) => document.getElementById("so-c" + i));
       const vEl = document.getElementById("so-v");
       const stEl = document.getElementById("so-state");
@@ -185,12 +269,6 @@
       const MAXL = 28;
       let lastKey = "";
 
-      // the labels over the canvas sit over what they name (measured once, from the geometry)
-      const CANVAS_LEFT = 300;
-      const camX = CANVAS_LEFT + 470 - data.geometry.camera_ahead * 260;
-      document.getElementById("so-cam-l").style.left = Math.round(camX - 80) + "px";
-      document.getElementById("so-bar-l").style.left = Math.round(CANVAS_LEFT + 470 - 80) + "px";
-
       function esc(s) {
         return s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
       }
@@ -199,12 +277,16 @@
         const t = Math.min(LEN, Math.max(0, (sceneT - PLAY0) * RATE));
         belt.draw(t);
         const v = belt.speed(t);
-        vEl.textContent = v.toFixed(2) + " m/s";
+        vEl.textContent = v.toFixed(2);
         let state = "belt running";
         if (t >= W.t_slow && t < W.t_stop) state = "belt slowing down";
         else if (t >= W.t_stop && t < W.t_go) state = "belt stopped";
         else if (t >= W.t_go && t < W.t_back) state = "belt starting again";
         stEl.textContent = state;
+        vEl.style.color = t >= W.t_slow && t < W.t_back ? "#ffd60a" : "#eceff1";
+        const x = xs(t).toFixed(1);
+        cur.setAttribute("x1", x); cur.setAttribute("x2", x);
+        dot.setAttribute("cx", x); dot.setAttribute("cy", ys(v).toFixed(1));
         for (let i = 0; i < 3; i++) {
           const c = belt.tally(modes[i], t);
           counts[i].innerHTML =
@@ -228,11 +310,10 @@
       const clock = { t: 0 };
       const tl = gsap.timeline({ paused: true });
       tl.to(clock, { t: DUR, duration: DUR, ease: "none", onUpdate: () => render(clock.t) }, 0);
-      tl.fromTo("#so-head", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 0.05);
-      tl.fromTo("#so-canvas", { opacity: 0 }, { opacity: 1, duration: 0.35, ease: "power2.out" }, 0.2);
+      tl.fromTo("#so-head", { opacity: 0 }, { opacity: 1, duration: 0.3, ease: "power2.out" }, 0.05);
       tl.fromTo(["#so-lab0", "#so-lab1", "#so-lab2"], { opacity: 0 }, { opacity: 1, duration: 0.3, stagger: 0.08, ease: "power2.out" }, 0.35);
-      tl.fromTo("#so-term", { opacity: 0 }, { opacity: 1, duration: 0.3, ease: "power2.out" }, 0.6);
-      tl.fromTo(["#so-speed", "#so-dir-l", "#so-cam-l", "#so-bar-l"], { opacity: 0 }, { opacity: 1, duration: 0.3, ease: "power2.out" }, 0.8);
+      tl.fromTo(["#so-term", "#so-speed"], { opacity: 0 }, { opacity: 1, duration: 0.3, ease: "power2.out" }, 0.6);
+      tl.fromTo(["#so-dir-l", "#so-cam-l", "#so-bar-l"], { opacity: 0 }, { opacity: 1, duration: 0.3, ease: "power2.out" }, 0.8);
       render(0);
       window.__timelines["sorter"] = tl;
     })();

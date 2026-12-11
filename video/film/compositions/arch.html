@@ -175,7 +175,7 @@
   </div>
   <script>
     (function () {
-      const DUR = 18.0;
+      const DUR = 17.5;
       const tl = gsap.timeline({ paused: true });
       const show = (sel, at) => tl.fromTo(sel, { opacity: 0 }, { opacity: 1, duration: 0.4, ease: "power2.out" }, at);
       const draw = (sel, len, at) =>
@@ -191,25 +191,26 @@
       show("#ar-h1", 0.6);
       show("#ar-h2", 1.3);
       show("#ar-h3", 2.0);
-      // the guest: bridge, then the scheduler
-      show(["#ar-guest", "#ar-guest-h", "#ar-guest-s"], 4.6);
-      show("#ar-bridge", 5.1);
-      draw("#ar-a1", 330, 5.5);
-      draw("#ar-a2", 440, 5.7);
-      show(["#ar-l1", "#ar-l2"], 5.9);
-      show("#ar-sched", 6.9);
-      draw("#ar-a3", 40, 7.3);
-      show("#ar-l3", 7.4);
+      // the guest: bridge, then the scheduler, each as the narration names it (voice/times.json)
+      show(["#ar-guest", "#ar-guest-h"], 4.6);
+      show("#ar-guest-s", 7.3);
+      show("#ar-bridge", 8.9);
+      draw("#ar-a1", 330, 9.3);
+      draw("#ar-a2", 440, 9.5);
+      show(["#ar-l1", "#ar-l2"], 9.7);
+      show("#ar-sched", 9.75);
+      draw("#ar-a3", 40, 10.15);
+      show("#ar-l3", 10.25);
       // the valve driver, the edges back, and SLM around all three
-      show("#ar-boom", 11.0);
-      draw("#ar-a4", 40, 11.4);
-      show("#ar-l4", 11.5);
-      draw("#ar-a5b", 40, 12.3);
-      draw("#ar-a5", 330, 12.4);
-      show("#ar-l5", 12.7);
-      draw("#ar-a6", 600, 13.2);
-      show("#ar-l6", 13.5);
-      show(["#ar-slm", "#ar-slm-l"], 14.4);
+      show("#ar-boom", 12.0);
+      draw("#ar-a4", 40, 12.4);
+      show("#ar-l4", 12.5);
+      draw("#ar-a5b", 40, 13.3);
+      draw("#ar-a5", 330, 13.4);
+      show("#ar-l5", 13.7);
+      draw("#ar-a6", 600, 14.2);
+      show("#ar-l6", 14.5);
+      show(["#ar-slm", "#ar-slm-l"], 14.8);
       tl.to("#ar-all", { opacity: 0, filter: "blur(8px)", duration: 0.15, ease: "power2.in" }, DUR - 0.15);
       window.__timelines["arch"] = tl;
     })();
