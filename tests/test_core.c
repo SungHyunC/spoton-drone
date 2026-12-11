@@ -67,6 +67,7 @@ typedef struct {
     core_tel_t tel;
     int        tick;        /* ms since start */
     int        tel_on, hb_on;
+    int        stopped;     /* telemetry reports zero speed */
     uint32_t   frames;
     uint32_t   mask[PLAN_BANKS];
     int        last_cause[PLAN_BANKS]; /* cause of the last edge per bank */
@@ -93,7 +94,7 @@ static void sim_run(sim_t *s, int ms)
             s->tel.seq++;
             s->tel.t_rx_ns = now;
             s->tel.state.n_m = SPEED * s->tick / 1000.0;
-            s->tel.state.vn_mps = SPEED;
+            s->tel.state.vn_mps = s->stopped ? 0.0 : SPEED;
             s->tel.state.t_sample_ns = now;
         }
         if (s->hb_on && s->tick % 100 == 0) {
@@ -297,6 +298,55 @@ static void test_status(void)
     CHECK(core_sizeof() == sizeof(core_t));
 }
 
+/* 4b. fallback "blanket" with the field bounds: sprays only between the two north coordinates.
+ * The simulated vehicle is at n = 5 m/s * t, so [1.0, 2.5] m is t = 0.2 .. 0.5 s. */
+static void test_blanket_bounds(void)
+{
+    core_cfg_t cfg = default_cfg();
+    static sim_t s;
+
+    cfg.fallback = FALLBACK_BLANKET;
+    cfg.blanket_bounded = 1;
+    cfg.blanket_n_min_m = 1.0;
+    cfg.blanket_n_max_m = 2.5;
+    sim_init(&s, &cfg);
+    core_start_run(&s.core, 1);
+    sim_run(&s, 150);
+    s.hb_on = 0;
+    sim_run(&s, 250); /* t = 0.40 s, n = 2.0 m: the detector has been silent for 0.25 s */
+    CHECK(s.mask[0] == 0xFu);
+    sim_run(&s, 300); /* t = 0.70 s, n = 3.5 m: past the end of the field */
+    CHECK(s.mask[0] == 0 && s.last_cause[0] == CAUSE_BLANKET);
+    CHECK(s.core.failsafe == FAILSAFE_DET_STALE);
+}
+
+/* 4c. blanket, then too slow, then the detector is back: the closes were for "slow", and no
+ * later close is labelled as the end of the blanket. */
+static void test_blanket_slow_then_back(void)
+{
+    core_cfg_t cfg = default_cfg();
+    static sim_t s;
+
+    cfg.fallback = FALLBACK_BLANKET;
+    sim_init(&s, &cfg);
+    core_start_run(&s.core, 1);
+    sim_run(&s, 150);
+    s.hb_on = 0;
+    sim_run(&s, 300);
+    CHECK(s.mask[0] == 0xFu);
+    s.stopped = 1;
+    sim_run(&s, 50);
+    CHECK(s.mask[0] == 0 && s.last_cause[0] == CAUSE_SLOW);
+    s.hb_on = 1;
+    sim_run(&s, 120);
+    s.stopped = 0;
+    sim_run(&s, 50);
+    CHECK(s.core.failsafe == FAILSAFE_NONE && s.last_cause[0] == CAUSE_SLOW);
+    CHECK(sim_add_weed(&s, 3.0, 0.30, 0.05) == 1);
+    sim_run(&s, 1500);
+    CHECK(s.mask[0] == 0 && s.last_cause[0] == CAUSE_PLAN);
+}
+
 int main(void)
 {
     static const struct {
@@ -307,6 +357,8 @@ int main(void)
         {"telemetry stale", test_tel_stale},
         {"detector stale, fallback stop", test_det_stale_stop},
         {"detector stale, fallback blanket", test_det_stale_blanket},
+        {"fallback blanket inside the field bounds", test_blanket_bounds},
+        {"fallback blanket, too slow, detector back", test_blanket_slow_then_back},
         {"frame counter stall", test_frames_stall},
         {"status and advisories", test_status},
     };

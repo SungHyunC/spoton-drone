@@ -53,6 +53,8 @@ class CoreCfg(C.Structure):
         ("tel_timeout_s", C.c_double), ("hb_timeout_s", C.c_double),
         ("frames_stall_s", C.c_double), ("tel_fresh_needed", C.c_int),
         ("v_max_mps", C.c_double), ("visible_ahead_m", C.c_double), ("fallback", C.c_int),
+        ("blanket_bounded", C.c_int),
+        ("blanket_n_min_m", C.c_double), ("blanket_n_max_m", C.c_double),
     ]
 
 

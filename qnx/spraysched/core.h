@@ -24,6 +24,11 @@ typedef struct {
     double     v_max_mps;       /* advisory above this speed */
     double     visible_ahead_m; /* how far ahead the camera first sees a weed */
     int        fallback;        /* FALLBACK_STOP or FALLBACK_BLANKET */
+    /* Fallback "blanket" opens the nozzles only while the vehicle is between these north
+     * coordinates, so that it does not spray the run-in, the run-out or the ground outside
+     * the field. Off (blanket_bounded = 0) opens them wherever the vehicle moves. */
+    int        blanket_bounded;
+    double     blanket_n_min_m, blanket_n_max_m;
 } core_cfg_t;
 
 /* What the tick needs to know about the latest telemetry sample. */

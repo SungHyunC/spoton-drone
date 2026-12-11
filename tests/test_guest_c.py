@@ -72,6 +72,23 @@ def test_conf_reports_missing_key() -> None:
     assert b"planner.lag_open_s" in err.value
 
 
+def test_conf_blanket_bounds() -> None:
+    from spoton.refsched import CoreCfg, core_cfg_from_yaml
+
+    lib = load("libspotplan.so")
+    cfg = load_config(None)
+    assert core_cfg_from_yaml(cfg, lib).blanket_bounded == 0
+    cfg["planner"].update(blanket_n_min_m=20.0, blanket_n_max_m=100.0)
+    cc: CoreCfg = core_cfg_from_yaml(cfg, lib)
+    assert (cc.blanket_bounded, cc.blanket_n_min_m, cc.blanket_n_max_m) == (1, 20.0, 100.0)
+    cfg["planner"]["blanket_n_max_m"] = 20.0  # empty field
+    with pytest.raises(ValueError, match="blanket_n"):
+        core_cfg_from_yaml(cfg, lib)
+    del cfg["planner"]["blanket_n_max_m"]  # only one of the two
+    with pytest.raises(ValueError, match="blanket_n"):
+        core_cfg_from_yaml(cfg, lib)
+
+
 # -- SPOT datagram validation ----------------------------------------------------
 
 class IpcBuf(C.Structure):
