@@ -10,6 +10,8 @@
 #   fault.sh cpuhog [-n N] [-p PRIO] [-d S]  CPU load on the guest for S seconds (max 60)
 #   fault.sh perception-kill                 kill the host detector (E7)
 #   fault.sh tel-drop MS                     cut telemetry to the guest for MS milliseconds (E10)
+#   fault.sh tel-drop-open MS [NOZZLES]      the same cut, at the moment NOZZLES (default 2) nozzles
+#                                            are open together (E10, variant over-weed)
 #   fault.sh detflood SECONDS [RATE]         flood the guest with detections (E5)
 set -euo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/qnx_env.sh"
@@ -46,6 +48,11 @@ case "${1:-}" in
     pkill -KILL -f 'spoton\.perception' || true
     ;;
   tel-drop)
+    printf 'drop %s' "${2:?milliseconds}" > /dev/udp/127.0.0.1/14599
+    ;;
+  tel-drop-open)
+    # E10 over a weed: wait until spray is flowing on the guest, then cut the telemetry.
+    groot "$GUEST_DIR/bin/boomctl waitopen ${3:-2} 30" || exit 1
     printf 'drop %s' "${2:?milliseconds}" > /dev/udp/127.0.0.1/14599
     ;;
   detflood)
